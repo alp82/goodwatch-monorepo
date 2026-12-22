@@ -213,15 +213,15 @@ const FEATURES: Feature[] = [
 	{
 		section: "tracking",
 		title: "It keeps track for you",
-		text: "Your Wishlist and your shows in one place: the next episode, the show to pick up, and the day a wanted title arrives on your service.",
+		text: "Your Want to See list and your shows in one place: the next episode, the show to pick up, and the day a wanted title arrives on your service.",
 		link: { to: WATCH_PATHS.tonight, label: "See Watch next" },
 		visual: () => (
 			<ul className="hgw-v-feed" aria-hidden="true">
 				<li className="hgw-f-amber">
-					<b>Want to See</b>On your Wishlist
+					<b>Want to See</b>Saved to your list
 				</li>
 				<li className="hgw-f-green">
-					<b>Now on Netflix</b>From your Wishlist
+					<b>Now on Netflix</b>From your list
 				</li>
 				<li className="hgw-f-red">
 					<b>Continue</b>Next episode, out now
@@ -260,7 +260,7 @@ const FEATURES: Feature[] = [
 				<p className="hgw-v-answer">
 					<GoodWatchG height={16} />
 					<span>
-						Start <b>The Penguin</b>. It's on your Wishlist.
+						Start <b>The Penguin</b>. It's on your Want to See list.
 					</span>
 				</p>
 			</div>

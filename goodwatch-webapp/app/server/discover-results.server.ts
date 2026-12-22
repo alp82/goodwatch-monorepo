@@ -128,6 +128,10 @@ export async function getDiscoverResults(
 		forYou: boolean
 		page: number
 		ranked?: TitleKey[]
+		/** `ranked` is one of the member's own lists, not a search: exact counts, no For you, no Discover exposure. */
+		list?: boolean
+		/** Where the page starts in a member's own list, which may have changed since the page before; else by `page`. */
+		from?: number
 		showNotInterested?: boolean
 		/** Compute taste-group counts, sent while the You tab is open. Picks also request them. */
 		tasteCounts?: boolean
@@ -204,7 +208,7 @@ export async function getDiscoverResults(
 			state: served.state,
 			sort: served.sort,
 			taste: savedTaste,
-			forYou: input.forYou ? (searching ? "search" : "browse") : null,
+			forYou: input.forYou && !input.list ? (searching ? "search" : "browse") : null,
 			viewer: ctx,
 			tasteGroups: tasteFilter,
 		})
@@ -259,12 +263,12 @@ export async function getDiscoverResults(
 	const explanation =
 		applied && !searching ? { leanings: taste.leanings(LEANINGS), ratings: taste.ratings } : null
 
-	const from = (page - 1) * DISCOVER_PAGE_SIZE
+	const from = input.from ?? (page - 1) * DISCOVER_PAGE_SIZE
 	const keys = all.slice(from, from + DISCOVER_PAGE_SIZE)
 	const onPage = new Set(keys)
 	const cards = await getTitleCards(keys, ctx, taste, ladder)
 	const listId =
-		input.exposure === false
+		input.exposure === false || input.list
 			? null
 			: recordListExposure(ctx, {
 					surface: "discover",
@@ -282,7 +286,7 @@ export async function getDiscoverResults(
 				})
 	return {
 		...counts,
-		searchEstimate: searching && ranked.length > 100,
+		searchEstimate: searching && !input.list && ranked.length > 100,
 		tasteGroups,
 		listId,
 		page,

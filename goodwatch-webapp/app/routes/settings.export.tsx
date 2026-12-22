@@ -37,8 +37,8 @@ export default function SettingsExport() {
 			<section className="max-w-xl rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
 				<h3 className="text-lg font-semibold text-white">Your library as JSON</h3>
 				<p className="mt-2 text-sm leading-6 text-gray-300">
-					Includes your scores and reviews, watch history, show progress, Wishlist and lists. Movies
-					and shows are identified by their TMDB IDs.
+					Includes your scores and reviews, watch history, show progress, Want to See and your
+					lists. Movies and shows are identified by their TMDB IDs.
 				</p>
 				<p className="mt-3 text-sm text-gray-400">
 					The file includes private lists. Keep it somewhere safe.

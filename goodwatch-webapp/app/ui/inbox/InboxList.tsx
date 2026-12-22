@@ -3,8 +3,7 @@
 import { Cog6ToothIcon } from "@heroicons/react/24/outline"
 import { Link } from "@remix-run/react"
 import { DAY_GROUPS, type InboxLineView, dayGroup } from "~/domain/inbox"
-import { SETTINGS_PATHS, tasteTabFor } from "~/domain/member-paths"
-import { usePathViewer } from "~/ui/navigation/NavigationContext"
+import { SETTINGS_PATHS, SIMILAR_TASTE_PATH } from "~/domain/member-paths"
 import { InboxLine } from "./InboxLine"
 import { useViewing } from "./useInbox"
 
@@ -80,7 +79,6 @@ export function InboxEmpty({
 	compact?: boolean
 	onOpen?: () => void
 }) {
-	const viewer = usePathViewer()
 	return (
 		<div
 			className={
@@ -91,7 +89,7 @@ export function InboxEmpty({
 				Nothing here yet. When someone follows you, replies or reacts, it shows here.
 			</p>
 			<Link
-				to={tasteTabFor(viewer, "profile") + "#similar-taste"}
+				to={SIMILAR_TASTE_PATH}
 				onClick={onOpen}
 				className="mt-4 inline-flex h-9 items-center rounded-full px-4 text-sm font-bold text-gray-100 ring-1 ring-white/15 ring-inset hover:bg-white/[0.07]"
 			>

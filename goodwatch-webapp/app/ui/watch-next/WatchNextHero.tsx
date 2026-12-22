@@ -327,7 +327,7 @@ export function WatchNextHero({
 						) : data ? (
 							<motion.div key={`start-${start?.key ?? ""}`} {...SWAP} className="min-w-0 max-w-2xl">
 								<p className="text-sm font-semibold text-amber-300">
-									{movieWord ? "No movies yet" : "Your Wishlist is empty"}
+									{movieWord ? "No movies yet" : "Your Want to See list is empty"}
 								</p>
 								{start ? (
 									<>

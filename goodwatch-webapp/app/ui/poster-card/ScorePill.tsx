@@ -32,7 +32,7 @@ const MARK_LOOK: Record<PillMark, { Icon: typeof PlayIcon; tint: string; name: s
 	want: {
 		Icon: BookmarkIcon,
 		tint: "text-amber-400",
-		name: "On your Wishlist",
+		name: "On Want to See",
 	},
 	watching: { Icon: PlayIcon, tint: "text-sky-300", name: "Watching" },
 	on_hold: { Icon: PauseIcon, tint: "text-violet-300", name: "On hold" },

@@ -11,6 +11,8 @@ import {
 import { awardLabel } from "~/domain/award-filter"
 import { productionCountryName } from "~/domain/production-country"
 import {
+	BarsArrowDownIcon,
+	BookmarkIcon,
 	ClockIcon,
 	FireIcon,
 	MagnifyingGlassIcon,
@@ -35,6 +37,7 @@ import {
 	type MinMatch,
 	type MinScore,
 	type Released,
+	type ListSort,
 	type SortKey,
 	dropFilter,
 } from "~/domain/filter-state"
@@ -123,6 +126,31 @@ export const DISCOVER_SORTS: Record<SortKey, SortOption<SortKey>> = {
 	},
 }
 
+/** The Want to See page's sorts: the list's own order (last added, "relevance") first, then Discover's. */
+export const wantSorts = (taste: TasteState = "ready"): SortOption<ListSort>[] => [
+	{
+		key: "relevance",
+		label: "Last added",
+		hint: "What you saved most recently",
+		icon: ClockIcon,
+	},
+	{
+		key: "waiting",
+		label: "Waiting longest",
+		hint: "What you saved first",
+		icon: BookmarkIcon,
+	},
+	...discoverSorts(false, taste).map((sort) =>
+		sort.key === "newest" ? { ...sort, label: "Newest releases" } : sort,
+	),
+	{
+		key: "title",
+		label: "A to Z",
+		hint: "By name",
+		icon: BarsArrowDownIcon,
+	},
+]
+
 /**
  * Discover's sorts: Best match, Popular, Top rated, Newest, and Relevance only while searching. Without taste Best
  * match shows but can't be picked; while the person has too few liked titles its line says so (a guest who needs to
@@ -148,7 +176,11 @@ export const discoverSorts = (
  * The sort the sort control shows. Best match needs taste: without it the results are in Popular (Relevance while
  * searching), as the server's `sortUsed` says, and so is the control, whatever the URL asked for.
  */
-export const sortShown = (sort: SortKey, searching: boolean, taste: TasteState): SortKey =>
+export const sortShown = <Sort extends ListSort>(
+	sort: Sort,
+	searching: boolean,
+	taste: TasteState,
+): Sort | SortKey =>
 	sort === "match" && taste !== "ready" ? (searching ? "relevance" : "popular") : sort
 
 /** "953", "1.2k", "12k": a count short enough for a fixed slot. Say the full number where there's room. */
@@ -308,7 +340,7 @@ export function recoveryLabel(
 		case "showNotInterested":
 			return `${n} marked Not interested`
 		case "wishlist":
-			return `${n} outside your wishlist`
+			return `${n} not on Want to See`
 		case "type":
 			return state.type === "movie"
 				? plural(titles, "show", "shows")
@@ -428,7 +460,7 @@ export function activeChips(state: FilterState, names: FilterNames = {}): Active
 		chips.push({
 			key: "wishlist",
 			group: "wishlist",
-			label: "On your wishlist",
+			label: "On Want to See",
 			remove: (s) => dropFilter(s, "wishlist"),
 		})
 	if (state.showNotInterested)

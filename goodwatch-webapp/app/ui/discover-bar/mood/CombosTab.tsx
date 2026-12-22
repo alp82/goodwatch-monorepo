@@ -4,12 +4,7 @@
 import { motion } from "framer-motion"
 import type { SubTabView } from "../DiscoverControls"
 import { MixCard, MixCardSlot } from "./MixCard"
-import {
-	type ComboCard,
-	applyMix,
-	comboCards,
-	hasMoodPicks,
-} from "./mood-model"
+import { type ComboCard, applyMix, comboCards, hasMoodPicks } from "./mood-model"
 import { useMixes, useMoodTab, useTagArt } from "./useMoodData"
 
 const LAYOUT = {
@@ -35,7 +30,8 @@ export function CombosTab({ view }: { view: SubTabView }) {
 				rows: Object.values(tab.rows).flat(),
 				state,
 				total: tab.inputs.total,
-				searching: Boolean(view.query?.trim()),
+				// A list's moods are counted within it, as a search's are.
+				searching: Boolean(view.query?.trim()) || Boolean(view.page.list),
 				slots: layout.slots,
 			})
 		: null

@@ -259,7 +259,7 @@ export const readToolDefinitions: {
 	{
 		name: "get_similar_taste",
 		title: SIMILAR_TASTE_NAME,
-		description: `The first 20 members under ${SIMILAR_TASTE_NAME} on your Taste page, in order, with match tiers, titles in common and profile links.`,
+		description: `The first 20 members under ${SIMILAR_TASTE_NAME} in Community, in order, with match tiers, titles in common and profile links.`,
 		schema: z.object({}).strict(),
 	},
 	{

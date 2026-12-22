@@ -523,7 +523,7 @@ export const PAGE_TYPES: PageType[] = [
 			"watch.shows._index.tsx",
 			"watch.shows.$list.tsx",
 			"watch.seen.tsx",
-			"watch.movies.$list.tsx",
+			"watch.want-to-see.tsx",
 		],
 		example: WATCH_PATHS.nextEpisodes,
 		match: re(/^\/watch(\/|$)/),

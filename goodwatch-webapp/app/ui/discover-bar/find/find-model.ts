@@ -55,25 +55,9 @@ import { ANIME_LABELS, TYPE_LABELS } from "~/ui/filter-bar/labels"
 import type { TitleKey } from "~/utils/title-key"
 import type { MoodOption, MoodRow, PanelMixCount } from "../mood/mood-model"
 import { mixName, mixOn } from "../mood/mood-model"
-import {
-	moreCount,
-	moreRows,
-	roleOf,
-	togglePerson,
-	toggleSteer,
-} from "../search/search-tab"
-import {
-	MAIN_TABS,
-	type MainTab,
-	SUB_TABS,
-	type SubTabId,
-	subTabOfFind,
-} from "../tabs"
-import {
-	kindRange,
-	lengthCount,
-	toggleLengthPatch,
-} from "../watch/length-choices"
+import { moreCount, moreRows, roleOf, togglePerson, toggleSteer } from "../search/search-tab"
+import { MAIN_TABS, type MainTab, SUB_TABS, type SubTabId, subTabOfFind } from "../tabs"
+import { kindRange, lengthCount, toggleLengthPatch } from "../watch/length-choices"
 import {
 	originCount,
 	setOn,
@@ -293,9 +277,7 @@ export function toggleSetting(
 		case "showStatus":
 			return { ...state, showStatus: on ? undefined : setting.showStatus }
 		case "ageLimit":
-			return on
-				? dropFilter(state, "ageLimit")
-				: { ...state, ageLimit: setting.age }
+			return on ? dropFilter(state, "ageLimit") : { ...state, ageLimit: setting.age }
 		case "minScore":
 			return { ...state, minScore: on ? 0 : setting.score }
 		case "sourceScore":
@@ -318,8 +300,7 @@ const COUNTRY_MIN_SCORE = 70
 
 type Draft = Omit<FindHit, "score"> & { extra?: string }
 
-const hues = (ids: readonly string[]) =>
-	ids.map((id) => WORD_BY_ID[id]?.hue ?? "#9ca3af")
+const hues = (ids: readonly string[]) => ids.map((id) => WORD_BY_ID[id]?.hue ?? "#9ca3af")
 
 /**
  * Every result for the text: the choices of every tab matched by name (two letters or more), the settings the text
@@ -336,8 +317,7 @@ export function findHits(text: string, sources: FindSources): FindHit[] {
 		const score = nameScore(q, hit.label, extra)
 		if (score > 0) out.push({ ...hit, score })
 	}
-	const toggle = (change: (s: FilterState) => FilterState) => () =>
-		acts.update(change)
+	const toggle = (change: (s: FilterState) => FilterState) => () => acts.update(change)
 	const settingHit = (
 		setting: FindSetting,
 		subTab: SubTabId,
@@ -391,8 +371,7 @@ export function findHits(text: string, sources: FindSources): FindHit[] {
 			})),
 		})
 	const rowScore = (name: string, i: number) =>
-		Math.max(Math.min(nameScore(q, name), ROW_SCORE_CAP), ROW_SCORE_FLOOR) -
-		i * 0.5
+		Math.max(Math.min(nameScore(q, name), ROW_SCORE_CAP), ROW_SCORE_FLOOR) - i * 0.5
 	if (names) {
 		sources.titles.forEach((title, i) => {
 			out.push({
@@ -459,8 +438,7 @@ export function findHits(text: string, sources: FindSources): FindHit[] {
 	// Watch > Services
 	const mode = servicesMode(state)
 	const hasMine = sources.services.mine.length > 0 || state.onMyServices
-	const serviceCount = (key: string | number) =>
-		counts?.services?.[String(key)] ?? null
+	const serviceCount = (key: string | number) => counts?.services?.[String(key)] ?? null
 	if (hasMine)
 		add({
 			key: "services:mine",
@@ -497,9 +475,7 @@ export function findHits(text: string, sources: FindSources): FindHit[] {
 			label: serviceName(provider.name),
 			count: serviceCount(provider.id),
 			on: servicesNow.includes(provider.id),
-			art: provider.logo_path
-				? { kind: "logo", path: provider.logo_path }
-				: undefined,
+			art: provider.logo_path ? { kind: "logo", path: provider.logo_path } : undefined,
 			pick: toggle((s) => ({ ...s, ...pickServicePatch(s, provider.id) })),
 		})
 
@@ -538,13 +514,7 @@ export function findHits(text: string, sources: FindSources): FindHit[] {
 
 	// Watch > Popularity
 	const presetHit = (
-		field:
-			| "votes"
-			| "popularityRank"
-			| "budget"
-			| "boxOffice"
-			| "seasons"
-			| "hours",
+		field: "votes" | "popularityRank" | "budget" | "boxOffice" | "seasons" | "hours",
 		subTab: SubTabId,
 		preset: { key: string; label: string; note?: string; range: FilterRange },
 		extra: string,
@@ -588,8 +558,7 @@ export function findHits(text: string, sources: FindSources): FindHit[] {
 		)
 
 	// Watch > Budget: budget and box office presets, Hit, Flop.
-	for (const preset of BUDGET_PRESETS)
-		presetHit("budget", "budget", preset, "budget money")
+	for (const preset of BUDGET_PRESETS) presetHit("budget", "budget", preset, "budget money")
 	for (const preset of BOX_OFFICE_PRESETS)
 		presetHit(
 			"boxOffice",
@@ -637,10 +606,7 @@ export function findHits(text: string, sources: FindSources): FindHit[] {
 	if (names)
 		for (const code of new Set(sources.countries)) {
 			const name = productionCountryName(code)
-			const score = Math.max(
-				nameScore(q, name),
-				q === code.toLowerCase() ? COUNTRY_MIN_SCORE : 0,
-			)
+			const score = Math.max(nameScore(q, name), q === code.toLowerCase() ? COUNTRY_MIN_SCORE : 0)
 			if (score < COUNTRY_MIN_SCORE) continue
 			out.push({
 				key: `country:${code}`,
@@ -779,7 +745,7 @@ export function findHits(text: string, sources: FindSources): FindHit[] {
 	const LIST_WORDS = {
 		notSeenYet: "unseen new watched list",
 		seenBefore: "watched rewatch list",
-		onWishlist: "wishlist watchlist want list",
+		onWishlist: "wishlist watchlist want list want to watch",
 	} as const
 	for (const list of LISTS)
 		you({
@@ -813,8 +779,7 @@ export function findHits(text: string, sources: FindSources): FindHit[] {
 	return keepBest(out).filter((hit) => sources.shown(hit.subTab))
 }
 
-const lowerFirst = (label: string) =>
-	`${label.charAt(0).toLowerCase()}${label.slice(1)}`
+const lowerFirst = (label: string) => `${label.charAt(0).toLowerCase()}${label.slice(1)}`
 
 // ---------------------------------------------------------------------------------------------------------------
 // Grouping
@@ -894,21 +859,15 @@ export function groupHits(
 
 /** The results in the order they show and the arrow keys move: column by column, rows before chips. */
 export const flatHits = (columns: readonly FindColumn[]): FindHit[] =>
-	columns.flatMap((column) =>
-		column.subs.flatMap((sub) => [...sub.rows, ...sub.chips]),
-	)
+	columns.flatMap((column) => column.subs.flatMap((sub) => [...sub.rows, ...sub.chips]))
 
 /** What Enter picks: the highlighted result, else the best-scoring one that can be used (the first of equals). */
-export function enterPick(
-	flat: readonly FindHit[],
-	active: number,
-): FindHit | null {
+export function enterPick(flat: readonly FindHit[], active: number): FindHit | null {
 	const hit = flat[active]
 	if (hit) return hit.locked ? null : hit
 	let best: FindHit | null = null
 	for (const candidate of flat)
-		if (!candidate.locked && (!best || candidate.score > best.score))
-			best = candidate
+		if (!candidate.locked && (!best || candidate.score > best.score)) best = candidate
 	return best
 }
 

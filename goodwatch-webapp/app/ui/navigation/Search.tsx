@@ -8,15 +8,13 @@ const SEARCH_LABEL = "Search titles, people, moods"
 
 // The dialog and the palette are only on screen once opened. Their code loads when a visitor reaches for a search
 // entry (pointer, touch or focus), or at the latest when the dialog opens.
-const preloadOnIntent = {
+export const preloadOnIntent = {
 	onPointerEnter: preloadSearch,
 	onTouchStart: preloadSearch,
 	onFocus: preloadSearch,
 }
 function preloadSearch() {
-	void import("./SearchPanel")
-		.then((module) => module.preloadCommandPalette())
-		.catch(() => {})
+	void import("./SearchPanel").then((module) => module.preloadCommandPalette()).catch(() => {})
 }
 
 /**
@@ -43,8 +41,7 @@ function useShortcutLabel() {
 	const [label, setLabel] = useState("")
 	useEffect(() => {
 		const platform =
-			(navigator as { userAgentData?: { platform?: string } }).userAgentData
-				?.platform ??
+			(navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform ??
 			navigator.platform ??
 			""
 		setLabel(/mac|iphone|ipad|ipod/i.test(platform) ? "⌘K" : "Ctrl K")
@@ -66,10 +63,7 @@ export function Omnibox() {
 			data-search-entry
 			className="flex h-10 w-[400px] items-center gap-2.5 rounded-full bg-linear-180 from-white/[0.09] to-white/[0.04] pr-3 pl-4 text-sm whitespace-nowrap text-gray-400 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_6px_18px_-10px_rgba(0,0,0,0.9)] transition-shadow hover:shadow-[inset_0_0_0_1px_rgba(251,191,36,0.5)]"
 		>
-			<MagnifyingGlassIcon
-				className="h-[18px] w-[18px] shrink-0 text-amber-400"
-				aria-hidden
-			/>
+			<MagnifyingGlassIcon className="h-[18px] w-[18px] shrink-0 text-amber-400" aria-hidden />
 			<span className="truncate">{SEARCH_LABEL}</span>
 			{shortcut && (
 				<kbd className="ml-auto rounded-full bg-white/10 px-[7px] py-0.5 font-sans text-xs text-gray-300">
@@ -100,10 +94,7 @@ export function HeaderSearchBar() {
 					: "hover:shadow-[inset_0_0_0_1px_rgba(251,191,36,0.5)]"
 			}`}
 		>
-			<MagnifyingGlassIcon
-				className="h-[18px] w-[18px] shrink-0 text-amber-400"
-				aria-hidden
-			/>
+			<MagnifyingGlassIcon className="h-[18px] w-[18px] shrink-0 text-amber-400" aria-hidden />
 			<span aria-hidden className="truncate text-gray-400">
 				Search
 			</span>
@@ -119,15 +110,12 @@ export function useSearchShortcuts() {
 			const typing = (event.target as HTMLElement | null)?.closest?.(
 				"input, textarea, select, [contenteditable]",
 			)
-			const command =
-				event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)
+			const command = event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)
 			if (command || (event.key === "/" && !typing && !event.metaKey)) {
 				event.preventDefault()
 				// Focus the visible search entry first: the dialog returns focus to what had it, so Escape lands on
 				// the omnibox rather than wherever focus was.
-				for (const entry of document.querySelectorAll<HTMLElement>(
-					"[data-search-entry]",
-				))
+				for (const entry of document.querySelectorAll<HTMLElement>("[data-search-entry]"))
 					if (entry.offsetParent) {
 						entry.focus()
 						break

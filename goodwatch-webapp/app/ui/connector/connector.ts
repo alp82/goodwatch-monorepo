@@ -17,7 +17,7 @@ export const PRIVACY_CONNECTED_APPS_PATH = "/privacy#connected-apps"
 
 // Shared capability summary for the connector and its consent page.
 export const APP_CAN_SEE = [
-	"Your ratings, Wishlist and Not interested titles",
+	"Your ratings, Want to See list and Not interested titles",
 	"What you've watched and where you are in each show",
 	"Your taste profile, recommendations and member matches",
 	"Your country, title language and streaming services",
@@ -27,7 +27,7 @@ export const APP_CAN_SEE = [
 export const APP_CAN_CHANGE = [
 	"Log what you watched, and remove a watch",
 	"Rate titles and mark them Not interested",
-	"Add titles to your Wishlist and remove them",
+	"Add titles to your Want to See list and remove them",
 	"Set a show to Watching, On hold or Dropped",
 	"Change your country, title language and streaming services",
 	"Create public or unlisted share lists and change their titles and order",
@@ -40,8 +40,8 @@ export const APP_CAN_NEVER = [
 ] as const
 
 // One line per list, for the consent page's folded lists: the lists above, in short.
-export const APP_CAN_SEE_SHORT = "Your ratings, watches, Wishlist and taste"
-export const APP_CAN_CHANGE_SHORT = "Log watches, rate, and edit your Wishlist and lists"
+export const APP_CAN_SEE_SHORT = "Your ratings, watches, Want to See list and taste"
+export const APP_CAN_CHANGE_SHORT = "Log watches, rate, and edit Want to See and your lists"
 export const APP_CAN_NEVER_SHORT = "Your email, password or other apps"
 
 // Ranked search by description, per member per UTC day (#569).

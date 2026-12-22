@@ -147,7 +147,7 @@ test("reads every list and shapes it for the start", async () => {
 			[1, "watching", "S2 E1 · Episode name 1"],
 			[2, "watching", "S2 E2 · Episode name 2"],
 			[3, "pickUp", null],
-			[50, "wishlist", "On your Wishlist"],
+			[50, "wishlist", "On Want to See"],
 		],
 	)
 	assert.equal(start.shows?.total, 4)
@@ -306,7 +306,7 @@ test("the dice on Your shows deals a new sixteen from the whole pool", async () 
 	const lines: Record<number, string> = { 1: "S2 E1 · Episode name 1", 2: "S2 E2 · Episode name 2" }
 	assert.ok(
 		next.titles.every((s) =>
-			s.part === "wishlist" ? s.line === "On your Wishlist" : s.line === lines[s.card.tmdb_id],
+			s.part === "wishlist" ? s.line === "On Want to See" : s.line === lines[s.card.tmdb_id],
 		),
 	)
 	assert.equal(next.total, 42)

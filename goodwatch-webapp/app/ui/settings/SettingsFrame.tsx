@@ -1,12 +1,10 @@
-// Settings inside the Taste area: every settings page in a slim column on desktop (phones reach them from the Settings
-// home's tiles and come back with the top bar's "‹ Settings"), the
-// same rows as the account menu (SETTINGS_COLUMN in ui/navigation/areas.ts), then the page. Pages drawn with SettingsPage
-// inside the frame get the small head and the frame's gutter.
+// The Settings pages' frame: every settings page in a slim column on desktop (SETTINGS_COLUMN in ui/navigation/areas.ts;
+// phones reach them from the Settings home's tiles and come back with the top bar's back key), then the page. Pages
+// drawn with SettingsPage inside the frame get the small head and the frame's gutter.
 import { Link, useLocation } from "@remix-run/react"
 import { type ReactNode, createContext, useContext, useMemo } from "react"
 import { useUserData } from "~/routes/api.user-data"
 import { WRAP } from "~/ui/my-pages/bits"
-import { UNDER_TABS } from "~/ui/navigation/AreaTabs"
 import { type Place, SETTINGS_COLUMN, placeHere } from "~/ui/navigation/areas"
 import { NAV_ROW } from "~/ui/selection/selected"
 import { Caption } from "~/ui/eyebrow"
@@ -55,12 +53,9 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
 	const countOf = (place: Place) => (place.count === "not-interested" ? notInterested : undefined)
 	return (
 		<>
-			<div className={`${WRAP} lg:flex lg:gap-8`} data-settings-frame>
+			<div className={`${WRAP} lg:flex lg:gap-8 lg:pt-6`} data-settings-frame>
 				<aside className="hidden w-56 shrink-0 lg:block">
-					<nav
-						aria-label="Settings pages"
-						className={`sticky ${UNDER_TABS.one} flex flex-col gap-4 pt-5 pb-10`}
-					>
+					<nav aria-label="Settings pages" className="sticky top-16 flex flex-col gap-4 pt-2 pb-10">
 						{SETTINGS_COLUMN.map((g) => (
 							<div key={g.name}>
 								<Caption className="px-2.5 pb-1">{g.name}</Caption>

@@ -9,7 +9,7 @@ const GROUPS: Record<ShowGroup, { name: string; line: string }> = {
 	continue: { name: "Continue", line: "Next episode is out" },
 	pickUp: { name: "Pick up", line: "Left for a while" },
 	waiting: { name: "Waiting for episodes", line: "Caught up" },
-	start: { name: "Start", line: "On the Wishlist, not started" },
+	start: { name: "Start", line: "On Want to See, not started" },
 	onHold: { name: "On hold", line: "Set aside" },
 	dropped: { name: "Dropped", line: "Stopped watching" },
 }

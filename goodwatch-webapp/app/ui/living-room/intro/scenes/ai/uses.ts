@@ -46,7 +46,7 @@ export const USES: Use[] = [
 	// set_want_to_see
 	{
 		ask: "add interstellar to my wishlist",
-		tool: "Wishlist",
+		tool: "Want to See",
 	},
 	// log_watch whole season
 	{

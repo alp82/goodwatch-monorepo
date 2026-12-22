@@ -305,8 +305,8 @@ Headings and data only (C6). Three parts, from the members prototype (`app/proto
   (`ui/profile/MatchBasis.tsx`, members only), Follow (guests go to sign in).
   No result: "Nobody goes by @{q}." The handle list is a 5-minute in-process snapshot like the palette catalog
   (`server/command-palette/catalog.server.ts:146-230,270-272`), filtered per viewer.
-- **Similar taste**: the top tier cards from `getSimilarTaste(viewer)` (`server/community/similar-taste.server.ts:176-255`),
-  up to 6, with "See all" to the Taste page's Similar taste section.
+- **Similar taste**: the whole section (`ui/taste/portrait/SimilarTaste.tsx`, `/community/find#similar-taste`). It is only
+  here since 2026-12-22; before, this page showed up to 6 cards and the Taste page had the rest.
 - **Share lists by members**: the newest public share cards (`server/share-lists/view.server.ts:193`), each with its
   maker's face and handle (`ShareListTile`, `ui/share-lists/ShareListTile.tsx:55-116`), minus hidden members.
 

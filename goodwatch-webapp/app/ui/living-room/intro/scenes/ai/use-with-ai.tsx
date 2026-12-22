@@ -8,21 +8,11 @@ import { useFilmPhone } from "~/ui/living-room/intro/parts/film-phone"
 import { Push } from "~/ui/living-room/intro/parts/push"
 import type { SceneProps } from "~/ui/living-room/intro/scene"
 import { Typed, at, titleOf, typedEnd } from "./kit"
-import {
-	Final,
-	Headline,
-	STORY_END,
-	StoryAsks,
-	StoryRoot,
-	StoryWindow,
-} from "./story"
+import { Final, Headline, STORY_END, StoryAsks, StoryRoot, StoryWindow } from "./story"
 import { USES } from "./uses"
 
 const S = STORY_END
-const GAPS = [
-	880, 680, 500, 390, 300, 240, 190, 150, 120, 100, 85, 72, 62, 55, 50, 46, 44,
-	42, 40,
-]
+const GAPS = [880, 680, 500, 390, 300, 240, 190, 150, 120, 100, 85, 72, 62, 55, 50, 46, 44, 42, 40]
 const PER = [16, 12]
 const GOLDEN = (137.5 * Math.PI) / 180
 
@@ -32,9 +22,7 @@ const PLAN = (() => {
 		const gap = GAPS[i] ?? 40
 		const per = PER[i]
 		const near = per ? 220 : Math.min(600, Math.max(260, gap * 1.8))
-		const hold = per
-			? ([...u.ask].length - 1) * per + 260
-			: Math.min(500, Math.max(120, gap * 1.6))
+		const hold = per ? ([...u.ask].length - 1) * per + 260 : Math.min(500, Math.max(120, gap * 1.6))
 		const pass = per ? 520 : Math.min(560, Math.max(300, gap * 2.2))
 		const r = i < 2 ? 0 : 0.3 + 0.7 * Math.min(1, (i - 2) / 7)
 		const x = Math.cos(i * GOLDEN) * r * 30
@@ -54,7 +42,7 @@ export function UseWithAi({ data }: SceneProps) {
 	if (!titleOf(data, "The Penguin")) return null
 	const k = phone ? 1.15 : 1
 	return (
-		<StoryRoot label="Use with AI: in a ChatGPT-style chat GoodWatch picks The Penguin from the member's Wishlist, gives its one score and logs episode 1; then many more asks rush past: best episodes, dropping a show, a top 5 list, similar titles, services and more.">
+		<StoryRoot label="Use with AI: in a ChatGPT-style chat GoodWatch picks The Penguin from the member's Want to See list, gives its one score and logs episode 1; then many more asks rush past: best episodes, dropping a show, a top 5 list, similar titles, services and more.">
 			<Push from={FIN} dur={USE_WITH_AI_MS - FIN} scale={1.04}>
 				<StoryWindow
 					data={data}
@@ -71,10 +59,7 @@ export function UseWithAi({ data }: SceneProps) {
 					const size = Math.max(1.5, 3.8 * 0.87 ** p.i) * k
 					return (
 						<div key={p.u.ask} className="intro-ai-mid" aria-hidden="true">
-							<span
-								className="intro-ai-rush-pos"
-								style={{ left: `${p.x}cqw`, top: `${p.y}cqh` }}
-							>
+							<span className="intro-ai-rush-pos" style={{ left: `${p.x}cqw`, top: `${p.y}cqh` }}>
 								<span
 									className="intro-ai-rush-near"
 									style={at(p.per ? p.appear - 120 : p.appear, p.near, {
@@ -93,21 +78,13 @@ export function UseWithAi({ data }: SceneProps) {
 									>
 										<span
 											className="intro-ai-rush-ask"
-											style={
-												{ fontSize: `${size.toFixed(2)}cqw` } as CSSProperties
-											}
+											style={{ fontSize: `${size.toFixed(2)}cqw` } as CSSProperties}
 										>
-											{p.per ? (
-												<Typed text={p.u.ask} start={p.appear} per={p.per} />
-											) : (
-												p.u.ask
-											)}
+											{p.per ? <Typed text={p.u.ask} start={p.appear} per={p.per} /> : p.u.ask}
 											<span
 												className="intro-ai-rush-tool intro-ai-fade"
 												style={at(
-													p.per
-														? typedEnd(p.u.ask, p.appear, p.per)
-														: p.appear + p.near * 0.4,
+													p.per ? typedEnd(p.u.ask, p.appear, p.per) : p.appear + p.near * 0.4,
 													250,
 												)}
 											>

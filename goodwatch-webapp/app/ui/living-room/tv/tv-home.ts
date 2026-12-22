@@ -190,9 +190,7 @@ export function watchRank(
 	if (!card.services?.length) return 2
 	const names = pool.savedServices ?? []
 	const ids = pool.ownServiceIds ?? []
-	return card.services.some(
-		(service) => ids.includes(service.id) || names.includes(service.name),
-	)
+	return card.services.some((service) => ids.includes(service.id) || names.includes(service.name))
 		? 0
 		: 1
 }
@@ -225,10 +223,10 @@ export function tonightPicks(
 	const best: TvTonightPick[] = (pool ? tonightOrder(pool) : [])
 		.filter((card) => !wished || card.key !== wished.key)
 		.map((card) => ({ card, href: null }))
-	return [
-		...(wished ? [{ card: wished, href: null, wished: true }] : []),
-		...best,
-	].slice(0, TONIGHT_PICKS)
+	return [...(wished ? [{ card: wished, href: null, wished: true }] : []), ...best].slice(
+		0,
+		TONIGHT_PICKS,
+	)
 }
 
 /**
@@ -256,9 +254,7 @@ export function tvContextOf(
 }
 
 /** What the machine knows of home's sides: their ids, the keys of their picks, and where Watch next leads. */
-export function homeSidesContext(
-	sides: readonly TvHomeSide[],
-): TvContext["homeSides"] {
+export function homeSidesContext(sides: readonly TvHomeSide[]): TvContext["homeSides"] {
 	return sides.map((side) => ({
 		id: side.id,
 		picks: side.picks.map((pick) => pick.key),
@@ -267,10 +263,7 @@ export function homeSidesContext(
 }
 
 /** What home's sides know of a title, so a pick's title screen names it at once. Null for any other title. */
-export function knownHomePick(
-	data: Pick<TvHomeData, "sides">,
-	key: string,
-) {
+export function knownHomePick(data: Pick<TvHomeData, "sides">, key: string) {
 	for (const side of data.sides ?? []) {
 		const pick = side.picks.find((one) => one.key === key)
 		const [, mediaType, tmdbId] = TITLE_KEY.exec(key) ?? []
@@ -331,8 +324,7 @@ export function homeApps(
 ): TvAppTile[] {
 	const picks = tonightPicks(data, pool, wished)
 	const own = data.tonight.length > 0
-	const best: { poster_path: string | null }[] =
-		pool?.suggestions ?? data.startTitles
+	const best: { poster_path: string | null }[] = pool?.suggestions ?? data.startTitles
 	// Until the pool is there, a guest's picture is the first start title's: for a visitor nobody knows anything
 	// about it is the pool's best title.
 	const tonightPicture = picks[0] ? picks[0].card.backdrop_path : data.picture
@@ -340,9 +332,8 @@ export function homeApps(
 	// the two tiles don't show the same one.
 	const shows = [...(data.shows?.next ?? []), ...(data.shows?.start ?? [])]
 	const showPicture =
-		shows.find(
-			(show) => show.backdrop_path && show.backdrop_path !== tonightPicture,
-		)?.backdrop_path ??
+		shows.find((show) => show.backdrop_path && show.backdrop_path !== tonightPicture)
+			?.backdrop_path ??
 		shows[0]?.backdrop_path ??
 		null
 	const tile: Record<TvApp, Omit<TvAppTile, "app" | "name">> = {
@@ -351,16 +342,14 @@ export function homeApps(
 				? "One pick at a time, best rated right now."
 				: picks[0].episode
 					? "One pick at a time, your next episode first."
-					: "One pick at a time, from your Wishlist.",
+					: "One pick at a time, from your Want to See list.",
 			art: { kind: "backdrop", path: tonightPicture },
 		},
 		discover: {
 			line: "Pick a mood.",
 			art: {
 				kind: "posters",
-				paths: best
-					.flatMap((title) => title.poster_path ?? [])
-					.slice(0, DISCOVER_POSTERS),
+				paths: best.flatMap((title) => title.poster_path ?? []).slice(0, DISCOVER_POSTERS),
 			},
 		},
 		explorer: { line: "Sail a small map of islands.", art: { kind: "map" } },
@@ -427,12 +416,9 @@ export function homeServices(
 	const cards = [...picks, ...(pool?.suggestions ?? [])]
 	const shown = new Set([picks[0]?.backdrop_path ?? data.picture])
 	return data.services.map((service) => {
-		const there = cards.filter(
-			(card) => card.backdrop_path && streamsOn(card, service),
-		)
+		const there = cards.filter((card) => card.backdrop_path && streamsOn(card, service))
 		const picture =
-			(there.find((card) => !shown.has(card.backdrop_path)) ?? there[0])
-				?.backdrop_path ?? null
+			(there.find((card) => !shown.has(card.backdrop_path)) ?? there[0])?.backdrop_path ?? null
 		shown.add(picture)
 		return { service, line: `What to watch on ${service.name}.`, picture }
 	})

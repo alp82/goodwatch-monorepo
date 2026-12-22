@@ -36,16 +36,14 @@ export const WATCH_PATHS = {
 	/** Up next › Next episodes: the area's first page. */
 	nextEpisodes: "/watch/shows",
 	watching: "/watch/shows/watching",
-	/** Up next › All shows › Start: the Wishlist's shows. */
-	notStarted: "/watch/shows/not-started",
 	onHold: "/watch/shows/on-hold",
 	dropped: "/watch/shows/dropped",
 	/** Up next › Seen: every show you watched. */
 	showsSeen: "/watch/seen",
-	/** Ready to watch › Next Movie. */
+	/** Ready to watch: the movies to choose from. */
 	tonight: "/watch/movies",
-	/** Ready to watch › Want to Watch: the Wishlist's movies (its shows are Up next's Start). */
-	wishlist: "/watch/movies/want",
+	/** Want to See: every movie and show on the member's list, with Discover's filters over it. */
+	wantToSee: "/watch/want-to-see",
 	/** Recommendations › For you. */
 	forYou: "/watch/for-you",
 	/** Recommendations › By your tropes (`?trope=` narrows it to one trope, ui/trope-recs). */
@@ -72,14 +70,8 @@ export interface WatchList {
 /** The `$list` pages under `/watch/shows` (Up next): shows only. An unknown slug is a 404. */
 export const WATCH_SHOW_LISTS: Record<string, WatchList> = {
 	watching: { status: "watching", kind: "show", sort: null },
-	"not-started": { status: "want", kind: "show", sort: null },
 	"on-hold": { status: "on_hold", kind: "show", sort: null },
 	dropped: { status: "dropped", kind: "show", sort: null },
-}
-
-/** The `$list` pages under `/watch/movies` (Ready to watch). An unknown slug is a 404. */
-export const WATCH_MOVIE_LISTS: Record<string, WatchList> = {
-	want: { status: "want", kind: "movie", sort: null },
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -129,6 +121,12 @@ const withQuery = (path: string, query?: Query) => {
 	return q ? `${path}?${q}` : path
 }
 
+/** The Want to See page: everything, or one kind; `sort` and `find` (words of a title's name) as the page reads them. */
+export const wantToSeePath = (
+	kind: LibraryKind = "all",
+	query: { sort?: string | null; find?: string | null } = {},
+) => withQuery(WATCH_PATHS.wantToSee, { type: kind === "all" ? null : kind, ...query })
+
 /**
  * A Taste page on a profile: `tastePath("ana")` is the Taste profile, `tastePath("ana", "rate", { mode: "quick" })` is
  * Rate more's Quick list, `{ view: "taste" }` its taste view, and `{ as: "visitor" }` any tab as visitors see it.
@@ -172,7 +170,7 @@ export const tasteTabFor = (viewer: PathViewer, tab: TasteTab, query?: Query) =>
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Settings (the Taste area's gear)
+// Settings (behind the member's picture)
 
 export const SETTINGS_PATHS = {
 	home: "/settings",
@@ -205,11 +203,11 @@ export const INBOX_PATH = "/inbox"
 // Library statuses → their new pages (old `?status=` links, `statusPage`, MCP's get_library)
 
 /**
- * The page of a library status for this viewer. Want to see splits by kind: shows are Start, movies (and "all") Want to
- * Watch; Seen keeps its kind in the query; the show statuses are Up next chips; Not rated is a Taste page, so it needs a handle.
+ * The page of a library status for this viewer. Want to see keeps its kind in the address, Seen in the query it was
+ * asked with; the show statuses are My shows' chips; Not rated is a Taste page, so it needs a handle.
  */
 export function statusHome(status: LibraryStatus, kind: LibraryKind, viewer: PathViewer): string {
-	if (status === "want") return kind === "show" ? WATCH_PATHS.notStarted : WATCH_PATHS.wishlist
+	if (status === "want") return wantToSeePath(kind)
 	if (status === "seen") return WATCH_PATHS.showsSeen
 	if (status === "watching") return WATCH_PATHS.watching
 	if (status === "on_hold") return WATCH_PATHS.onHold
@@ -270,6 +268,16 @@ const kindOf = (search: URLSearchParams): LibraryKind => {
 	return type === "movie" || type === "show" ? type : "all"
 }
 
+/**
+ * An old Wishlist address on the Want to See page: its kind, its Title sort (last added is the page's own order) and
+ * its search (`q`, now `find`). Everything else it carried is gone with the lists.
+ */
+const wantMove = (search: URLSearchParams, kind: LibraryKind = kindOf(search)) =>
+	wantToSeePath(kind, {
+		sort: search.get("sort") === "title" ? "title" : null,
+		find: search.get("q")?.trim(),
+	})
+
 /** A status page fixes its kind except Seen, which keeps the query's type control. */
 function statusMove(
 	status: LibraryStatus,
@@ -277,17 +285,17 @@ function statusMove(
 	viewer: PathViewer,
 	drop: string[] = [],
 ): Move {
+	if (status === "want") return shared(wantMove(search))
 	const to = statusHome(status, kindOf(search), viewer)
 	const query = carry(to, search, status === "seen" ? drop : [...drop, "type"])
 	if (!statusIsShared(status)) return personal(to === TASTE_FALLBACK_PATH ? to : query)
 	return shared(query)
 }
 
-/** The owner's own Seen, Wishlist and Shows tabs live in Watch. */
-const OWNER_TAB_HOME: Record<string, (search: URLSearchParams) => string> = {
-	seen: () => WATCH_PATHS.showsSeen,
-	wishlist: (search) => (kindOf(search) === "show" ? WATCH_PATHS.notStarted : WATCH_PATHS.wishlist),
-	shows: () => WATCH_PATHS.watching,
+/** Watch's own Wishlist lists before the Want to See page: movies under My movies, shows under My shows. */
+const OLD_WANT_LISTS: Record<string, LibraryKind> = {
+	"/watch/movies/want": "movie",
+	"/watch/shows/not-started": "show",
 }
 
 const FIXED: Record<string, string> = {
@@ -328,6 +336,9 @@ export function oldToNew(
 
 	const fixed = FIXED[path]
 	if (fixed) return shared(carry(fixed, params))
+
+	const wantKind = OLD_WANT_LISTS[path]
+	if (wantKind) return shared(wantMove(params, wantKind))
 
 	// Activity was the Community page until the Overview took its place; its filters say which one was meant.
 	if (path === COMMUNITY_PATHS.overview && (params.has("scope") || params.has("show")))
@@ -371,12 +382,9 @@ export function oldToNew(
 	}
 
 	if (path === "/wishlist") {
-		const sort = params.get("sortBy")
+		if (viewer.kind === "member") return personal(wantMove(params))
 		params.delete("sortBy")
-		if (sort === "most_recently_added") params.set("sort", "added")
-		return personal(
-			carry(viewer.kind === "member" ? WATCH_PATHS.wishlist : WATCH_PATHS.tonight, params),
-		)
+		return personal(carry(WATCH_PATHS.tonight, params))
 	}
 
 	const profileTaste = /^\/u\/([^/]+)\/taste(?:\/([^/]+))?$/.exec(path)
@@ -393,13 +401,10 @@ export function oldToNew(
 			return tab === "wishlist"
 				? shared(carry(tastePath(decodeURIComponent(owner).toLowerCase(), "wishlist"), params))
 				: null
-		return personal(
-			carry(
-				OWNER_TAB_HOME[tab === "want" ? "wishlist" : tab](params),
-				params,
-				tab === "seen" || tab === "shows" ? [] : ["type"],
-			),
-		)
+		// The owner's own Seen, Want to See and Shows live in Watch.
+		if (tab === "seen") return personal(carry(WATCH_PATHS.showsSeen, params))
+		if (tab === "shows") return personal(carry(WATCH_PATHS.watching, params))
+		return personal(wantMove(params))
 	}
 
 	return null
@@ -424,3 +429,6 @@ export const COMMUNITY_PATHS = {
 	leaderboards: "/community/leaderboards",
 	find: "/community/find",
 } as const
+
+/** The members who score like you, on Find members. */
+export const SIMILAR_TASTE_PATH = `${COMMUNITY_PATHS.find}#similar-taste`

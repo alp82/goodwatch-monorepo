@@ -1,7 +1,7 @@
 # Follow and Similar taste
 
 Members can follow or block each other and keep their Wishlist, Seen and Shows private; their scores are always
-visible ([Q97](../community-talk/README.md#11-scores-are-always-visible-q97)). On the Taste page,
+visible ([Q97](../community-talk/README.md#11-scores-are-always-visible-q97)). On Community › Find members,
 **Similar taste** shows people who score titles the way they do. Activity, the Inbox and leaderboards among people
 you follow come next and use the follow table.
 
@@ -16,7 +16,7 @@ Sources:
   measurement in section 5 (2026-12-12).
 - Visual reference only: the Finding members prototype, `goodwatch-webapp/app/routes/prototype.community-members.tsx`
   and `goodwatch-webapp/app/prototype/community-members/` (round 2, 250183062 and 550d559ba). It calls the section
-  "taste neighbors". The section on the Taste page is **Similar taste**. No prototype code, route or name moves to production
+  "taste neighbors". The section on Community › Find members is **Similar taste**. No prototype code, route or name moves to production
   ([member profile Q11](../member-profile/README.md)).
 - Builds on: the [member profile](../member-profile/README.md) (`/u/:handle`, 8 visibility parts), the member match
   (`app/server/taste/member-match.server.ts`, `app/server/taste/member-match-formula.ts`,
@@ -194,7 +194,7 @@ Where it shows in this build:
 - **Profile header** (`ClusterControls` in `app/ui/profile/header/Controls.tsx`, placed by `InlineHeader` in
   `app/ui/profile/header/Layouts.tsx`): next to the match chip and Share, for a signed-in visitor on someone else's
   profile. Not on your own profile. A guest's press goes to sign in and comes back to the profile.
-- **Similar taste** cards and rows on the Taste page (section 4).
+- **Similar taste** cards and rows on Community › Find members (section 4).
 
 Later builds add it to the Community page, title-page members and share-list creators with the same component.
 
@@ -363,6 +363,10 @@ titles near a taste group.
 
 ### What a member sees
 
+**Moved 2026-12-22:** the whole section is on Community › Find members (`/community/find#similar-taste`,
+`SIMILAR_TASTE_PATH`), rendered by `ui/taste/portrait/SimilarTaste.tsx`, and the Taste page no longer has it. The rest of
+this section describes it as first built.
+
 A new section, **Similar taste**, on the member's own Taste page. That page is `/u/:handle` for its owner
 (`app/routes/u.$handle._index.tsx`) and `/taste` for members without a handle (`app/routes/taste._index.tsx`); both
 render `TastePageBody` → `TastePortrait` (`app/ui/taste/portrait/`). The section sits after Vs everyone in `Page()` of
@@ -504,7 +508,7 @@ Discovery starts as soon as the conditions in section 4 are met. The banner cont
 
 ### The notice, in the app only (Q41)
 
-1. **The strip** reads “Other members can see you under Similar taste on their Taste page and in connected
+1. **The strip** reads “Other members can see you under Similar taste in Community and in connected
    AI apps.” **Edit privacy** opens Edit profile at Who sees what. **Got it** dismisses the strip. Either action
    acknowledges the notice. Show it on signed-in pages to members with a handle who share Scores with members (all of
    them since Q97).
@@ -564,7 +568,7 @@ The titles two members have both scored; the count a member match shows next to 
 _Avoid_: Overlap, Shared ratings
 
 **Similar taste**:
-The section on your Taste page that groups people by member match tier. Each match has at least 5 titles in common
+The section on Community › Find members that groups people by member match tier. Each match has at least 5 titles in common
 with you. People listed here have cleared the earlier profile notice; their scores are always visible (Q97).
 _Avoid_: Neighbors, Taste neighbors, Closest tastes (too near Close to your taste, which is about titles), Similar
 users, Taste buddies
@@ -659,7 +663,7 @@ As built; Q97 later dropped Scores from the opt-out and Who sees what (`OPT_OUT_
   schema, like `get_taste`).
 - `app/server/mcp/data.server.ts`: its branch in `readMemberTool`, with `url` and `link` for each profile as the other
   read tools return them; `app/server/mcp/policy.server.ts` if read tools are listed there.
-- MCP guidance reads “Use `get_similar_taste` to find people listed under Similar taste on your Taste page.”
+- MCP guidance reads “Use `get_similar_taste` to find people listed under Similar taste in Community.”
 
 ### Slice 9: profiles in the sitemap
 

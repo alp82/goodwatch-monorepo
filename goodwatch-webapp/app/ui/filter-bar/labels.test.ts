@@ -441,7 +441,7 @@ test("list and outside chips use production wording and remove their own choice"
 		chips.map((chip) => [chip.group, chip.label]),
 		[
 			["notSeenYet", "Seen before"],
-			["wishlist", "On your wishlist"],
+			["wishlist", "On Want to See"],
 			["minMatch", "Outside your usual"],
 		],
 	)
@@ -451,7 +451,7 @@ test("list and outside chips use production wording and remove their own choice"
 	assert.equal(chips[1].remove(chosen).seenBefore, true)
 	assert.equal(chips[2].remove(chosen).outsideUsual, undefined)
 	assert.equal(recoveryLabel("notSeenYet", 4, chosen), "4 you haven't seen")
-	assert.equal(recoveryLabel("wishlist", 4, chosen), "4 outside your wishlist")
+	assert.equal(recoveryLabel("wishlist", 4, chosen), "4 not on Want to See")
 	assert.equal(recoveryLabel("minMatch", 4, chosen), "4 with other taste matches")
 })
 

@@ -7,7 +7,8 @@ import {
 	discoverOriginalKeys,
 	discoverSearchKeys,
 } from "~/server/discover-search-set.server"
-import { filterStateFromParams, sortFromParams } from "~/domain/filter-state"
+import { filterStateFromParams, listSortFromParams, sortFromParams } from "~/domain/filter-state"
+import { isWantList, wantToSeeList } from "~/server/want-to-see-list.server"
 import {
 	type DiscoverResults,
 	SnapshotNotLoaded,
@@ -31,6 +32,8 @@ import { mediaLanguageUrl } from "~/utils/media-presentation"
 // people, sort, foryou, and the legacy Discover filters). In search mode, `ranked` carries the search's ranked list in its plain
 // order (title keys, comma-separated, at most SEARCH_RESULTS; empty when the search found nothing), and the results are
 // that list filtered in memory, with Relevance as the default sort.
+// `list=want` runs the same filters over the member's own Want to See list (find, sorts waiting and title); there `from`
+// says where the page starts, because the list can change between two pages.
 
 export type DiscoverResultsResponse = DiscoverResults
 
@@ -49,6 +52,8 @@ const bodySchema = z.object({
 
 const headers = { "Cache-Control": "private, no-store" }
 
+const wholeNumber = (value: string | null) => Math.max(0, Number.parseInt(value ?? "", 10) || 0)
+
 const invalid = (error: string) => json({ error }, { status: 400, headers })
 
 async function respond(request: Request, guest?: GuestProgress, bodyRanked?: number[]) {
@@ -58,11 +63,15 @@ async function respond(request: Request, guest?: GuestProgress, bodyRanked?: num
 
 	const params = new URL(request.url).searchParams
 	if (bodyRanked) params.set("ranked", bodyRanked.join(","))
-	const [ranked, original, identities] = await Promise.all([
+	const list = isWantList(params)
+		? await wantToSeeList(ctx, params, listSortFromParams(params))
+		: null
+	const [searched, original, identities] = await Promise.all([
 		discoverSearchKeys(params),
 		discoverOriginalKeys(params),
 		discoverIdentityPairs(params),
 	])
+	const ranked = list?.ranked ?? searched
 	const preferences = preferencesFromParam(params.get("prefer"))
 	const counts = params.get("counts")?.split(",")
 	let response: DiscoverResults
@@ -77,8 +86,10 @@ async function respond(request: Request, guest?: GuestProgress, bodyRanked?: num
 			scoresCounts: counts?.includes("scores"),
 			showNotInterested: params.get("showNotInterested") === "1",
 			state: filterStateFromParams(params, discoverFilterDefaults(ctx)),
-			sort: sortFromParams(params, ranked !== undefined),
+			sort: list?.sort ?? sortFromParams(params, ranked !== undefined),
 			ranked,
+			list: list !== null,
+			from: list && params.has("from") ? wholeNumber(params.get("from")) : undefined,
 			preferences: preferences.length ? { list: preferences, original, identities } : undefined,
 			scope: ranked !== undefined && params.get("scope") === "1",
 			tasteCounts: counts?.includes("taste"),

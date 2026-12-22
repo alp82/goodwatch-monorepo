@@ -1,7 +1,7 @@
 import { TitleKindControl } from "~/ui/title-kind/TitleKindControl"
 // A library list (#385): every title a member has marked under one status, on a page of its own (Watch's chips and
 // Seen pages, Taste's Not rated). The page's tabs and chips choose the list, so the body has no head and no status
-// choice of its own. A page can fix the kind (Seen shows, Start, Want to Watch) and the sort.
+// choice of its own. A page can fix the kind (Seen shows) and the sort. Want to See is Discover's page over that list.
 //
 // The controls: a movies/shows filter (unless the page fixes the kind), a search over the list, and a sort. A list is
 // drawn in steps of 60, also with 1,500 Seen titles. The choice lives in the URL (`/watch/seen?sort=score&q=alien`),
@@ -26,21 +26,18 @@ import {
 	SORT_HINT,
 	SORT_LABEL,
 	STATUS_LABEL,
-	addedWords,
 	libraryChoiceOf,
 	libraryParams,
 	sortsFor,
 	watchedWords,
 } from "~/domain/my-library"
-import { newOn } from "~/domain/newly-available-words"
 import { useScoreMutation } from "~/hooks/useUserDataMutations"
 import type { LibraryListLoaded } from "~/server/library-list-route.server"
 import type { LibraryItem, LibraryPage } from "~/server/my-library.server"
 import type { Score } from "~/server/scores.server"
 import { SortControl } from "~/ui/filter-bar/controls"
-import { RowLogos, RowScores, rowMark, useRowMarks } from "~/ui/list-row/RowScores"
+import { RowScores } from "~/ui/list-row/RowScores"
 import { Empty, Poster, WRAP } from "~/ui/my-pages/bits"
-import type { PillMark } from "~/ui/poster-card/pill-mark"
 import { SignUpPrompt } from "~/ui/sign-up-prompt/SignUpPrompt"
 import type { SignUpMessage } from "~/ui/sign-up-prompt/messages"
 import { titleToDashed } from "~/utils/helpers"
@@ -217,15 +214,12 @@ function Row({
 	item,
 	status,
 	score,
-	mark,
 	now,
 	onAsk,
 }: {
 	item: LibraryItem
 	status: LibraryStatus
 	score: number | null
-	/** The pill's state icon. */
-	mark: PillMark | null
 	now: number
 	onAsk: (item: LibraryItem) => void
 }) {
@@ -244,32 +238,11 @@ function Row({
 		? // A show's log rows are its episodes: only a movie says how often it was watched.
 			watchedWords({ watchedAt: item.watchedAt, count: show ? 1 : item.watches }, now)
 		: watchedWords(null, now)
+	// A show in progress says that the day is its last watch's.
 	const fact =
-		status === "want"
-			? // A Seen title on the Wishlist is Want to rewatch: the list says so before when it was added.
-				[item.state === "seen" ? "Rewatch" : "", item.addedAt ? addedWords(item.addedAt, now) : ""]
-					.filter(Boolean)
-					.join(" · ")
-			: // A show in progress says that the day is its last watch's.
-				inProgress && item.watchedAt
-				? `Last watched ${/^(Today|Yesterday)$/.test(watchedOn) ? watchedOn.toLowerCase() : watchedOn}`
-				: watchedOn
-	// The service a Want to See title is new on (#489): its logo leads the member's services in the row's words,
-	// ringed in sky blue, and the fact says it.
-	const fresh = item.newOn && (
-		<span className="font-semibold text-sky-200">{newOn(item.newOn.name)}</span>
-	)
-	const logos =
-		item.newOn && !item.services?.some((service) => service.id === item.newOn?.id)
-			? [
-					{
-						id: item.newOn.id,
-						name: item.newOn.name,
-						logoPath: item.newOn.logo_path,
-					},
-					...(item.services ?? []),
-				]
-			: item.services
+		inProgress && item.watchedAt
+			? `Last watched ${/^(Today|Yesterday)$/.test(watchedOn) ? watchedOn.toLowerCase() : watchedOn}`
+			: watchedOn
 	return (
 		<li className="flex items-center gap-2 border-b border-white/5" data-item={item.key}>
 			<Link
@@ -282,11 +255,8 @@ function Row({
 					<b className="block truncate text-sm text-white group-hover:text-amber-200 md:text-base">
 						<span lang={mediaFieldLanguage(item)}>{item.title}</span>
 					</b>
-					<span className="flex min-w-0 items-center gap-1.5 text-xs text-gray-500">
-						<RowLogos services={logos} newOn={item.newOn?.id} max={1} />
-						<span className="truncate">
-							{inProgress && episodes ? `${kind} · ${episodes}` : kind}
-						</span>
+					<span className="block truncate text-xs text-gray-500">
+						{inProgress && episodes ? `${kind} · ${episodes}` : kind}
 					</span>
 					{inProgress && (
 						<span className="mt-1 block max-w-40">
@@ -294,17 +264,12 @@ function Row({
 						</span>
 					)}
 					<span className="block truncate text-xs text-gray-400 sm:hidden" data-fact>
-						{fresh}
-						{fresh && fact && " · "}
 						{fact}
 					</span>
 				</span>
-				<span className="hidden w-56 shrink-0 text-xs text-gray-300 sm:block">
-					{fresh && <span className="block truncate">{fresh}</span>}
-					<span className="block truncate">{fact}</span>
-				</span>
+				<span className="hidden w-56 shrink-0 truncate text-xs text-gray-300 sm:block">{fact}</span>
 				{!seen && (
-					<RowScores goodwatch={item.goodwatch} score={score as Score | null} mark={mark} />
+					<RowScores goodwatch={item.goodwatch} score={score as Score | null} mark={null} />
 				)}
 				{!seen && (
 					<ChevronRightIcon
@@ -352,7 +317,7 @@ export function MyLibraryPage({
 	kindControl?: boolean
 	/** A control first in the row, before the search (All shows' status filter). */
 	filter?: ReactNode
-	/** The kind the page fixes (Seen shows, Start, Want to Watch): no kind control, and a `type` in the URL doesn't count. */
+	/** The kind the page fixes (Seen shows): no kind control, and a `type` in the URL doesn't count. */
 	lockKind?: "movie" | "show" | null
 	/** The sort the page fixes: no sort control. */
 	lockSort?: LibrarySort | null
@@ -432,10 +397,6 @@ export function MyLibraryPage({
 	const [asked, setAsked] = useState<LibraryItem | null>(null)
 	const [given, setGiven] = useState<Record<string, number | null>>({})
 	const scoreOf = (item: LibraryItem) => (item.key in given ? given[item.key] : item.score)
-	// The list's own status would be every row's icon: only a Want to See show says how far it got.
-	const marksOf = useRowMarks()
-	const markOf = (item: LibraryItem) =>
-		pageStatus === "want" ? rowMark(marksOf(item.mediaType, item.tmdbId), { want: true }) : null
 	// The app's score mutation, as from every other page.
 	const { mutate: rate } = useScoreMutation()
 	const onRated = useCallback(
@@ -522,7 +483,6 @@ export function MyLibraryPage({
 								item={item}
 								status={status}
 								score={scoreOf(item)}
-								mark={markOf(item)}
 								now={now}
 								onAsk={setAsked}
 							/>

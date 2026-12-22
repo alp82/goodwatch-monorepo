@@ -13,7 +13,7 @@ const TAB_NAMES: Record<ProfileTab, string> = {
 	seen: "Seen",
 	scores: "Scores",
 	reviews: "Reviews",
-	wishlist: "Wishlist",
+	wishlist: "Want to See",
 	shows: "Shows",
 	lists: "Lists",
 	stats: "Stats",

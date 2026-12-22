@@ -36,7 +36,7 @@ test("full: the usual order, every list with its titles and no note", () => {
 	}
 	assert.deepEqual(
 		tabsOf(FULL).map((list) => list.label),
-		["Your shows", "Wishlist", "For you", "Popular now"],
+		["Your shows", "Want to See", "For you", "Popular now"],
 	)
 })
 
@@ -44,7 +44,7 @@ test("a show's poster says its next episode or its news, a Wishlist show why it'
 	const shows = tab(FULL, "shows").titles
 	assert.deepEqual(shows[0].line, { text: "S1 E1 · Pilot" })
 	assert.deepEqual(shows[2].line, { text: "New season · S2 E1" })
-	assert.deepEqual(shows[3].line, { text: "On your Wishlist", why: true })
+	assert.deepEqual(shows[3].line, { text: "On Want to See", why: true })
 	// No show keeps its place under the dice.
 	assert.ok(shows.every((show) => !show.fixed))
 	const popular = tab(FULL, "popular").titles
@@ -77,7 +77,7 @@ test("no shows: Your shows moves last and says how to start", () => {
 
 test("no wishlist: the Wishlist moves after the lists with titles and says how to fill it", () => {
 	assert.deepEqual(order(NO_WISHLIST), ["shows", "forYou", "popular", "wishlist"])
-	assert.equal(tab(NO_WISHLIST, "wishlist").strip?.title, "Your Wishlist is empty")
+	assert.equal(tab(NO_WISHLIST, "wishlist").strip?.title, "Nothing on Want to See yet")
 })
 
 test("new: only Popular now has titles and comes first; For you needs ratings", () => {
@@ -192,7 +192,7 @@ test("a deal takes the list's titles' place; an empty deal leaves the list", () 
 		titles: [
 			{ card: card("show", 1), part: "watching", line: "S1 E1" },
 			{ card: card("show", 2), part: "new", line: "New · S2 E5" },
-			{ card: card("show", 900), part: "wishlist", line: "On your Wishlist" },
+			{ card: card("show", 900), part: "wishlist", line: "On Want to See" },
 		],
 		total: 33,
 	})
@@ -201,7 +201,7 @@ test("a deal takes the list's titles' place; an empty deal leaves the list", () 
 		[
 			[1, "S1 E1"],
 			[2, "New · S2 E5"],
-			[900, "On your Wishlist"],
+			[900, "On Want to See"],
 		],
 	)
 })

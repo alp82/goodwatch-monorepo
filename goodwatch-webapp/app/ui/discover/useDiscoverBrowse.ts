@@ -2,22 +2,21 @@
 // infinite scroll; in search mode, over the search's ranked list. Members GET; a guest's progress lives in their
 // browser, so guests POST it with every request.
 import { useSearchParams } from "@remix-run/react"
-import {
-	type InfiniteData,
-	keepPreviousData,
-	useInfiniteQuery,
-} from "@tanstack/react-query"
+import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useState } from "react"
 import { useSetUserSettings } from "~/routes/api.user-settings.set"
 import type { DiscoverResults } from "~/server/discover-results.server"
 import type { TasteInteraction } from "~/ui/taste/types"
-import { DISCOVER_MAX_PAGE } from "~/utils/constants"
+import { useUser } from "~/utils/auth"
+import { DISCOVER_MAX_PAGE, DISCOVER_PAGE_SIZE } from "~/utils/constants"
 import { useGuestInteractions } from "~/utils/guest-progress"
 import useLocale from "~/utils/locale"
+import { MEMBER_LIST_KEY } from "~/utils/query-client"
 import { discoverFetch } from "./discover-fetch"
 import { mediaLanguageUrl } from "~/utils/media-presentation"
 import type { TitleKey } from "~/utils/title-key"
 import { guestSignature } from "./guest-signature"
+import { nextListStart } from "./list-paging"
 
 /** What a guest's browser sends: its guest progress and the country and services the guest chose. */
 export interface GuestBody {
@@ -70,12 +69,13 @@ export function useGuestBody(member: boolean): GuestBody | null | undefined {
 
 async function fetchPage(
 	key: string,
-	page: number,
+	/** `page=3`; for a member's own list also `from=78`, the place it starts at. */
+	page: string,
 	guest: GuestBody | null,
 	signal: AbortSignal,
 	fallbackRanked?: readonly TitleKey[],
 ): Promise<DiscoverResults> {
-	const url = `/api/discover/results?${key}&page=${page}`
+	const url = `/api/discover/results?${key}&${page}`
 	const response = await discoverFetch(url, guest, signal)
 	if (response.status === 410 && fallbackRanked) {
 		const params = new URLSearchParams(key)
@@ -83,8 +83,7 @@ async function fetchPage(
 		params.set("ranked", fallbackRanked.join(","))
 		return fetchPage(params.toString(), page, guest, signal)
 	}
-	if (!response.ok)
-		throw new Error(`Discover results failed: ${response.status}`)
+	if (!response.ok) throw new Error(`Discover results failed: ${response.status}`)
 	return response.json()
 }
 
@@ -100,6 +99,7 @@ export function useDiscoverBrowse({
 	ranked,
 	searchSet,
 	provisional = false,
+	onList,
 }: {
 	query: string
 	forYou: boolean
@@ -115,20 +115,28 @@ export function useDiscoverBrowse({
 	searchSet?: string
 	/** Partial search results get a disposable cache, never the completed list cache. */
 	provisional?: boolean
+	/**
+	 * The results are one of the member's own lists: whether a title is still on it. Every save makes the list's pages
+	 * stale (utils/query-client.ts).
+	 */
+	onList?: (title: TitleKey) => boolean
 }) {
 	const { locale } = useLocale()
-	const key = browseKey(
-		query,
-		forYou,
-		ranked ?? undefined,
-		locale.language,
-		searchSet,
-	)
+	const key = browseKey(query, forYou, ranked ?? undefined, locale.language, searchSet)
+	const { user } = useUser()
 	const signature = guestSignature(guest)
+	// The answer is this member's alone: the next one in the same browser starts without it.
+	const viewer = member ? `member:${user?.id}` : signature
+	const client = useQueryClient()
+	const queryKey = [
+		onList ? MEMBER_LIST_KEY : "discover-browse",
+		viewer,
+		key,
+		...(provisional ? ["provisional"] : []),
+	]
 	// The loader's pages answer a member, or a guest who hasn't rated or chosen anything (the server's view of any guest).
 	const initialFits =
-		initial?.key === key &&
-		(member || guest === undefined || signature === PLAIN_GUEST)
+		initial?.key === key && (member || guest === undefined || signature === PLAIN_GUEST)
 	const result = useInfiniteQuery<
 		DiscoverResults,
 		Error,
@@ -136,38 +144,52 @@ export function useDiscoverBrowse({
 		string[],
 		number
 	>({
-		queryKey: [
-			"discover-browse",
-			signature,
-			key,
-			...(provisional ? ["provisional"] : []),
-		],
+		queryKey,
 		gcTime: provisional ? 0 : undefined,
 		queryFn: ({ pageParam, signal }) =>
-			fetchPage(key, pageParam, guest ?? null, signal, ranked ?? undefined),
-		initialPageParam: 1,
-		getNextPageParam: (last) =>
-			last.page < DISCOVER_MAX_PAGE &&
-			last.page * last.pageSize < last.total
+			fetchPage(
+				key,
+				onList
+					? `page=${Math.floor(pageParam / DISCOVER_PAGE_SIZE) + 1}&from=${pageParam}`
+					: `page=${pageParam}`,
+				guest ?? null,
+				signal,
+				ranked ?? undefined,
+			),
+		// Discover asks for page numbers, a member's own list for the place its next page starts at.
+		initialPageParam: onList ? 0 : 1,
+		getNextPageParam: (last, pages, lastParam) => {
+			if (onList) return nextListStart(pages, lastParam, onList)
+			return last.page < DISCOVER_MAX_PAGE && last.page * last.pageSize < last.total
 				? last.page + 1
-				: undefined,
+				: undefined
+		},
 		initialData:
 			initialFits && initial
 				? {
 						pages: initial.pages,
-						pageParams: initial.pages.map((p) => p.page),
+						pageParams: initial.pages.map((p) => (onList ? (p.page - 1) * p.pageSize : p.page)),
 					}
 				: undefined,
 		placeholderData: (previous, previousQuery) =>
 			typeof previousQuery?.queryKey[2] === "string" &&
-			new URLSearchParams(previousQuery.queryKey[2]).get("displayLanguage") ===
-				locale.language
+			(!member || previousQuery.queryKey[1] === viewer) &&
+			new URLSearchParams(previousQuery.queryKey[2]).get("displayLanguage") === locale.language
 				? previous
 				: undefined,
 		// Guests wait until their progress is read, so the first request already carries it. A search waits for its list.
 		enabled: guest !== undefined && ranked !== null,
 	})
-	return { ...result, key }
+	const { fetchNextPage: loadNext } = result
+	const id = JSON.stringify(queryKey)
+	// A page more doesn't make the pages before it current again: a list that changed meanwhile stays due.
+	const fetchNextPage = useCallback(async () => {
+		const queryKey: string[] = JSON.parse(id)
+		const due = client.getQueryState(queryKey)?.isInvalidated
+		await loadNext()
+		if (due) await client.invalidateQueries({ queryKey, exact: true, refetchType: "none" })
+	}, [client, id, loadNext])
+	return { ...result, fetchNextPage, key }
 }
 
 /** The switch in the URL: `foryou=0` while it's off; on is the default and left out. */

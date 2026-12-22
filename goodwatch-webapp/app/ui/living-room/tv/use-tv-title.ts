@@ -1,8 +1,5 @@
 import useLocale from "~/utils/locale"
-import {
-	mediaLanguageUrl,
-	canonicalMediaTitle,
-} from "~/utils/media-presentation"
+import { mediaLanguageUrl, canonicalMediaTitle } from "~/utils/media-presentation"
 // The title on the TV's title screen and on the rating after Seen it: what the screens show of it, and the effects
 // the machine names for it.
 //
@@ -35,12 +32,7 @@ import { canGuestRate, snapshotGuestProgress } from "~/utils/guest-progress"
 import { titleKey } from "~/utils/title-key"
 import { useLeaveThroughTv } from "../tv-transition"
 import { useTvTitleExtras } from "./use-tv-extras"
-import {
-	STREAMING_BLOCK,
-	type TvEffect,
-	type TvScreen,
-	watchHref,
-} from "./tv-machine"
+import { STREAMING_BLOCK, type TvEffect, type TvScreen, watchHref } from "./tv-machine"
 import {
 	type TvKnownTitle,
 	type TvTitleOnScreen,
@@ -91,26 +83,16 @@ export function useTvTitle({
 	/** The TV's toast. */
 	say: (text: string) => void
 }): TvTitleReport {
-	const key =
-		screen.name === "title" || screen.name === "rate" ? screen.title : null
+	const key = screen.name === "title" || screen.name === "rate" ? screen.title : null
 	const panel = screen.name === "title" ? screen.panel : undefined
 	const group = screen.name === "title" ? screen.group : undefined
 	const ref = useMemo(() => (key ? parseTvTitleKey(key) : null), [key])
 	const { locale } = useLocale()
 	const cards = useQuery({
-		queryKey: [
-			"tv-title-card",
-			member ? "member" : "guest",
-			key,
-			locale.language,
-		],
+		queryKey: ["tv-title-card", member ? "member" : "guest", key, locale.language],
 		enabled: Boolean(ref),
 		queryFn: () =>
-			fetchCards(
-				ref ? [titleKey(ref.mediaType, ref.tmdbId)] : [],
-				member,
-				locale.language,
-			),
+			fetchCards(ref ? [titleKey(ref.mediaType, ref.tmdbId)] : [], member, locale.language),
 	})
 	const extras = useTvTitleExtras(key)
 	const card = cards.data?.cards[0] ?? null
@@ -135,19 +117,7 @@ export function useTvTitle({
 			seen: marks ? isSeen(marks, mediaKey) : (shown?.seen ?? false),
 			score: marks?.scores[mediaKey]?.score ?? null,
 		}
-	}, [
-		key,
-		ref,
-		card,
-		mine,
-		known,
-		marks,
-		cards.data,
-		extras.data,
-		extras.isError,
-		panel,
-		group,
-	])
+	}, [key, ref, card, mine, known, marks, cards.data, extras.data, extras.isError, panel, group])
 
 	const leave = useLeaveThroughTv()
 	const { mutate: setWish } = useWishlistMutation()
@@ -170,8 +140,7 @@ export function useTvTitle({
 			const now = latest.current
 			const target = parseTvTitleKey(effect.title)
 			// The title screen shows the title the effect names; a title the catalog lacks has nothing to mark.
-			if (!target || now.title?.key !== effect.title || now.title.missing)
-				return true
+			if (!target || now.title?.key !== effect.title || now.title.missing) return true
 			const mediaKey = `${target.mediaType}-${target.tmdbId}` as const
 			switch (effect.type) {
 				case "watch": {
@@ -188,7 +157,7 @@ export function useTvTitle({
 				case "want-to-see": {
 					const want = now.title.want
 					setWish({ ...target, action: want ? "remove" : "add" })
-					say(want ? "Off your Wishlist" : "On your Wishlist")
+					say(want ? "Off Want to See" : "On Want to See")
 					return true
 				}
 				case "seen": {
@@ -207,8 +176,7 @@ export function useTvTitle({
 				}
 				case "rate": {
 					// Past the guest rating limit the score is not stored, and the page says why.
-					const stored =
-						now.signedIn || canGuestRate(target.mediaType, target.tmdbId)
+					const stored = now.signedIn || canGuestRate(target.mediaType, target.tmdbId)
 					setScore({ ...target, score: effect.score })
 					if (stored) say(ratedToast(effect.score))
 					return true
@@ -220,8 +188,5 @@ export function useTvTitle({
 
 	// The same object while nothing changed: every new one is another render of the scene (`useReport`).
 	const titleName = title?.title ? canonicalMediaTitle(title.title) : null
-	return useMemo(
-		() => ({ title, titleName, onEffect }),
-		[title, titleName, onEffect],
-	)
+	return useMemo(() => ({ title, titleName, onEffect }), [title, titleName, onEffect])
 }

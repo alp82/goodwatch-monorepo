@@ -1,6 +1,7 @@
-// Watch › Up next's lists: /watch/shows/watching, /not-started (Start), /on-hold, /dropped, shows only. /watch/seen is the Seen tab,
-// every title you watched; the layout's SubNav picks the kind (`?type=`). Another slug is not found. A guest is asked
-// to sign up. The status lists are Up next's All shows, with the status filter first in the list's controls.
+// Watch › Up next's lists: /watch/shows/watching, /on-hold and /dropped, shows only. /watch/seen is the Seen tab, every
+// title you watched; the layout's SubNav picks the kind (`?type=`). /not-started moved to the Want to See page. Another
+// slug is not found. A guest is asked to sign up. The status lists are Up next's All shows, with the status filter
+// first in the list's controls.
 import type { LoaderFunctionArgs, MetaFunction } from "@remix-run/node"
 import {
 	type ShouldRevalidateFunction,
@@ -8,11 +9,8 @@ import {
 	useLocation,
 	useParams,
 } from "@remix-run/react"
-import { WATCH_SHOW_LISTS } from "~/domain/member-paths"
-import {
-	type LibraryListLoaded,
-	libraryListLoader,
-} from "~/server/library-list-route.server"
+import { GUEST, WATCH_SHOW_LISTS, moveResponse, oldToNew } from "~/domain/member-paths"
+import { type LibraryListLoaded, libraryListLoader } from "~/server/library-list-route.server"
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { LibraryListBody } from "~/ui/my-library/MyLibraryPage"
 import { StatusFilter } from "~/ui/watch/StatusFilter"
@@ -23,7 +21,6 @@ export { pageHeaders as headers } from "~/utils/headers"
 
 const NAME: Record<string, string> = {
 	watching: "Watching",
-	"not-started": "Start",
 	"on-hold": "On hold",
 	dropped: "Dropped",
 	seen: "Seen shows",
@@ -36,7 +33,7 @@ export const meta: MetaFunction = ({ params, data }) => [
 	{
 		name: "description",
 		content:
-			"Your shows: the ones to start, the ones you are watching, and every show you watched.",
+			"Your shows: the ones you are watching, the ones you set aside, and every show you watched.",
 	},
 	// Personal to each viewer.
 	{ name: "robots", content: "noindex, follow" },
@@ -48,12 +45,12 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 	nextUrl,
 	formMethod,
 	defaultShouldRevalidate,
-}) =>
-	currentUrl.pathname === nextUrl.pathname && !formMethod
-		? false
-		: defaultShouldRevalidate
+}) => (currentUrl.pathname === nextUrl.pathname && !formMethod ? false : defaultShouldRevalidate)
 
 async function canonicalLoader(args: LoaderFunctionArgs) {
+	const url = new URL(args.request.url)
+	const move = oldToNew(url.pathname, url.search, GUEST)
+	if (move) return moveResponse(move)
 	const slug = args.params.list ?? ""
 	if (!Object.prototype.hasOwnProperty.call(WATCH_SHOW_LISTS, slug))
 		throw new Response("Not found", { status: 404 })

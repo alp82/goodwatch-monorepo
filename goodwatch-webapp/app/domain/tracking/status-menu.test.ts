@@ -46,8 +46,7 @@ function menu(show: string, actions: Action[]) {
 	}
 	return entries
 }
-const ids = (show: string, actions: Action[]) =>
-	menu(show, actions).map((entry) => entry.id)
+const ids = (show: string, actions: Action[]) => menu(show, actions).map((entry) => entry.id)
 const entry = (show: string, actions: Action[], id: string) => {
 	const found = menu(show, actions).find((each) => each.id === id)
 	assert.ok(found, `${id} is not offered`)
@@ -71,12 +70,7 @@ test("Watching: mark all aired episodes, put on hold, and Drop last and quiet", 
 				"Marks the 4 you haven't ticked, without dates. The show is then Seen.",
 				false,
 			],
-			[
-				"hold",
-				"Put on hold",
-				"Set aside for now. Watching an episode brings it back.",
-				false,
-			],
+			["hold", "Put on hold", "Set aside for now. Watching an episode brings it back.", false],
 			[
 				"drop",
 				"Drop",
@@ -95,19 +89,12 @@ test("Watching: mark all aired episodes, put on hold, and Drop last and quiet", 
 		"hold",
 		"drop",
 	])
-	assert.deepEqual(ids("ended", [...ALL, { type: "watchAgain" }]), [
-		"markAll",
-		"hold",
-		"drop",
-	])
+	assert.deepEqual(ids("ended", [...ALL, { type: "watchAgain" }]), ["markAll", "hold", "drop"])
 })
 
 test("On hold: Resume first, also with nothing watched, where it leads back to Not started", () => {
 	assert.deepEqual(ids("ended", [w(1, 1), HOLD]), ["resume", "markAll", "drop"])
-	assert.deepEqual(entry("ended", [w(1, 1), HOLD], "resume"), [
-		"Resume",
-		"Back to Watching.",
-	])
+	assert.deepEqual(entry("ended", [w(1, 1), HOLD], "resume"), ["Resume", "Back to Watching."])
 	const emptied = [w(1, 1), HOLD, u(1, 1)]
 	assert.deepEqual(ids("ended", emptied), ["resume", "markAll", "drop"])
 	assert.deepEqual(entry("ended", emptied, "resume"), [
@@ -122,19 +109,14 @@ test("Dropped: Resume with something watched; with nothing watched, Want to see 
 	assert.deepEqual(ids("ended", emptied), ["wantToSee", "resume", "markAll"])
 	assert.deepEqual(entry("ended", emptied, "wantToSee"), [
 		"Want to see it after all",
-		"No longer dropped, and on your Wishlist.",
+		"No longer dropped, and on your Want to See list.",
 	])
 	assert.deepEqual(ids("ended", [DROP]), ["wantToSee", "resume", "markAll"])
 })
 
 test("Seen with nothing new: Watch again and Want to rewatch; with a press standing also taking it back and a date for its watches", () => {
 	assert.deepEqual(ids("ended", ALL), ["watchAgain", "rewatch"])
-	assert.deepEqual(ids("weekly", [SEEN]), [
-		"watchAgain",
-		"rewatch",
-		"takeBack",
-		"setDate",
-	])
+	assert.deepEqual(ids("weekly", [SEEN]), ["watchAgain", "rewatch", "takeBack", "setDate"])
 	const entries = menu("ended", [w(1, 1), SEEN])
 	assert.deepEqual(
 		entries.map((e) => [e.id, e.label, e.note, e.quiet, e.confirm]),
@@ -149,7 +131,7 @@ test("Seen with nothing new: Watch again and Want to rewatch; with a press stand
 			[
 				"rewatch",
 				"Want to rewatch",
-				"Only bookmarks it on your Wishlist. Your episodes stay ticked.",
+				"Only bookmarks it on your Want to See list. Your episodes stay ticked.",
 				false,
 				false,
 			],
@@ -161,32 +143,19 @@ test("Seen with nothing new: Watch again and Want to rewatch; with a press stand
 				// It removes watches, so the page asks first, in these words.
 				true,
 			],
-			[
-				"setDate",
-				"Set a date for those 5 watches",
-				"One day for all of them.",
-				false,
-				false,
-			],
+			["setDate", "Set a date for those 5 watches", "One day for all of them.", false, false],
 		],
 	)
 })
 
 test("Take back Seen says where the show goes: the state the press was made from", () => {
-	const note = (show: string, actions: Action[]) =>
-		entry(show, actions, "takeBack")[1]
+	const note = (show: string, actions: Action[]) => entry(show, actions, "takeBack")[1]
 	assert.equal(
 		note("ended", [SEEN]),
 		"Removes the 6 episodes marked on 19 Oct 2024. The show is then Not started.",
 	)
-	assert.match(
-		note("ended", [w(1, 1), HOLD, SEEN]),
-		/The show is then On hold\.$/,
-	)
-	assert.match(
-		note("ended", [w(1, 1), DROP, SEEN]),
-		/The show is then Dropped\.$/,
-	)
+	assert.match(note("ended", [w(1, 1), HOLD, SEEN]), /The show is then On hold\.$/)
+	assert.match(note("ended", [w(1, 1), DROP, SEEN]), /The show is then Dropped\.$/)
 	// A press on a Seen show marked only what was new: the show stays Seen.
 	assert.equal(
 		note("weekly", [SEEN, AIRS, SEEN]),
@@ -194,10 +163,7 @@ test("Take back Seen says where the show goes: the state the press was made from
 	)
 	// A show without an episode list: the press marked nothing, and there is nothing to date or to watch again.
 	assert.deepEqual(ids("nolist", [SEEN]), ["rewatch", "takeBack"])
-	assert.equal(
-		note("nolist", [SEEN]),
-		"It marked no episode. The show is then Not started.",
-	)
+	assert.equal(note("nolist", [SEEN]), "It marked no episode. The show is then Not started.")
 })
 
 test("Seen with new episodes: mark them first, then On hold, Watch again, the press, and Drop last", () => {
@@ -215,23 +181,14 @@ test("Seen with new episodes: mark them first, then On hold, Watch again, the pr
 		"Mark 2 new episodes watched",
 		"As one group without dates. The show stays Caught up.",
 	])
-	assert.equal(
-		entry("weekly", [SEEN, AIRS], "markNew")[0],
-		"Mark 1 new episode watched",
-	)
+	assert.equal(entry("weekly", [SEEN, AIRS], "markNew")[0], "Mark 1 new episode watched")
 	assert.deepEqual(entry("weekly", pressed, "drop"), [
 		"Drop",
 		"Not continuing. Your watches stay, and it is hidden from your recommendations.",
 	])
 	// Seen by ticking every episode: no press to take back or to date.
 	const ticked = [w(1, 1), w(1, 2), w(1, 3), w(2, 1), w(2, 2), AIRS]
-	assert.deepEqual(ids("weekly", ticked), [
-		"markNew",
-		"hold",
-		"watchAgain",
-		"rewatch",
-		"drop",
-	])
+	assert.deepEqual(ids("weekly", ticked), ["markNew", "hold", "watchAgain", "rewatch", "drop"])
 	// A press that marked nothing, and episodes listed since: nothing to watch again and nothing to date.
 	const world: World = {
 		show: findShow("weekly"),
@@ -259,7 +216,7 @@ test("Want to rewatch stands beside Watch again on a Seen show, and reads as on 
 	assert.deepEqual(
 		[on?.label, on?.note, on?.event, on?.row, on?.confirm],
 		[
-			"On your Wishlist to rewatch",
+			"On Want to See, to rewatch",
 			"Take it off. Nothing else changes.",
 			{ type: "wantToSee", on: false },
 			"31",
@@ -268,11 +225,7 @@ test("Want to rewatch stands beside Watch again on a Seen show, and reads as on 
 	)
 	// Only a Seen show has it: for a show that is under way, Want to See is not an action.
 	for (const actions of [[w(1, 1)], [w(1, 1), { type: "hold" } as const]])
-		assert.ok(
-			!of(play(findShow("ended"), actions).world).some(
-				(e) => e.id === "rewatch",
-			),
-		)
+		assert.ok(!of(play(findShow("ended"), actions).world).some((e) => e.id === "rewatch"))
 })
 
 test("a press whose day nothing stored says is taken back without naming one", () => {
@@ -280,10 +233,7 @@ test("a press whose day nothing stored says is taken back without naming one", (
 	const back = statusMenu(world, { at: null, count: 6 }, PLAIN_DATES).find(
 		(e) => e.id === "takeBack",
 	)
-	assert.equal(
-		back?.note,
-		"Removes the 6 episodes it marked. The show is then Not started.",
-	)
+	assert.equal(back?.note, "Removes the 6 episodes it marked. The show is then Not started.")
 })
 
 test("every entry is an action the machine takes from that state, by the row the menu names", () => {
@@ -317,9 +267,7 @@ test("every event of the table has its place: in the menu, or named as living el
 	// Every row of a menu event that starts from a state with a pill was offered above. A new row for one of these
 	// events fails here until a case above reaches it.
 	const expected = TABLE.filter(
-		(row) =>
-			MENU_PLACE[row.event] === "menu" &&
-			row.from.some((from) => from !== "not_started"),
+		(row) => MENU_PLACE[row.event] === "menu" && row.from.some((from) => from !== "not_started"),
 	).map((row) => row.id)
 	assert.deepEqual(
 		expected.filter((id) => !walked.has(id)),

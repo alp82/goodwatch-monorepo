@@ -14,7 +14,6 @@ import {
 import { BellIcon as BellSolid } from "@heroicons/react/24/solid"
 import { Link } from "@remix-run/react"
 import { Fragment, type ReactNode } from "react"
-import { ProfileKeyIcon } from "~/ui/account/AccountKey"
 import { SiteEmblem, SiteWordmark } from "~/ui/brand/SiteArtwork"
 import { HEADER_BAR, PHONE_BAR } from "~/ui/navigation/bar-layers"
 import { tmdbImage } from "~/ui/navigation/bits"
@@ -378,7 +377,7 @@ export function NavStandIn({
 							onClick={entrance === "profile" ? onPress : undefined}
 							className={`${keyCls(lit === "taste")} cursor-pointer`}
 						>
-							<ProfileKeyIcon size={22} on={lit === "taste"} fallback={UserCircleIcon} />
+							<UserCircleIcon className="size-[22px]" aria-hidden />
 							Profile
 							{entrance === "profile" && (
 								<CountMark n={unread} className="absolute -top-2 -right-2" />
@@ -446,7 +445,7 @@ function DockStandIn({
 							className={`${key(lit === "taste")} cursor-pointer`}
 						>
 							<span className="relative">
-								<ProfileKeyIcon size={24} on={lit === "taste"} fallback={UserCircleIcon} />
+								<UserCircleIcon className="size-6" aria-hidden />
 								{entrance === "profile" && (
 									<CountMark n={unread} className="absolute -top-2 -right-3.5" />
 								)}

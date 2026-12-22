@@ -7,8 +7,6 @@ import type { SidesView } from "~/server/taste-portrait/view"
 import { onlySideChanged, openingSide, requestedSide, withSide } from "~/ui/taste/side-address"
 import { SidesOfYou } from "~/ui/taste/tabs/SidesOfYou"
 import { TasteTabFrame } from "~/ui/taste/tabs/TasteTabFrame"
-import { SimilarTaste } from "./SimilarTaste"
-import { WRAP } from "~/ui/my-pages/bits"
 import { TastePortrait } from "./TastePortrait"
 
 // The side on show is the address's (`?side=`): a change of it alone keeps the page's data.
@@ -20,18 +18,8 @@ export const sideShouldRevalidate: ShouldRevalidateFunction = ({
 }) => (!formMethod && onlySideChanged(currentUrl, nextUrl) ? false : defaultShouldRevalidate)
 
 export function TastePageBody({ data }: { data: TastePageData }) {
-	const [params] = useSearchParams()
 	if (data.kind === "portrait") return <Portrait data={data} />
-	return (
-		<>
-			<StartOrGroups view={data.view} />
-			{data.view && params.get("as") !== "visitor" && (
-				<div className={`${WRAP} pb-32`}>
-					<SimilarTaste handle={data.handle ?? null} />
-				</div>
-			)}
-		</>
-	)
+	return <StartOrGroups view={data.view} />
 }
 
 /**

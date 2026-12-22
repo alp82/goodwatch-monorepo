@@ -113,12 +113,7 @@ function screenHtml(
 }
 
 /** A screen that is a chunk of its own, drawn as it is once its code is there. */
-function codeHtml(
-	canvas: TvCanvas,
-	focused: string,
-	node: React.ReactNode,
-	member = false,
-) {
+function codeHtml(canvas: TvCanvas, focused: string, node: React.ReactNode, member = false) {
 	return renderToStaticMarkup(
 		<TvViewProvider value={{ canvas, focused, dispatch: () => {}, member }}>
 			<Layer>{node}</Layer>
@@ -183,22 +178,13 @@ console.log(
 		home: {
 			guest: editions((canvas) => screenHtml(guest, canvas, stateOf(HOME))),
 			member: editions((canvas) => screenHtml(member, canvas, stateOf(HOME))),
-			focusOnBar: screenHtml(
-				guest,
-				CANVAS.desktop,
-				stateOf(HOME, { focus: "bar:menu" }),
-			),
+			focusOnBar: screenHtml(guest, CANVAS.desktop, stateOf(HOME, { focus: "bar:menu" })),
 		},
 		about: editions((canvas) =>
 			codeHtml(
 				canvas,
 				"got-it",
-				<About
-					items={tvItems(
-						ABOUT,
-						canvas.edition === "phone" ? guestPhone : guestCtx,
-					)}
-				/>,
+				<About items={tvItems(ABOUT, canvas.edition === "phone" ? guestPhone : guestCtx)} />,
 			),
 		),
 		// The server draws the bar alone until the screen's code is there.
@@ -208,41 +194,18 @@ console.log(
 				codeHtml(canvas, "menu:home", <Menu items={menuItems(guestCtx)} />),
 			),
 			member: editions((canvas) =>
-				codeHtml(
-					canvas,
-					"menu:home",
-					<Menu items={menuItems(memberCtx)} />,
-					true,
-				),
+				codeHtml(canvas, "menu:home", <Menu items={menuItems(memberCtx)} />, true),
 			),
 		},
-		menuOpen: screenHtml(
-			guest,
-			CANVAS.desktop,
-			stateOf(HOME, { menuOpen: true }),
-		),
+		menuOpen: screenHtml(guest, CANVAS.desktop, stateOf(HOME, { menuOpen: true })),
 		// Every screen but home is a chunk of its own: before its code is there, the server draws its bar alone.
 		lazy: {
-			search: screenHtml(
-				guest,
-				CANVAS.desktop,
-				stateOf({ name: "search", query: null }),
-			),
-			results: screenHtml(
-				guest,
-				CANVAS.desktop,
-				stateOf({ name: "search", query: "heist" }),
-			),
+			search: screenHtml(guest, CANVAS.desktop, stateOf({ name: "search", query: null })),
+			results: screenHtml(guest, CANVAS.desktop, stateOf({ name: "search", query: "heist" })),
 			shows: screenHtml(member, CANVAS.desktop, stateOf({ name: "shows" })),
 		},
-		booting: screenHtml(
-			guest,
-			CANVAS.desktop,
-			stateOf(HOME, { power: "booting" }),
-		),
-		toast: editions((canvas) =>
-			screenHtml(guest, canvas, stateOf(HOME), "On your Wishlist"),
-		),
+		booting: screenHtml(guest, CANVAS.desktop, stateOf(HOME, { power: "booting" })),
+		toast: editions((canvas) => screenHtml(guest, canvas, stateOf(HOME), "On Want to See")),
 		room: {
 			guest: roomHtml(guest),
 			again: roomHtml(guest),

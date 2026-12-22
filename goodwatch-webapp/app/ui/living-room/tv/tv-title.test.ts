@@ -49,14 +49,8 @@ test("a title's key on the TV names a movie or a show by its TMDB id", () => {
 
 test("the kicker says the year, the kind and the length", () => {
 	const kicker = (rest: Partial<TitleCard>) => titleKicker(card(rest))
-	assert.equal(
-		kicker({ release_year: 2019, runtime: 130 }),
-		"2019 · Movie · 2h 10m",
-	)
-	assert.equal(
-		kicker({ release_year: 1999, runtime: 45 }),
-		"1999 · Movie · 45 min",
-	)
+	assert.equal(kicker({ release_year: 2019, runtime: 130 }), "2019 · Movie · 2h 10m")
+	assert.equal(kicker({ release_year: 1999, runtime: 45 }), "1999 · Movie · 45 min")
 	assert.equal(
 		kicker({ media_type: "show", release_year: 2021, runtime: 48 }),
 		"2021 · Show · 48 min episodes",
@@ -84,10 +78,7 @@ test("the person's own service leads wherever it stands, under the name the titl
 	assert.equal(watchKey(title, [disney]).label, "Watch on Disney+")
 	assert.equal(watchKey(title, [prime]).label, "Watch on Prime")
 	// A plan of the same brand is the same service.
-	assert.equal(
-		watchKey(title, [service(1796, "Netflix basic with Ads")]).label,
-		"Watch on Netflix",
-	)
+	assert.equal(watchKey(title, [service(1796, "Netflix basic with Ads")]).label, "Watch on Netflix")
 	assert.equal(whereLine(title, [disney]), "On Disney+")
 })
 
@@ -112,7 +103,7 @@ test("while nobody knows where a title streams, the key says where it leads", ()
 
 test("Want to See and Seen it say what is", () => {
 	assert.equal(wantLabel(false), "Want to See")
-	assert.equal(wantLabel(true), "On Wishlist ✓")
+	assert.equal(wantLabel(true), "On Want to See ✓")
 	assert.equal(seenLabel(null, false), "Seen it")
 	assert.equal(seenLabel(null, true), "Seen ✓")
 	assert.equal(seenLabel(8, true), "8 · Great")
@@ -121,9 +112,7 @@ test("Want to See and Seen it say what is", () => {
 })
 
 test("the Seen it key reads every score the strip can give with its name", () => {
-	const names = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((score) =>
-		seenLabel(score, true),
-	)
+	const names = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((score) => seenLabel(score, true))
 	assert.deepEqual(names, [
 		"1 · Unwatchable",
 		"2 · Terrible",
@@ -143,10 +132,7 @@ test("Seen it records a member's watch of a movie, and the Seen press of a show 
 	assert.equal(recordsWatch({ ...press, mediaType: "movie" }), true)
 	assert.equal(recordsWatch({ ...press, mediaType: "show" }), true)
 	// A movie the member is tracking without having seen it (a watch taken back) gets its watch.
-	assert.equal(
-		recordsWatch({ ...press, mediaType: "movie", started: true }),
-		true,
-	)
+	assert.equal(recordsWatch({ ...press, mediaType: "movie", started: true }), true)
 })
 
 test("Seen it never records a guest's watch, a second one, or a show the member is in the middle of", () => {
@@ -155,10 +141,7 @@ test("Seen it never records a guest's watch, a second one, or a show the member 
 		assert.equal(recordsWatch({ ...press, mediaType, signedIn: false }), false)
 		assert.equal(recordsWatch({ ...press, mediaType, seen: true }), false)
 	}
-	assert.equal(
-		recordsWatch({ ...press, mediaType: "show", started: true }),
-		false,
-	)
+	assert.equal(recordsWatch({ ...press, mediaType: "show", started: true }), false)
 })
 
 test("Tonight says where a pick comes from and which one it is", () => {
@@ -172,13 +155,10 @@ test("Tonight says where a pick comes from and which one it is", () => {
 		kicker: "Pick 1 of 3",
 		line: "Free your mind.",
 	})
-	assert.equal(
-		tonightWords(pick({ href: "/watch/movies" }), 1, 3).crumb,
-		"From your Wishlist",
-	)
+	assert.equal(tonightWords(pick({ href: "/watch/movies" }), 1, 3).crumb, "From Want to See")
 	assert.equal(tonightWords(pick({ href: "/watch/movies" }), 1, 3).kicker, "Pick 2 of 3")
 	// A guest's own pick is the last title on the Wishlist in their browser.
-	assert.equal(tonightWords(pick({ wished: true }), 0, 3).crumb, "From your Wishlist")
+	assert.equal(tonightWords(pick({ wished: true }), 0, 3).crumb, "From Want to See")
 	assert.equal(tonightWords(pick({ card: card({ tagline: null }) }), 0, 1).line, null)
 })
 
@@ -213,7 +193,13 @@ test("a show to start gives its usual episode length; a movie its runtime", () =
 		pickFacts({ card: card({ media_type: "show", release_year: 2022, runtime: 30 }) }),
 		"2022 · Show · 30 min episodes",
 	)
-	assert.equal(pickFacts({ card: card({ release_year: 2014, runtime: 169 }) }), "2014 · Movie · 2 h 49 min")
-	assert.equal(pickFacts({ card: card({ release_year: 2019, runtime: 45 }) }), "2019 · Movie · 45 min")
+	assert.equal(
+		pickFacts({ card: card({ release_year: 2014, runtime: 169 }) }),
+		"2014 · Movie · 2 h 49 min",
+	)
+	assert.equal(
+		pickFacts({ card: card({ release_year: 2019, runtime: 45 }) }),
+		"2019 · Movie · 45 min",
+	)
 	assert.equal(pickFacts({ card: card({ release_year: 1999 }) }), "1999 · Movie")
 })

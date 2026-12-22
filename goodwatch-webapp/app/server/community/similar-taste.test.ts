@@ -278,7 +278,7 @@ test("a full score batch cannot silently produce and cache a partial ranking", a
 	assert.equal((await getSimilarTaste("viewer")).matches.length, 2)
 })
 
-test("MCP and Activity skip card details and Find hydrates only six without changing full results", async () => {
+test("MCP and Activity skip card details without changing full results", async () => {
 	const { db, loader, readSimilarTaste } = await fixture()
 	db.viewer = "viewer"
 	db.profiles = Array.from({ length: 25 }, (_, i) => "member_" + i)
@@ -293,10 +293,6 @@ test("MCP and Activity skip card details and Find hydrates only six without chan
 	assert.equal(activity.matches.length, 5)
 	assert.equal(activity.matches[0].handle, "member_10")
 	assert.equal(db.displays ?? 0, 0)
-	const find = await get("find")
-	assert.equal(find.matches.length, 6)
-	assert.equal(find.matches[0].handle, "member_0")
-	assert.equal(db.displays, 30)
 	assert.equal((await get("")).matches.length, 25)
 	assert.equal(db.cold, 1)
 })

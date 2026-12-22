@@ -269,7 +269,7 @@ function YourLists({ view }: { view: SubTabView }) {
 			set({ notSeenYet: id === "notSeenYet", seenBefore: id === "seenBefore" || undefined }),
 	})
 	const wishlist = (on: boolean) => ({
-		label: on ? "Wishlist only" : "Any",
+		label: on ? "Want to See only" : "Any",
 		icon: on && (
 			<BookmarkIcon
 				aria-hidden
@@ -294,10 +294,12 @@ function YourLists({ view }: { view: SubTabView }) {
 						]}
 					/>
 				</fieldset>
-				<fieldset disabled={locked}>
-					<legend>Your wishlist</legend>
-					<Choice options={[wishlist(false), wishlist(true)]} />
-				</fieldset>
+				{!view.page.list && (
+					<fieldset disabled={locked}>
+						<legend>Want to See</legend>
+						<Choice options={[wishlist(false), wishlist(true)]} />
+					</fieldset>
+				)}
 				{marked && (
 					<fieldset>
 						<legend>Not interested?</legend>

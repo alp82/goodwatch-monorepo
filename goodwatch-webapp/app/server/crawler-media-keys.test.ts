@@ -23,18 +23,15 @@ Object.assign(globalThis, { __crawlerExplorerOverlays: explorerOverlays })
 
 const { registerHooks } = nodeModule as unknown as {
 	registerHooks(hooks: {
-		load(
-			url: string,
-			context: unknown,
-			next: (url: string, context: unknown) => unknown,
-		): unknown
+		load(url: string, context: unknown, next: (url: string, context: unknown) => unknown): unknown
 	}): void
 }
 registerHooks({
 	load(url, context, next) {
 		let source: string | undefined
 		if (url.endsWith("/utils/auth.ts"))
-			source = "export const getUserIdFromRequest=async()=>null"
+			source =
+				"export const getUserIdFromRequest=async()=>null;export const useUser=()=>({user:null})"
 		else if (url.endsWith("/server/viewer.server.ts"))
 			source =
 				'export const getViewerContext=async()=>({viewer:{kind:globalThis.__browseViewer.member?"member":"guest",progress:{interactions:[]}},country:"DE",services:[],forYou:true,language:undefined})'
@@ -48,15 +45,13 @@ registerHooks({
 		else if (url.endsWith("/ui/discover/DiscoverPage.tsx"))
 			source = "export const DiscoverPage=()=>null"
 		else if (url.endsWith("/ui/ErrorPage.tsx"))
-			source =
-				"export const ErrorPage=()=>null;export const errorPageProps=()=>({status:500})"
+			source = "export const ErrorPage=()=>null;export const errorPageProps=()=>({status:500})"
 		else if (url.endsWith("/routes/api.user-settings.set.tsx"))
 			source = "export const useSetUserSettings=()=>({})"
 		else if (url.endsWith("/server/media-payload.server.ts"))
 			source = `export const presentCatalogLoader=load=>load;export const liveMediaLanguage=async request=>request.headers.get("User-Agent")==="Googlebot"?"en":"fr";export const localizeTitlePayload=async(value,language,_a,_b,options)=>{globalThis.__crawlerExplorerOverlays.push({language,limit:options.maxTitles});return value}`
 		else if (url.endsWith("/server/explorer/http.server.ts"))
-			source =
-				"export const explorerQueryOf=()=>({});export const EXPLORER_OVERLAY_MAX_TITLES=800"
+			source = "export const explorerQueryOf=()=>({});export const EXPLORER_OVERLAY_MAX_TITLES=800"
 		else if (url.endsWith("/server/explorer/index.server.ts"))
 			source = "export class ExplorerUnavailable extends Error {}"
 		else if (url.endsWith("/server/explorer/world.server.ts"))
@@ -65,12 +60,8 @@ registerHooks({
 			source = "export const ExplorerMap=()=>null"
 		else if (url.endsWith("/ui/explorer/IslandList.tsx"))
 			source = "export const IslandList=()=>null"
-		else if (url.endsWith("/ui/explorer/explorer.css"))
-			source = 'export default "/explorer.css"'
-		else if (
-			url.endsWith("/routes/discover.($type).tsx") ||
-			url.endsWith("/routes/map.tsx")
-		)
+		else if (url.endsWith("/ui/explorer/explorer.css")) source = 'export default "/explorer.css"'
+		else if (url.endsWith("/routes/discover.($type).tsx") || url.endsWith("/routes/map.tsx"))
 			source = readFileSync(new URL(url), "utf8")
 		if (source === undefined) return next(url, context)
 		return {
@@ -87,17 +78,11 @@ registerHooks({
 	},
 })
 
-const { loader, meta: discoverMeta } = await import(
-	"../routes/discover.($type).tsx"
-)
-const { useDiscoverBrowse } = await import(
-	"../ui/discover/useDiscoverBrowse.ts"
-)
+const { loader, meta: discoverMeta } = await import("../routes/discover.($type).tsx")
+const { useDiscoverBrowse } = await import("../ui/discover/useDiscoverBrowse.ts")
 const { prefetchTitleExtras } = await import("./title-extras-prefetch.ts")
 const { movieCollectionQueryKey } = await import("../utils/title-extras.ts")
-const { QueryClient, QueryClientProvider } = await import(
-	"@tanstack/react-query"
-)
+const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query")
 const { createElement } = await import("react")
 const { renderToStaticMarkup } = await import("react-dom/server")
 
@@ -113,9 +98,7 @@ test("crawler Discover SSR retains its initial canonical cards under the client'
 	const initial = data.browse.initial
 	assert.match(initial.key, /displayLanguage=en/)
 	function Results() {
-		const query = initial.key
-			.replace(/(?:&)?displayLanguage=en/, "")
-			.replace(/(?:&)?foryou=1/, "")
+		const query = initial.key.replace(/(?:&)?displayLanguage=en/, "").replace(/(?:&)?foryou=1/, "")
 		const found = useDiscoverBrowse({
 			query,
 			forYou: true,
@@ -133,11 +116,7 @@ test("crawler Discover SSR retains its initial canonical cards under the client'
 		)
 	}
 	const html = renderToStaticMarkup(
-		createElement(
-			QueryClientProvider,
-			{ client: new QueryClient() },
-			createElement(Results),
-		),
+		createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Results)),
 	)
 	assert.match(html, /The Matrix/)
 })
@@ -153,10 +132,7 @@ test("crawler movie collection prefetch is canonical and hydrates the English cl
 			collection: async () => ({ movies: [{ title: "The Matrix" }] }),
 		},
 	})
-	assert.deepEqual(
-		state.queries[0].queryKey,
-		movieCollectionQueryKey("1", "603", "en"),
-	)
+	assert.deepEqual(state.queries[0].queryKey, movieCollectionQueryKey("1", "603", "en"))
 	assert.deepEqual(state.queries[0].state.data, {
 		movies: [{ title: "The Matrix" }],
 	})
@@ -190,10 +166,9 @@ test("Explorer SSR uses the live locale without API opt-in and labels initialDat
 test("Discover pagination advances its bounded window and stops at the page cap", async () => {
 	for (const page of [2, 3, 6, 12, 250, 251, 999]) {
 		const result = await loader({
-			request: new Request(
-				`https://goodwatch.test/discover?page=${page}`,
-				{ headers: { "User-Agent": "Googlebot" } },
-			),
+			request: new Request(`https://goodwatch.test/discover?page=${page}`, {
+				headers: { "User-Agent": "Googlebot" },
+			}),
 			params: {},
 			context: {},
 		})
@@ -201,25 +176,18 @@ test("Discover pagination advances its bounded window and stops at the page cap"
 		const pages = data.browse.initial.pages
 		const tags = discoverMeta({
 			data,
-			location: new URL(
-				`https://goodwatch.test/discover?page=${page}`,
-			),
+			location: new URL(`https://goodwatch.test/discover?page=${page}`),
 		} as any)
 		assert.ok(
 			tags.some(
-				(tag: any) =>
-					tag.rel === "canonical" &&
-					tag.href === "https://goodwatch.app/discover",
+				(tag: any) => tag.rel === "canonical" && tag.href === "https://goodwatch.app/discover",
 			),
 		)
 		const lastPage = Math.min(page, 250)
 		assert.equal(pages.at(-1).page, lastPage)
 		assert.deepEqual(
 			pages.map((p: any) => p.page),
-			Array.from(
-				{ length: Math.min(lastPage, 5) },
-				(_, i) => Math.max(1, lastPage - 4) + i,
-			),
+			Array.from({ length: Math.min(lastPage, 5) }, (_, i) => Math.max(1, lastPage - 4) + i),
 		)
 		assert.equal(pages.length, Math.min(page, 5))
 		function NextPage() {
@@ -238,11 +206,7 @@ test("Discover pagination advances its bounded window and stops at the page cap"
 			return null
 		}
 		renderToStaticMarkup(
-			createElement(
-				QueryClientProvider,
-				{ client: new QueryClient() },
-				createElement(NextPage),
-			),
+			createElement(QueryClientProvider, { client: new QueryClient() }, createElement(NextPage)),
 		)
 	}
 })

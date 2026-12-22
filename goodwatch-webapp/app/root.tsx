@@ -49,7 +49,6 @@ import {
 	type DehydratedState,
 	dehydrate,
 	HydrationBoundary,
-	MutationCache,
 	QueryClient,
 	QueryClientProvider,
 } from "@tanstack/react-query"
@@ -61,7 +60,7 @@ import { ErrorDetail, ErrorPage, errorPageProps } from "~/ui/ErrorPage"
 import { LazyTv } from "~/ui/tv-egg/LazyTv"
 import { SiteChrome } from "~/ui/navigation"
 import { LocaleContext } from "~/utils/locale"
-import { clearLoaderCache } from "~/navigation/instant-navigation"
+import { createQueryClient } from "~/utils/query-client"
 import { assetBase, assetUrl } from "~/utils/asset-url"
 import { EXPLORE_BUTTON_GROUP, EXPLORE_BUTTON_SCRIPT } from "~/utils/replay-tap"
 import { useReplayedTap } from "~/utils/useReplayedTap"
@@ -244,20 +243,7 @@ export function ErrorBoundary() {
 		reportBoundaryError(error)
 	}
 
-	const [queryClient] = React.useState(
-		() =>
-			new QueryClient({
-				// Every write through a mutation hook (scores, lists, settings) may change a kept page's data.
-				mutationCache: new MutationCache({ onSettled: () => clearLoaderCache() }),
-				defaultOptions: {
-					queries: {
-						// With SSR, we usually want to set some default staleTime
-						// above 0 to avoid refetching immediately on the client
-						staleTime: 60 * 1000,
-					},
-				},
-			}),
-	)
+	const [queryClient] = React.useState(createQueryClient)
 
 	const page = (
 		<PosterMarksProvider>
@@ -379,20 +365,7 @@ function Root() {
 		}
 	}, [])
 
-	const [queryClient] = React.useState(
-		() =>
-			new QueryClient({
-				// Every write through a mutation hook (scores, lists, settings) may change a kept page's data.
-				mutationCache: new MutationCache({ onSettled: () => clearLoaderCache() }),
-				defaultOptions: {
-					queries: {
-						// With SSR, we usually want to set some default staleTime
-						// above 0 to avoid refetching immediately on the client
-						staleTime: 60 * 1000,
-					},
-				},
-			}),
-	)
+	const [queryClient] = React.useState(createQueryClient)
 	const dehydratedState = useDehydratedState()
 	const matches = useMatches()
 	const standalone = matches.some(

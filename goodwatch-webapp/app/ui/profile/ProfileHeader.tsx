@@ -249,7 +249,7 @@ function shareTargets(
 	]
 }
 
-/** The handle strip and the Taste row without a profile (/taste, Settings), for a member without a handle. */
+/** The handle strip and the Taste row without a profile (/taste, the list pages), for a member without a handle. */
 export function NoHandleChrome({ pathname, search }: { pathname: string; search: string }) {
 	const row = tasteRow({
 		pathname,

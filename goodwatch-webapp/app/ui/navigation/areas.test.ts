@@ -13,13 +13,13 @@ import {
 import {
 	MENU_FOOTER,
 	MENU_SETUP,
-	MENU_WATCH,
 	SETTINGS_COLUMN,
 	SETTINGS_PLACES,
 	areaKeys,
 	areaOf,
 	exploreTabs,
 	litArea,
+	menuTiles,
 	placeHere,
 	reviewsSwitch,
 	scoresSwitch,
@@ -74,25 +74,24 @@ test("litArea: a guest on a profile lights no key; a member on someone else's li
 	assert.equal(litArea("/watch/shows", GUEST), "watch")
 })
 
-test("areaKeys: Taste leads to the profile, or /taste without a handle", () => {
+test("areaKeys: three for members, whose profile is behind their picture; guests keep Profile", () => {
+	for (const viewer of [ANA, NO_HANDLE])
+		assert.deepEqual(
+			areaKeys(viewer).map((a) => [a.key, a.label, a.href]),
+			[
+				["watch", "Watch", "/watch/shows"],
+				["explore", "Explore", "/all"],
+				["community", "Community", "/community"],
+			],
+		)
 	assert.deepEqual(
-		areaKeys(ANA).map((a) => [a.key, a.href]),
-		[
-			["watch", "/watch/shows"],
-			["explore", "/all"],
-			["community", "/community"],
-			["taste", "/u/ana"],
-		],
+		areaKeys(GUEST).map((a) => a.label),
+		["Watch", "Explore", "Community", "Profile"],
 	)
-	assert.equal(areaKeys(NO_HANDLE)[3].href, "/taste")
 	assert.equal(areaKeys(GUEST)[3].href, "/taste")
 })
 
-test("the fourth key says Profile, and every tab of every area has an icon", () => {
-	assert.deepEqual(
-		areaKeys(ANA).map((a) => a.label),
-		["Watch", "Explore", "Community", "Profile"],
-	)
+test("every tab of every area has an icon", () => {
 	const rows = [
 		watchTabs("/watch/shows"),
 		exploreTabs("/discover"),
@@ -124,15 +123,14 @@ test("Explore: Browse first, Top between Hot and Awards with the check badge, Aw
 test("Watch: tabs, the To watch | Seen switch and the chips for every page", () => {
 	const cases: [string, string, "to-watch" | "seen" | null, string | null][] = [
 		["/watch/shows", "up-next", "to-watch", "next-episodes"],
-		["/watch/shows/not-started", "up-next", "to-watch", "not-started"],
 		["/watch/shows/watching", "up-next", "to-watch", "watching"],
 		["/watch/shows/on-hold", "up-next", "to-watch", "on-hold"],
 		["/watch/shows/dropped", "up-next", "to-watch", "dropped"],
 		["/watch/seen", "up-next", "seen", null],
-		["/watch/movies", "ready", "to-watch", "tonight"],
-		["/watch/movies/want", "ready", "to-watch", "wishlist"],
+		["/watch/movies", "ready", null, null],
 		["/watch/for-you", "for-you", null, null],
 		["/watch/for-you/tropes", "for-you", null, null],
+		["/watch/want-to-see", "want", null, null],
 	]
 	for (const [path, tab, side, chip] of cases) {
 		assert.deepEqual(watchPlaceOf(path), { tab, side, chip }, path)
@@ -141,29 +139,33 @@ test("Watch: tabs, the To watch | Seen switch and the chips for every page", () 
 		assert.deepEqual(chips ? hereOf(chips.choices) : null, chip ? [chip] : null, path)
 	}
 	assert.equal(watchPlaceOf("/watch/nope"), null)
+	assert.equal(watchPlaceOf("/watch/movies/want"), null)
 	assert.equal(watchPlaceOf("/discover"), null)
 })
 
-test("Watch tabs read My shows, My movies, Recommendations, each with its second line", () => {
+test("Watch tabs read My shows, My movies, Recommendations, Want to See, each with its second line", () => {
 	assert.deepEqual(
 		watchTabs("/watch/shows").map((t) => [t.label, t.sub, t.href]),
 		[
 			["My shows", "Up next", "/watch/shows"],
 			["My movies", "Ready to watch", "/watch/movies"],
 			["Recommendations", "Curated For You", "/watch/for-you"],
+			["Want to See", "Your whole list", "/watch/want-to-see"],
 		],
 	)
 })
 
 test("the chips point at their own tab's pages and carry counts", () => {
 	assert.deepEqual(
-		watchChips("/watch/movies", { wishlist: 40 })?.choices.map((c) => [c.label, c.count]),
+		watchChips("/watch/shows", { watching: 40 })?.choices.map((c) => [c.label, c.count]),
 		[
-			["Next Movie", undefined],
-			["Want to Watch", 40],
+			["Next episodes", undefined],
+			["Watching", 40],
+			["On hold", undefined],
+			["Dropped", undefined],
 		],
 	)
-	assert.equal(watchChips("/watch/shows")?.choices.length, 5)
+	assert.equal(watchChips("/watch/movies"), null)
 })
 
 test("Explore tabs: one current tab per page; Browse covers every kind; Top covers both kinds; guests' New goes to their country", () => {
@@ -194,7 +196,7 @@ test("Explore tabs: one current tab per page; Browse covers every kind; Top cove
 	)
 })
 
-test("Taste row, owner: rating and writing keep their parent tabs, the gear, the current tab per page", () => {
+test("Taste row, owner: rating and writing keep their parent tabs, the current tab per page", () => {
 	const cases: [string, string[]][] = [
 		["/u/ana", ["profile"]],
 		["/u/ana/tropes", ["tropes"]],
@@ -209,8 +211,6 @@ test("Taste row, owner: rating and writing keep their parent tabs, the gear, the
 		["/u/ana/stats/numbers", ["stats"]],
 		["/u/ana/lists", ["lists"]],
 		["/u/ana/lists/abc", ["lists"]],
-		["/settings", []],
-		["/settings/imports", []],
 	]
 	for (const [path, here] of cases) {
 		const row = tasteRow({
@@ -225,11 +225,11 @@ test("Taste row, owner: rating and writing keep their parent tabs, the gear, the
 			["Taste", "Tropes", "Scores", "Reviews", "Lists", "Badges", "Stats"],
 		)
 		assert.deepEqual(row.trailing, [])
-		assert.deepEqual(row.gear, { href: "/settings", here: path.startsWith("/settings") }, path)
 		assert.equal(row.tabs[2].count, 300)
 	}
 	assert.equal(tasteRow({ pathname: "/u/ana", viewer: ANA })?.tabs[0].href, "/u/ana")
-	assert.equal(tasteRow({ pathname: "/watch/shows", viewer: ANA }), null)
+	for (const path of ["/watch/shows", "/settings", "/settings/imports"])
+		assert.equal(tasteRow({ pathname: path, viewer: ANA }), null, path)
 })
 
 test("Taste row: rating and writing shortcuts stay out of visitor tabs", () => {
@@ -248,7 +248,7 @@ test("Taste row: rating and writing shortcuts stay out of visitor tabs", () => {
 	}
 })
 
-test("Taste row, owner as visitor: visitor tabs keep ?as=visitor, no gear", () => {
+test("Taste row, owner as visitor: visitor tabs keep ?as=visitor", () => {
 	const row = tasteRow({
 		pathname: "/u/ana/stats",
 		search: "?as=visitor",
@@ -257,7 +257,6 @@ test("Taste row, owner as visitor: visitor tabs keep ?as=visitor, no gear", () =
 	assert.ok(row)
 	assert.equal(row.label, "Profile")
 	assert.equal(row.asVisitor, true)
-	assert.equal(row.gear, null)
 	assert.equal(row.tabs[0].href, "/u/ana?as=visitor")
 	assert.equal(row.tabs.find((t) => t.key === "reviews")?.href, "/u/ana/reviews?as=visitor")
 	assert.deepEqual(
@@ -271,8 +270,10 @@ test("Taste row, someone else's profile: a member sees the Taste chrome, a guest
 	assert.ok(asMember)
 	assert.equal(asMember.label, "@bo")
 	assert.equal(asMember.areaIcon, true)
-	assert.equal(asMember.gear, null)
 	assert.deepEqual(hereOf(asMember.trailing), ["seen"])
+	assert.deepEqual(hereOf(tasteRow({ pathname: "/u/bo/want", viewer: ANA })?.trailing ?? []), [
+		"wishlist",
+	])
 	assert.equal(asMember.tabs[0].href, "/u/bo")
 	const asGuest = tasteRow({ pathname: "/u/bo", viewer: GUEST })
 	assert.ok(asGuest)
@@ -280,7 +281,7 @@ test("Taste row, someone else's profile: a member sees the Taste chrome, a guest
 	assert.equal(asGuest.label, "@bo")
 	assert.deepEqual(
 		asGuest.trailing.map((t) => t.label),
-		["Seen", "Wishlist", "Shows"],
+		["Seen", "Want to See", "Shows"],
 	)
 })
 
@@ -301,15 +302,14 @@ test("Taste row: visible and mark narrow the tabs; marks show to the owner only"
 	assert.equal(visitor?.tabs.at(-1)?.mark, undefined)
 })
 
-test("Profile row without a profile: Taste → /taste, Rate more → /taste/quiz, Lists, the gear for members", () => {
-	for (const [path, viewer, here, gear] of [
-		["/taste", NO_HANDLE, "profile", { href: "/settings", here: false }],
-		["/taste/quiz", NO_HANDLE, "rate", { href: "/settings", here: false }],
-		["/settings/profile", NO_HANDLE, null, { href: "/settings", here: true }],
-		["/lists/mine", NO_HANDLE, "lists", { href: "/settings", here: false }],
-		["/taste", GUEST, "profile", null],
-		["/taste/quiz", GUEST, "rate", null],
-		["/lists/new", GUEST, "lists", null],
+test("Profile row without a profile: Taste → /taste, Rate more → /taste/quiz, Lists", () => {
+	for (const [path, viewer, here] of [
+		["/taste", NO_HANDLE, "profile"],
+		["/taste/quiz", NO_HANDLE, "rate"],
+		["/lists/mine", NO_HANDLE, "lists"],
+		["/taste", GUEST, "profile"],
+		["/taste/quiz", GUEST, "rate"],
+		["/lists/new", GUEST, "lists"],
 	] as const) {
 		const row = tasteRow({ pathname: path, viewer })
 		assert.ok(row, path)
@@ -323,8 +323,7 @@ test("Profile row without a profile: Taste → /taste, Rate more → /taste/quiz
 				["Lists", viewer === GUEST ? "/lists/new" : "/lists/mine"],
 			],
 		)
-		assert.deepEqual(hereOf(row.tabs), here ? [here] : [], path)
-		assert.deepEqual(row.gear, gear, path)
+		assert.deepEqual(hereOf(row.tabs), [here], path)
 	}
 })
 
@@ -355,17 +354,22 @@ test("Scores switch: Scored, Not rated and Rate more stay together", () => {
 	assert.equal(scoresSwitch("ana", "/u/ana/stats"), null)
 })
 
-test("Menu: Watch leads to the Watch pages and what's new on the member's services", () => {
+test("Menu: six tiles, the ones with news marked; without a handle My reviews leads to picking one", () => {
 	assert.deepEqual(
-		MENU_WATCH.map((p) => [p.label, p.href]),
+		menuTiles(ANA).map((p) => [p.label, p.href, p.news]),
 		[
-			["My shows", WATCH_PATHS.nextEpisodes],
-			["My movies", WATCH_PATHS.tonight],
-			["New on my services", "/new"],
-			["Recommendations", WATCH_PATHS.forYou],
+			["Next episodes", WATCH_PATHS.nextEpisodes, "shows"],
+			["Next movie", WATCH_PATHS.tonight, "movies"],
+			["For you", WATCH_PATHS.forYou, undefined],
+			["New on my services", "/new", undefined],
+			["My reviews", "/u/ana/reviews", undefined],
+			["My services", SETTINGS_PATHS.services, undefined],
 		],
 	)
-	assert.equal(MENU_WATCH[0].badge, "new-episodes")
+	assert.equal(
+		menuTiles(NO_HANDLE).find((p) => p.id === "my-reviews")?.href,
+		SETTINGS_PATHS.profile,
+	)
 })
 
 test("Menu: Set up has one Settings row; the Settings column keeps every settings row", () => {
@@ -375,10 +379,9 @@ test("Menu: Set up has one Settings row; the Settings column keeps every setting
 			["Settings", SETTINGS_PATHS.home],
 			["Import", SETTINGS_PATHS.imports],
 			["Use with AI", "/use-with-ai"],
-			["Discord bot", "/discord"],
 		],
 	)
-	const menu = new Set([...MENU_WATCH, ...MENU_SETUP, ...MENU_FOOTER].map((p) => p.id))
+	const menu = new Set([...menuTiles(ANA), ...MENU_SETUP, ...MENU_FOOTER].map((p) => p.id))
 	const column = new Set(SETTINGS_COLUMN.flatMap((g) => g.places.map((p) => p.id)))
 	for (const p of SETTINGS_PLACES) {
 		assert.ok(column.has(p.id), p.id)
@@ -393,7 +396,7 @@ test("Menu: the footer has real addresses, Feedback acts instead of navigating",
 	const feedback = MENU_FOOTER.find((p) => p.id === "feedback")
 	assert.equal(feedback?.href, undefined)
 	assert.equal(feedback?.action, "feedback")
-	for (const p of [...MENU_WATCH, ...MENU_SETUP, ...MENU_FOOTER])
+	for (const p of [...menuTiles(ANA), ...MENU_SETUP, ...MENU_FOOTER])
 		assert.ok(p.href || p.action, p.id)
 })
 

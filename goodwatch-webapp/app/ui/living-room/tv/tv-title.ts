@@ -7,18 +7,14 @@
 import type { CardService, TitleCard } from "~/server/title-cards.server"
 import type { MediaType } from "~/types/user-data"
 import { scoreLabels } from "../../../utils/ratings.ts"
-import {
-	brandName,
-	getShorterProviderLabel,
-} from "../../../utils/streaming-links.ts"
+import { brandName, getShorterProviderLabel } from "../../../utils/streaming-links.ts"
 import type { TvTonightPick } from "./tv-home.ts"
 // The machine's own pattern. This import also keeps the module with the TV: a small module that several chunks
 // share and whose imports are all on every page is moved into every page's shell (vite.config.js, rule 3).
 import { TITLE_KEY } from "./tv-machine.ts"
 
 /** What a list on the page knew of a title, before its card is there: at least what names it. */
-export type TvKnownTitle = Pick<TitleCard, "media_type" | "tmdb_id" | "title"> &
-	Partial<TitleCard>
+export type TvKnownTitle = Pick<TitleCard, "media_type" | "tmdb_id" | "title"> & Partial<TitleCard>
 
 /** The title on the title screen and on the rating after Seen it, with the person's marks. */
 export type TvTitleOnScreen = {
@@ -53,13 +49,9 @@ export type TvTitleScreens = {
 }
 
 /** A title's key on the TV, read: `movie-603`. Null for anything else. */
-export function parseTvTitleKey(
-	key: string,
-): { mediaType: MediaType; tmdbId: number } | null {
+export function parseTvTitleKey(key: string): { mediaType: MediaType; tmdbId: number } | null {
 	const [, mediaType, tmdbId] = TITLE_KEY.exec(key) ?? []
-	return mediaType
-		? { mediaType: mediaType as MediaType, tmdbId: Number(tmdbId) }
-		: null
+	return mediaType ? { mediaType: mediaType as MediaType, tmdbId: Number(tmdbId) } : null
 }
 
 /** "2019 · Movie · 2h 10m", "2021 · Show · 45 min episodes": what stands over a title's name. */
@@ -75,14 +67,11 @@ export function titleKicker(
 			: runtime < 60
 				? `${runtime} min`
 				: `${Math.floor(runtime / 60)}h ${runtime % 60}m`
-	return [title.release_year, show ? "Show" : "Movie", length]
-		.filter(Boolean)
-		.join(" · ")
+	return [title.release_year, show ? "Show" : "Movie", length].filter(Boolean).join(" · ")
 }
 
 /** A service's name as the title page shows it: "Prime", "Disney+". */
-const serviceName = (service: CardService) =>
-	brandName(getShorterProviderLabel(service.name))
+const serviceName = (service: CardService) => brandName(getShorterProviderLabel(service.name))
 
 /** The first service a title streams on, the viewer's own first, with whether it is theirs. */
 function firstOffer(
@@ -126,8 +115,7 @@ export function whereLine(
 }
 
 /** The Want to See key: it says what is, and one more press takes it back. */
-export const wantLabel = (want: boolean) =>
-	want ? "On Wishlist ✓" : "Want to See"
+export const wantLabel = (want: boolean) => (want ? "On Want to See ✓" : "Want to See")
 
 /**
  * The Seen it key: the person's score once there is one ("8 · Great"), else that they have seen it. On a show the
@@ -162,8 +150,7 @@ export function recordsWatch(press: {
 }
 
 /** What the TV says once a score is stored. */
-export const ratedToast = (score: number) =>
-	`Rated ${score} · ${scoreLabels[score]}`
+export const ratedToast = (score: number) => `Rated ${score} · ${scoreLabels[score]}`
 
 /** What Tonight says over a pick: where the picks come from, and which one this is. */
 export function tonightWords(
@@ -178,7 +165,7 @@ export function tonightWords(
 		crumb: episode
 			? `Next episode: ${episode.code}`
 			: href || wished
-				? "From your Wishlist"
+				? "From Want to See"
 				: "Best rated right now",
 		kicker: `Pick ${at + 1} of ${count}`,
 		line: episode?.name ?? card.tagline ?? null,

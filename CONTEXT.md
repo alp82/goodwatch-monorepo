@@ -74,41 +74,42 @@ The living room pool's eligible catalog titles in popularity order, excluding th
 The living room's main control. Everything on the remote is also reachable on the TV itself.
 
 **Shared guest progress**:
-A guest's title interactions available across Taste, title details, and Wishlist. A guest title interaction is a rating, Want to See, Not interested, or Skip; a later interaction replaces the previous one for that title.
+A guest's title interactions available across Taste, title details, and the Want to See list. A guest title interaction is a rating, Want to See, Not interested, or Skip; a later interaction replaces the previous one for that title.
 
 **Want to See**:
-The action expressing an intention to watch a title and placing it in Wishlist.
+The action expressing an intention to watch a title and placing it on the Want to See list.
 _Avoid_: Save
 
 **Season or episode wish on an import**:
 A source wishlist entry for a season or episode, offered for the member to confirm as Want to See for the whole show. GoodWatch has no season- or episode-level wishes.
 
 **Want to See the show**:
-The choice confirming that a season or episode wish on an import should add the whole show to Wishlist.
+The choice confirming that a season or episode wish on an import should add the whole show to the Want to See list.
 
 **Season score, episode score, part score**:
 A member's own score from 1 to 10 for a season, an episode, or a part of a show that keeps its episode range, such as an anime cour (S1 E1–12). It is separate from the show's score: it changes no taste, fingerprint or recommendation. Scoring an episode marks it watched with one undated watch when no pass has a watch of it yet, and the show's status follows that watch as it would a tick (an import's watch changes a status only where an import may); clearing the score, or an Undo of it, takes back only that watch. Season and part scores record no watch and change no show status. The Episodes section of a show page sets season and episode scores; imports bring all three over. A part score is never converted to a whole-show score.
 
 **Want to rewatch**:
-Want to See on a title the person has Seen: it places the title in Wishlist to be watched again and changes nothing else. It lasts while the title stays Seen and ends with the next watch of a movie or Watch again on a show.
+Want to See on a title the person has Seen: it places the title on the Want to See list to be watched again and changes nothing else. It lasts while the title stays Seen and ends with the next watch of a movie or Watch again on a show.
 _Avoid_: Rewatch list, Want to See again
 
 **Movie**:
 A feature-length title in the catalog, as opposed to a show.
 _Avoid_: Film
 
-**Wishlist**:
-The person's collection of titles marked Want to See, movies and shows together. It has no manual order; the person chooses a sort. My movies lists its movies and My shows lists its shows to start.
+**Want to See list**:
+The person's collection of titles marked Want to See, movies and shows together, on a page of its own under Watch (`/watch/want-to-see`) with Discover's filters. It has no manual order: last added first, unless the person chooses a sort. My movies picks from its movies and My shows lists its shows to start. Code, tables, the Discord bot and the MCP tools still say Wishlist.
+_Avoid_: Wishlist, Want to Watch, Watchlist
 
 **Watch next**:
-The choice of what to watch next, labelled Next in compact navigation. On the TV it is the screen formerly called Tonight: the existing next episode and Wishlist picks, with the existing discovery fallback when there are no personal picks. On My movies and the shows to start in My shows it is the top of the Want to See titles under the person's chosen sort and moods, not a separate list; nothing but Want to See adds to those lists. This shared name changes no recommendation order, fallback, eligibility, or watch-state rule. Internal `tonight` identifiers and links remain compatible.
+The choice of what to watch next, labelled Next in compact navigation. On the TV it is the screen formerly called Tonight: the existing next episode and Want to See picks, with the existing discovery fallback when there are no personal picks. On My movies and the shows to start in My shows it is the top of the Want to See titles under the person's chosen sort and moods, not a separate list; nothing but Want to See adds to those lists. This shared name changes no recommendation order, fallback, eligibility, or watch-state rule. Internal `tonight` identifiers and links remain compatible.
 _Avoid_: Tonight, Queue, Up next, Priority queue
 
 **Next pick**:
 The single title or episode GoodWatch puts forward to watch next. For a member, the Next episode of the Watching show they were last active on in the last 90 days, by a watch or by their own move of the show to Watching; without one, the first movie of My movies; without one, the first show to start. The former name was Tonight’s pick; existing `tonight` routes, query keys, and functions keep their identities.
 
 **Not now**:
-The Watch next action that moves a passed title to the end of the current visit’s view. It changes no Wishlist membership, rating, or watch state. The code and request parameter retain `notTonight`.
+The Watch next action that moves a passed title to the end of the current visit’s view. It changes no Want to See membership, rating, or watch state. The code and request parameter retain `notTonight`.
 
 **My shows**:
 The page for a member's shows to watch next: one list of shows to Continue, ordered by each show's Next episode air date, newest first, with last activity breaking ties; then the shows to Pick up, then the Want to See shows to start. Between Continue and Pick up one row says which shows are Waiting for episodes. Under the list are the On hold and Dropped shows.
@@ -126,7 +127,7 @@ _Avoid_: Upcoming, Schedule, Release calendar
 A member opening My shows. The time of the last one is stored per member, and it clears Newly available streaming-service news. It never acknowledges New episodes. Loading the page ahead of a tap is not a visit.
 
 **New episodes signal**:
-The number outside My shows that counts shows with pending episode announcements: on the Browse button, the phone dock's key, the My shows tile and the My shows tile on the TV's home. The first read considers releases in the last seven days and freezes that starting day. A show qualifies when its Next episode aired after that day; a Watching show must also have last been active before that episode aired. On hold, Dropped and shows already behind do not qualify. A release snapshot persists until explicitly dismissed or the member watches any episode in that snapshot. Opening My shows or title details does not clear it. Dismissal covers only that snapshot; a later release can announce again after the member catches up. One show counts once. Streaming-service news joins the same signal under its own visit rule.
+The number outside My shows that counts shows with pending episode announcements: on Watch in the header and the phone dock, the My shows tab, the picture menu's Next episodes tile and the My shows tile on the TV's home. The first read considers releases in the last seven days and freezes that starting day. A show qualifies when its Next episode aired after that day; a Watching show must also have last been active before that episode aired. On hold, Dropped and shows already behind do not qualify. A release snapshot persists until explicitly dismissed or the member watches any episode in that snapshot. Opening My shows or title details does not clear it. Dismissal covers only that snapshot; a later release can announce again after the member catches up. One show counts once. Streaming-service news joins the same signal under its own visit rule.
 _Avoid_: Notification, Unread count, Alert, Badge
 
 **Newly available**:
@@ -238,7 +239,7 @@ The switch that blends taste match into whichever sort is chosen: the higher a t
 _Avoid_: Personalized sort, Recommended sort
 
 **For you page**:
-The page of recommendations only (`/for-you`): worthwhile titles the person hasn't seen, ordered by their taste and steered by their fingerprint and a recipe. Nothing on the Wishlist, Seen, Not interested or skipped shows. It shares its name with the For you switch; the page is "For you" in the navigation.
+The page of recommendations only (`/for-you`): worthwhile titles the person hasn't seen, ordered by their taste and steered by their fingerprint and a recipe. Nothing on the Want to See list, Seen, Not interested or skipped shows. It shares its name with the For you switch; the page is "For you" in the navigation.
 _Avoid_: Picks, Recommendations page, Feed
 
 **Recipe**:
@@ -279,7 +280,7 @@ _Avoid_: Pillar
 One of the three groups of sliders on the title page's fingerprint: Feel (pace, energy, intensity, tone, heart, humor), Story (attention, setting, world), and Look (style, craft). Each slider belongs to one area. A slider group is not a fingerprint family, even where the names match. On the TV these groups are read-only indicators, with Summary, Feel, Story, and Look views on a phone.
 
 **Activity**:
-What members rate, finish, share, review and reach, shown under Community for the people you follow or everyone, newest first. It never reaches the Inbox. Wishlist adds and single episodes are excluded.
+What members rate, finish, share, review and reach, shown under Community for the people you follow or everyone, newest first. It never reaches the Inbox. Want to See adds and single episodes are excluded.
 _Avoid_: Feed, Timeline, Pulse, Stream
 
 **Community**:
@@ -377,7 +378,7 @@ The unique public name a person chooses once, which identifies their public prof
 _Avoid_: Signature, Display name, Username
 
 **Public profile**:
-The page at `/u/:handle` showing a member’s taste, scores, Seen, Wishlist, Shows, share lists and stats according to their visibility settings. Follower and following totals are public. Only the owner can open the lists.
+The page at `/u/:handle` showing a member’s taste, scores, Seen, Want to See, Shows, share lists and stats according to their visibility settings. Follower and following totals are public. Only the owner can open the lists.
 Scores always show wherever the profile does; members choose audiences in Who sees what for the other parts.
 
 **Follow**:

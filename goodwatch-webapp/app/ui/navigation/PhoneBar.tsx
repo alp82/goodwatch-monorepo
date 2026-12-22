@@ -5,6 +5,7 @@ import { ChevronDownIcon, ChevronLeftIcon } from "@heroicons/react/24/outline"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/solid"
 import { Link, useLocation, useMatches, useNavigate } from "@remix-run/react"
 import { lazy, Suspense, startTransition, useEffect, useState } from "react"
+import { PictureKey } from "~/ui/account/AccountKey"
 import { SiteWordmark, SiteEmblem } from "~/ui/brand/SiteArtwork"
 import { useUser } from "~/utils/auth"
 import { useAuthHref } from "~/utils/auth-href"
@@ -159,8 +160,8 @@ function SignUpText() {
 }
 
 /**
- * The bar's right end: the search key, after Sign up for guests or the Inbox bell for members (nothing extra while the
- * sign-in check runs).
+ * The bar's right end. Members: the Inbox bell and their picture, which opens the account menu (Search is in the dock).
+ * Guests: Sign up and the search key (nothing extra while the sign-in check runs).
  */
 function EndKey() {
 	const { user, loading } = useUser()
@@ -168,7 +169,7 @@ function EndKey() {
 		<span className="flex shrink-0 items-center gap-2">
 			{!loading && !user && <SignUpText />}
 			<PhoneInboxBell />
-			<SearchKey />
+			{user ? <PictureKey /> : <SearchKey />}
 		</span>
 	)
 }
@@ -276,7 +277,7 @@ export function PhoneBar({ surface }: { surface: string }) {
 						<span aria-hidden className="-mx-1 h-6 w-px shrink-0 bg-white/10" />
 						{bar.back && <BackKey href={bar.back.href} label={bar.back.label} />}
 						{page ? <NameBlock page={page} /> : <TitleBlock bar={bar} title={title} />}
-						{bar.kind !== "settings" && <EndKey />}
+						<EndKey />
 					</>
 				)}
 			</div>

@@ -1,4 +1,11 @@
-import { WATCH_PATHS, GUEST, member, tasteHome, ratePath } from "../../../domain/member-paths.ts"
+import {
+	GUEST,
+	WATCH_PATHS,
+	member,
+	ratePath,
+	tasteHome,
+	wantToSeePath,
+} from "../../../domain/member-paths.ts"
 import {
 	BROWSE_KEYS,
 	BROWSE_OPTIONS,
@@ -57,7 +64,7 @@ export const TV_APPS: readonly TvApp[] = ["tonight", "discover", "taste", "shows
 export type DoorKey = "continue" | "start" | "movie"
 export const DOOR_HREF: Record<DoorKey, string> = {
 	continue: WATCH_PATHS.nextEpisodes,
-	start: WATCH_PATHS.notStarted,
+	start: wantToSeePath("show"),
 	movie: WATCH_PATHS.tonight,
 }
 

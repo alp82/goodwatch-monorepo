@@ -445,9 +445,9 @@ function Faq({ claude }: { claude: boolean }) {
 					connectors or extensions.
 				</Question>
 				<Question q="What can my AI app see and change?">
-					Your ratings, Wishlist, watch history, taste profile, member matches and settings. It can
-					log, rate, and change your lists when you ask. It can never see your email address or
-					password.{" "}
+					Your ratings, Want to See list, watch history, taste profile, member matches and settings.
+					It can log, rate, and change your lists when you ask. It can never see your email address
+					or password.{" "}
 					<Link to={PRIVACY_CONNECTED_APPS_PATH} className={linkClass}>
 						Read the privacy policy
 					</Link>

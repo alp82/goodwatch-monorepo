@@ -5,10 +5,11 @@ import { watchPlaceOf } from "./areas.ts"
 export type DestinationKey =
 	| "home"
 	| "community"
-	// Watch's three tabs: Up next (shows), Ready to watch (movies), Recommendations (For you).
+	// Watch's tabs: Up next (shows), Ready to watch (movies), Recommendations (For you), Want to See.
 	| "upNext"
 	| "ready"
 	| "forYou"
+	| "wantToSee"
 	// Explore's places.
 	| "discover"
 	| "new"
@@ -53,6 +54,7 @@ export function currentDestination(
 	if (watch === "up-next") return "upNext"
 	if (watch === "ready") return "ready"
 	if (watch === "for-you") return "forYou"
+	if (watch === "want") return "wantToSee"
 	// Only the member's own page: /new/us/netflix and /new/us are public pages for a country.
 	if (pathname === "/new") return "new"
 	if (handle && under(pathname.toLowerCase(), `/u/${handle.toLowerCase()}`)) return "taste"

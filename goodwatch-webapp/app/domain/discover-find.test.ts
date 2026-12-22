@@ -2,14 +2,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../server/title-filter/test-alias.ts"
 
-const {
-	applyFindSetting,
-	findValues,
-	keepBest,
-	nameScore,
-	normalizeFind,
-	settingKey,
-} = await import("./discover-find.ts")
+const { applyFindSetting, findValues, keepBest, nameScore, normalizeFind, settingKey } =
+	await import("./discover-find.ts")
 
 const NOW = 2026
 const US = [
@@ -65,10 +59,7 @@ test("each input reads as the settings it names, likeliest first", () => {
 		["tv-ma", ["Up to R · TV-MA"]],
 		["r", ["Up to R · TV-MA"]],
 		["a", []],
-		[
-			"80",
-			["GoodWatch 80+", "IMDb 8.0+", "Tomatometer 80%+", "Popcornmeter 80%+"],
-		],
+		["80", ["GoodWatch 80+", "IMDb 8.0+", "Tomatometer 80%+", "Popcornmeter 80%+"]],
 		["80%", ["Tomatometer 80%+", "Popcornmeter 80%+"]],
 		["8.0", ["IMDb 8.0+", "Metacritic user score 8.0+"]],
 		// The shared score scale has 60, 70, 80 and 90 only, and Find doesn't snap.
@@ -85,8 +76,7 @@ test("each input reads as the settings it names, likeliest first", () => {
 		["cozy", []],
 		["netflix", []],
 	]
-	for (const [text, expected] of table)
-		assert.deepEqual(labels(text), expected, `"${text}"`)
+	for (const [text, expected] of table) assert.deepEqual(labels(text), expected, `"${text}"`)
 })
 
 test("readings say what they set", () => {
@@ -100,9 +90,7 @@ test("readings say what they set", () => {
 	])
 	// The current decade runs to now, so it has no upper end.
 	assert.deepEqual(settings("2020s"), [{ kind: "years", years: { min: 2020 } }])
-	assert.deepEqual(settings("late 90s"), [
-		{ kind: "years", years: { min: 1996, max: 1999 } },
-	])
+	assert.deepEqual(settings("late 90s"), [{ kind: "years", years: { min: 1996, max: 1999 } }])
 	assert.deepEqual(settings("about 45 min"), [
 		{ kind: "episodeRuntime", episodeRuntime: { min: 35, max: 55 } },
 	])
@@ -120,9 +108,7 @@ test("readings say what they set", () => {
 		{ kind: "hours", hours: { max: 100 } },
 		{ kind: "hours", hours: { min: 100 } },
 	])
-	assert.deepEqual(settings("one season"), [
-		{ kind: "seasons", seasons: { min: 1, max: 1 } },
-	])
+	assert.deepEqual(settings("one season"), [{ kind: "seasons", seasons: { min: 1, max: 1 } }])
 	assert.deepEqual(settings("12"), [{ kind: "ageLimit", age: 14 }])
 	assert.deepEqual(settings("80").slice(0, 2), [
 		{ kind: "minScore", score: 80 },
@@ -141,9 +127,7 @@ test("ages and ratings go by the list's ladder", () => {
 	assert.deepEqual(labels("u", IN), ["Up to U"])
 	// At most 3 years off; 4 still reads as seasons.
 	assert.deepEqual(labels("21", DE), ["Up to FSK 18"])
-	assert.deepEqual(labels("4", [{ age: 8, label: "PG" }, ...US.slice(2)]), [
-		"4+ seasons",
-	])
+	assert.deepEqual(labels("4", [{ age: 8, label: "PG" }, ...US.slice(2)]), ["4+ seasons"])
 	// Without a ladder there's no age reading; seasons still read.
 	assert.deepEqual(labels("12", null), [])
 	assert.deepEqual(labels("8", null), ["8+ seasons"])
@@ -171,18 +155,9 @@ test("readings of a hidden sub-tab are dropped before the cap", () => {
 })
 
 test("a reading and a name match of the same setting share a key", () => {
-	assert.equal(
-		settingKey({ kind: "years", years: { min: 1990, max: 1999 } }),
-		"years:1990-1999",
-	)
-	assert.equal(
-		settingKey({ kind: "runtime", runtime: { max: 90 } }),
-		"runtime:-90",
-	)
-	assert.equal(
-		settingKey({ kind: "sourceScore", source: "imdb", score: 80 }),
-		"source:imdb:80",
-	)
+	assert.equal(settingKey({ kind: "years", years: { min: 1990, max: 1999 } }), "years:1990-1999")
+	assert.equal(settingKey({ kind: "runtime", runtime: { max: 90 } }), "runtime:-90")
+	assert.equal(settingKey({ kind: "sourceScore", source: "imdb", score: 80 }), "source:imdb:80")
 	// "Before 2000" and "Up to 1999" are one setting.
 	const [before] = findValues("before 2000", { now: NOW, ladder: US })
 	const upTo = findValues("1999", { now: NOW, ladder: US })[2]
@@ -206,10 +181,7 @@ test("names match by the whole name, its start, a word, every word, inside, then
 	assert.equal(nameScore("gems", "Hidden gems"), 70)
 	assert.equal(nameScore("hid gem", "Hidden gems"), 65)
 	assert.equal(nameScore("flix", "Netflix"), 50)
-	assert.equal(
-		nameScore("watchlist", "On your wishlist", "wishlist watchlist"),
-		35,
-	)
+	assert.equal(nameScore("watchlist", "On Want to See", "wishlist watchlist"), 35)
 	assert.equal(nameScore("box office", "$1B+", "box office revenue"), 35)
 	assert.equal(nameScore("feel-good", "Cozy", "feel-good"), 35)
 	// Names need two letters; inside a name needs three.
@@ -237,12 +209,7 @@ test("shared scales retain the catalog's reviewed steps and popularity seams", a
 	assert.equal(RANK_PRESETS, POPULARITY_RANK_PRESETS)
 	assert.deepEqual(
 		VOTES_PRESETS.map((p) => p.range),
-		[
-			{ max: 9999 },
-			{ min: 10000, max: 99999 },
-			{ min: 100000 },
-			{ min: 1000000 },
-		],
+		[{ max: 9999 }, { min: 10000, max: 99999 }, { min: 100000 }, { min: 1000000 }],
 	)
 	assert.deepEqual(
 		RANK_PRESETS.map((p) => p.range),

@@ -50,13 +50,12 @@ test("the pages named in the brief are all reachable by a member", () => {
 	const hrefs = new Set(palettePages(member).map((p) => p.href.split(/[?#]/)[0]))
 	for (const path of [
 		"/watch/shows",
-		"/watch/shows/not-started",
 		"/watch/shows/watching",
 		"/watch/shows/on-hold",
 		"/watch/shows/dropped",
 		"/watch/seen",
 		"/watch/movies",
-		"/watch/movies/want",
+		"/watch/want-to-see",
 		"/watch/seen",
 		"/watch/for-you",
 		"/u/ana",
@@ -110,7 +109,7 @@ test("no page links to an address the new navigation retired", () => {
 		for (const p of palettePages(viewer))
 			assert.doesNotMatch(
 				p.href,
-				/^\/(my-shows|my-movies|my-library|for-you|watch-next|wishlist)(\/|$|\?)/,
+				/^\/(my-shows|my-movies|my-library|for-you|watch-next|wishlist|watch\/movies\/want|watch\/shows\/not-started)(\/|$|\?)/,
 				p.key,
 			)
 })

@@ -121,7 +121,7 @@ export function WatchNextPage({
 			? "on your services"
 			: movies
 				? "of your movies"
-				: "on your Wishlist",
+				: "on your Want to See list",
 		open: moodsOpen,
 		setOpen: setMoodsOpen,
 		toggle,

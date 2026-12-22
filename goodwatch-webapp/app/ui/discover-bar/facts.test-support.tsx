@@ -5,9 +5,7 @@ const desktop = false
 const window = new Window({ url: "https://goodwatch.app/dev/discover-bar" })
 // Desktop width when asked; reduced motion so the panel and the sheet open and close without waiting on springs.
 const matchMedia = (query: string) => ({
-	matches: query.includes("min-width: 1024px")
-		? desktop
-		: query.includes("prefers-reduced-motion"),
+	matches: query.includes("min-width: 1024px") ? desktop : query.includes("prefers-reduced-motion"),
 	media: query,
 	addEventListener: () => {},
 	removeEventListener: () => {},
@@ -49,9 +47,7 @@ for (const key of [
 		writable: true,
 		value: (window as unknown as Record<string, unknown>)[key],
 	})
-;(
-	globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-).IS_REACT_ACT_ENVIRONMENT = true
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 // Every unexpected request fails: these are isolated UI unit tests.
 globalThis.fetch = (() => {
@@ -86,6 +82,7 @@ const filters: FilterStateBinding = {
 	sort: "popular",
 	defaults: { onMyServices: false, notSeenYet: false },
 	searching: false,
+	plainSort: "popular" as const,
 	secondaryCount: 7,
 	query: "",
 	set: () => {},
@@ -143,10 +140,7 @@ const response = (facts?: boolean): FilterBarCounts => ({
 	},
 })
 const check = (available: boolean) => {
-	assert.equal(
-		container.querySelectorAll('[aria-pressed="true"]').length,
-		available ? 6 : 0,
-	)
+	assert.equal(container.querySelectorAll('[aria-pressed="true"]').length, available ? 6 : 0)
 	assert.equal(data.chips.length, available ? 7 : 1)
 	assert.equal(subTabBadge("budget", state, data.context), available ? 3 : 0)
 	assert.equal(subTabBadge("shows", state, data.context), available ? 3 : 0)
@@ -184,14 +178,7 @@ const restored = filterStateFromParams(new URLSearchParams(url), {
 	onMyServices: false,
 	notSeenYet: false,
 })
-for (const field of [
-	"budget",
-	"boxOffice",
-	"returns",
-	"seasons",
-	"showStatus",
-	"hours",
-] as const)
+for (const field of ["budget", "boxOffice", "returns", "seasons", "showStatus", "hours"] as const)
 	assert.deepEqual(restored[field], state[field])
 
 // A fixed slot and hidden placeholder remain identical for unknown, zero and large counts.

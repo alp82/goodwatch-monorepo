@@ -232,13 +232,15 @@ export function weeklyHeadline(c: WeeklyContent, { pick, aiRating }: WeeklyDetai
 			const next = reply ? replyWords(reply, true) : first ? `${first} also followed you.` : ""
 			return headline(
 				hook,
-				next ? `It’s on your Wishlist. ${next}` : "It’s ready to watch from your Wishlist.",
+				next
+					? `It’s on your Want to See list. ${next}`
+					: "It’s ready to watch from your Want to See list.",
 			)
 		}
 		const on = `New on ${service}`
 		return fits(on)
-			? headline(on, `${title} is ready to watch from your Wishlist.`)
-			: headline("From your Wishlist", `${title} is now on ${service}.`)
+			? headline(on, `${title} is ready to watch from your Want to See list.`)
+			: headline("From Want to See", `${title} is now on ${service}.`)
 	}
 	if (reply) {
 		if (reply.kind === "list-comment") return headline("A list comment", replyWords(reply))
@@ -307,7 +309,7 @@ export function weeklyHeadline(c: WeeklyContent, { pick, aiRating }: WeeklyDetai
 	const [landed] = c.arrivals
 	if (landed)
 		return headline(
-			landed.onWishlist === false ? "Now streaming" : "From your Wishlist",
+			landed.onWishlist === false ? "Now streaming" : "From Want to See",
 			`${clean(landed.title?.name)} is now on ${clean(landed.service) || "your services"}.`,
 		)
 	return headline("Meet your badges", "See how your activity on GoodWatch earns badges.")

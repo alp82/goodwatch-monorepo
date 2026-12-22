@@ -111,6 +111,13 @@ export const SORT_KEYS = ["popular", "top", "newest", "relevance", "match"] as c
  */
 export type SortKey = (typeof SORT_KEYS)[number]
 
+/**
+ * The sorts only a member's own list has, made from when a title was added and from its name
+ * (server/want-to-see-list.server.ts). Relevance is the list's own order there: last added first.
+ */
+export const LIST_SORT_KEYS = ["waiting", "title"] as const
+export type ListSort = SortKey | (typeof LIST_SORT_KEYS)[number]
+
 export const MIN_SCORES = [0, 60, 70, 80] as const
 export type MinScore = (typeof MIN_SCORES)[number]
 
@@ -565,7 +572,7 @@ export function filterStateToParams(
  * the same string for the same state. On my services and Not seen yet are spelled out, so the server's defaults for
  * the viewer can't read them differently.
  */
-export function filterQuery(state: FilterState, sort: SortKey, defaults: FilterDefaults): string {
+export function filterQuery(state: FilterState, sort: ListSort, defaults: FilterDefaults): string {
 	const out = filterStateToParams(state, defaults)
 	if (!out.has("services")) out.set("services", state.onMyServices ? "mine" : "all")
 	out.set("unseen", state.notSeenYet ? "1" : "0")
@@ -579,6 +586,10 @@ export function sortFromParams(params: URLSearchParams, searching: boolean): Sor
 	if (sort === "relevance") return searching ? sort : "popular"
 	return sort ?? (searching ? "relevance" : "popular")
 }
+
+/** The sort of a member's own list: its own order unless the address names another. */
+export const listSortFromParams = (params: URLSearchParams): ListSort =>
+	oneOf(LIST_SORT_KEYS, params.get("sort")) ?? sortFromParams(params, true)
 
 /** Resolve newly enabled, mutually exclusive choices after a state change. */
 export function resolveFilterChange(previous: FilterState, next: FilterState): FilterState {

@@ -11,7 +11,7 @@
 // - area: Watch, Explore and Profile pages: "WATCH" over "My shows ▾"; the title opens the area's tabs.
 // - detail: a title, a person, a list or a blog post: back, and the page's own name once its heading scrolled away
 //   (a title page names itself from the start, with its hub and genre over the name: page-name.ts).
-// - settings: a settings page: "‹ Settings" and its name; this bar never hides.
+// - settings: a settings page: back to Settings and its name; this bar never hides. Settings itself is a page.
 // - page: everything else (help, apps, sign-in): "GOODWATCH" over the page's name, no menu.
 import { SETTINGS_PATHS, type PathViewer } from "../../domain/member-paths.ts"
 import {
@@ -67,9 +67,9 @@ const PAGE_TITLES: [RegExp, string][] = [
 	[/^\/reset-password$/, "New password"],
 	[/^\/verify-email$/, "Verify email"],
 	[/^\/signed-out$/, "Signed out"],
-	[/^\/wishlist$/, "Wishlist"],
 	[/^\/watch-next$/, "Watch next"],
 	[/^\/inbox$/, "Inbox"],
+	[/^\/settings$/, "Settings"],
 ]
 
 /** A title, a person, a list, a list's editor or a blog post: one long page of its own. */
@@ -132,14 +132,13 @@ export function phoneBarOf({
 	const tabs = areaTabsOf(area, path, search, viewer)
 	if (tabs) {
 		const here = tabs.tabs.find((t) => t.here)
-		const settingsHome = path === SETTINGS_PATHS.home
 		return {
 			...base,
 			kind: "area",
 			area,
 			eyebrow: tabs.label,
-			title: settingsHome ? "Settings" : (here?.label ?? tabs.label),
-			icon: settingsHome ? undefined : here?.icon,
+			title: here?.label ?? tabs.label,
+			icon: here?.icon,
 			siblings: tabs.tabs,
 		}
 	}

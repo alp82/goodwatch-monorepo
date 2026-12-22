@@ -125,7 +125,7 @@ export function AccountTransfer() {
 						: account.favorites[key]
 							? "Favorite"
 							: account.wishlist[key]
-								? "On Wishlist"
+								? "On Want to See"
 								: null
 			if (
 				(i.type === "score" && before === i.score) ||
@@ -149,10 +149,10 @@ export function AccountTransfer() {
 					i.type === "score"
 						? `${i.score}/10`
 						: i.type === "not-interested"
-							? "Not interested (clears Wishlist)"
+							? "Not interested (clears Want to See)"
 							: i.type === "skip"
 								? "Haven't seen it"
-								: "Add to Wishlist",
+								: "Add to Want to See",
 				fresh: !before,
 			})
 		}

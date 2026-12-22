@@ -13,12 +13,7 @@ import { PEOPLE_CAP, usePeopleSearch } from "../search/useSearchData"
 import { SUB_TABS, type SubTabId, isSubTabShown } from "../tabs"
 import { findableCodes } from "../watch/made-in-choices"
 import { useTasteGroups } from "../you/useTasteGroups"
-import {
-	type FindHit,
-	type FindSources,
-	type RowTotals,
-	findHits,
-} from "./find-model"
+import { type FindHit, type FindSources, type RowTotals, findHits } from "./find-model"
 
 export interface FindFound {
 	hits: FindHit[]
@@ -48,9 +43,7 @@ export function useFind(text: string, view: SubTabView): FindFound {
 		[titles.found],
 	)
 	const shown = new Set(
-		SUB_TABS.filter((sub) => isSubTabShown(sub.id, state, data.context)).map(
-			(sub) => sub.id,
-		),
+		SUB_TABS.filter((sub) => isSubTabShown(sub.id, state, data.context)).map((sub) => sub.id),
 	)
 	const sources: FindSources = {
 		state,
@@ -81,13 +74,9 @@ export function useFind(text: string, view: SubTabView): FindFound {
 		acts: {
 			update: filters.update,
 			toggleMood: mood.toggle,
-			applyMix: (mix) =>
-				filters.update((current) => applyMix(current, mix, mood.prefs)),
+			applyMix: (mix) => filters.update((current) => applyMix(current, mix, mood.prefs)),
 			setForYou: forYou?.onChange,
-			setBestFirst: (on) =>
-				filters.setSort(
-					on ? "match" : filters.searching ? "relevance" : "popular",
-				),
+			setBestFirst: (on) => filters.setSort(on ? "match" : filters.plainSort),
 		},
 	}
 	return {

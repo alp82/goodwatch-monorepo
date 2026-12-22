@@ -18,7 +18,6 @@ const {
 	sortKey,
 	sortsFor,
 	watchedWords,
-	addedWords,
 } = await import("./my-library.ts")
 
 const at = (day: string) => new Date(`${day}T00:00:00Z`)
@@ -117,10 +116,11 @@ test("Last watched orders the undated watches by their latest activity, after th
 			"movie-3": state("seen", at("2025-05-05")),
 		},
 	}
-	assert.deepEqual(
-		libraryOrder(data, { status: "seen", sort: "last", kind: "all", q: "" }).keys,
-		["movie-3", "show-2", "show-1"],
-	)
+	assert.deepEqual(libraryOrder(data, { status: "seen", sort: "last", kind: "all", q: "" }).keys, [
+		"movie-3",
+		"show-2",
+		"show-1",
+	])
 })
 
 test("My score puts the highest score first and the titles without a score last, each by last watched", () => {
@@ -222,7 +222,12 @@ test("the choice lives in the URL, with the defaults left out", () => {
 		kind: "movie",
 		q: "al",
 	})
-	assert.deepEqual(read("status=nope&sort=nope&type=nope"), { status: "want", sort: null, kind: "all", q: "" })
+	assert.deepEqual(read("status=nope&sort=nope&type=nope"), {
+		status: "want",
+		sort: null,
+		kind: "all",
+		q: "",
+	})
 	assert.equal(libraryParams({ status: "want", sort: null, kind: "all", q: "" }).toString(), "")
 	assert.equal(
 		libraryParams({ status: "unrated", sort: "title", kind: "show", q: "dark" }).toString(),
@@ -245,23 +250,19 @@ test("a Seen row says when the title was last watched, as exactly as it is known
 	assert.equal(watchedWords(null, now), "Rated")
 })
 
-test("a Want to see row says when the title was added", () => {
-	const now = Date.parse("2026-10-08T20:00:00Z")
-	assert.equal(addedWords(at("2026-10-08"), now), "Added today")
-	assert.equal(addedWords(at("2026-10-07"), now), "Added yesterday")
-	assert.equal(addedWords(at("2026-09-25"), now), "Added 13 days ago")
-	assert.equal(addedWords(at("2026-05-01"), now), "Added 5 months ago")
-	assert.equal(addedWords(at("2023-01-01"), now), "Added 3 years ago")
-})
-
-const { statusPage, statusOfSlug, pageOfOldLink, STATUS_SLUG } = await import(
-	"./my-library.ts"
-)
+const { statusPage, statusOfSlug, pageOfOldLink, STATUS_SLUG } = await import("./my-library.ts")
 
 test("each status has a page, and the page's slug names the status back", () => {
 	for (const [status, slug] of Object.entries(STATUS_SLUG)) {
 		assert.equal(statusOfSlug(slug), status)
-		const homes: Record<string, string> = { want: "/watch/movies/want", seen: "/watch/seen", watching: "/watch/shows/watching", on_hold: "/watch/shows/on-hold", dropped: "/watch/shows/dropped", unrated: "/taste" }
+		const homes: Record<string, string> = {
+			want: "/watch/want-to-see",
+			seen: "/watch/seen",
+			watching: "/watch/shows/watching",
+			on_hold: "/watch/shows/on-hold",
+			dropped: "/watch/shows/dropped",
+			unrated: "/taste",
+		}
 		assert.equal(statusPage({ status: status as never }), homes[status])
 	}
 	assert.equal(statusOfSlug("scores"), null)
@@ -275,21 +276,27 @@ test("a status page keeps the list's sort, filter and search, and leaves default
 	)
 	assert.equal(statusPage({ status: "seen", sort: "last" }), "/watch/seen")
 	assert.equal(statusPage({ status: "unrated" }), "/taste")
+	assert.equal(
+		statusPage({ status: "want", sort: "title", kind: "movie", q: " dune " }),
+		"/watch/want-to-see?type=movie&sort=title&find=dune",
+	)
 })
 
 test("an old ?status= link goes to its page; the hub's own URL stays", () => {
 	const old = (query: string) => pageOfOldLink(new URLSearchParams(query))
 	assert.equal(old("status=seen&sort=score"), "/watch/seen?sort=score")
 	assert.equal(old("status=on_hold"), "/watch/shows/on-hold")
-	assert.equal(old("status=nonsense"), "/watch/movies/want")
+	assert.equal(old("status=nonsense"), "/watch/want-to-see")
 	assert.equal(old(""), null)
 	assert.equal(old("type=movie"), null)
 })
 
-
 test("status destinations use a known handle for Not rated and fix Seen's media kind", () => {
- const viewer = {kind: "member", handle: "ana"} as const
- assert.equal(statusPage({status: "unrated"}, viewer), "/u/ana/scores/not-rated")
- assert.equal(statusPage({status: "seen", kind: "show", sort: "score"}, viewer), "/watch/seen?sort=score")
- assert.equal(statusPage({status: "want", kind: "show"}, viewer), "/watch/shows/not-started?type=show")
+	const viewer = { kind: "member", handle: "ana" } as const
+	assert.equal(statusPage({ status: "unrated" }, viewer), "/u/ana/scores/not-rated")
+	assert.equal(
+		statusPage({ status: "seen", kind: "show", sort: "score" }, viewer),
+		"/watch/seen?sort=score",
+	)
+	assert.equal(statusPage({ status: "want", kind: "show" }, viewer), "/watch/want-to-see?type=show")
 })

@@ -3,8 +3,6 @@ import type { PresentedMedia } from "~/utils/media-presentation"
 // made from the member data map; the catalog is read by key only: the cards of the step's 60 titles (Q6), and, for
 // the Title sort and a search, the titles of the status's keys, which are public and kept in memory
 // (docs/implementation/tracking/data-model.md, "Reads": Library). The watch log is not read.
-// The Want to See list also says which of its titles are new on one of the member's services (#489); the route
-// passes that in, from the availability index.
 import {
 	type LibraryChoice,
 	type LibraryKind,
@@ -16,17 +14,9 @@ import {
 	libraryStep,
 	needsTitles,
 } from "~/domain/my-library"
-import type { NewOn } from "~/domain/newly-available-words"
-import { type RowService, rowServices } from "~/server/row-services.server"
 import { getUserData } from "~/server/userData.server"
-import {
-	type MediaKey,
-	type MediaType,
-	type UserData,
-	parseMediaKey,
-} from "~/types/user-data"
+import { type MediaKey, type MediaType, type UserData, parseMediaKey } from "~/types/user-data"
 import { query } from "~/utils/crate"
-import { type TitleKey, titleKey } from "~/utils/title-key"
 
 /** A title in a list of the library, with where the member stands with it. */
 export interface LibraryItem extends PresentedMedia {
@@ -48,12 +38,8 @@ export interface LibraryItem extends PresentedMedia {
 	/** A show: different regular episodes watched in the current pass, and how many have aired. */
 	episodesWatched: number | null
 	airedEpisodes: number | null
-	/** On the Want to See list: the service the title landed on in the last 14 days (#489). Left out otherwise. */
-	newOn?: NewOn
 	/** The GoodWatch score, 0 to 100. */
 	goodwatch: number | null
-	/** On the Want to See list: the member's own services that carry it (`withRowServices`). Left out otherwise. */
-	services?: RowService[]
 }
 
 export interface LibraryPage {
@@ -88,9 +74,7 @@ const split = (keys: readonly MediaKey[]) => {
 const marks = (ids: readonly number[]) => ids.map(() => "?").join(", ")
 
 /** The names of some titles, by key. A title the catalog no longer has is missing from the result. */
-export async function titlesOf(
-	keys: readonly MediaKey[],
-): Promise<Map<MediaKey, string>> {
+export async function titlesOf(keys: readonly MediaKey[]): Promise<Map<MediaKey, string>> {
 	const now = Date.now()
 	const found = new Map<MediaKey, string>()
 	const missing: MediaKey[] = []
@@ -159,17 +143,9 @@ export async function libraryPageOf(
 	userData: Pick<UserData, "wishlist" | "watchState" | "scores">,
 	choice: LibraryChoice,
 	offset = 0,
-	/** The services the member's titles are new on, by title: the Want to See list marks them. */
-	newOn?: ReadonlyMap<TitleKey, NewOn>,
 ): Promise<LibraryPage> {
-	const titles = needsTitles(choice)
-		? await titlesOf(libraryKeys(userData, choice.status))
-		: null
-	const order = libraryOrder(
-		userData,
-		choice,
-		titles ? (key) => titles.get(key) : undefined,
-	)
+	const titles = needsTitles(choice) ? await titlesOf(libraryKeys(userData, choice.status)) : null
+	const order = libraryOrder(userData, choice, titles ? (key) => titles.get(key) : undefined)
 	const step = libraryStep(order.keys, offset)
 	const cards = await readCards(step.keys)
 	const items = step.keys.flatMap((key): LibraryItem[] => {
@@ -180,10 +156,6 @@ export async function libraryPageOf(
 		const { mediaType, tmdbId } = parseMediaKey(key)
 		const show = mediaType === "show"
 		const aired = show ? (card.aired_episode_count ?? null) : null
-		const fresh =
-			choice.status === "want"
-				? newOn?.get(titleKey(mediaType, tmdbId))
-				: undefined
 		return [
 			{
 				key,
@@ -205,7 +177,6 @@ export async function libraryPageOf(
 						: null,
 				airedEpisodes: aired,
 				goodwatch: card.goodwatch_overall_score_normalized_percent ?? null,
-				...(fresh ? { newOn: fresh } : {}),
 			},
 		]
 	})
@@ -228,29 +199,6 @@ export async function getLibraryPage(
 	userId: string,
 	choice: LibraryChoice,
 	offset = 0,
-	newOn?: ReadonlyMap<TitleKey, NewOn>,
 ): Promise<LibraryPage> {
-	return libraryPageOf(
-		await getUserData({ user_id: userId }),
-		choice,
-		offset,
-		newOn,
-	)
-}
-
-/** The member's own services on each title of a Want to See step, for the logos in its rows. */
-export async function withRowServices(
-	page: LibraryPage,
-	request: Request,
-	userId: string,
-): Promise<LibraryPage> {
-	if (page.status !== "want" || !page.items.length) return page
-	const services = await rowServices(request, page.items, userId)
-	if (!services) return page
-	return {
-		...page,
-		items: page.items.map((item) =>
-			services[item.key] ? { ...item, services: services[item.key] } : item,
-		),
-	}
+	return libraryPageOf(await getUserData({ user_id: userId }), choice, offset)
 }

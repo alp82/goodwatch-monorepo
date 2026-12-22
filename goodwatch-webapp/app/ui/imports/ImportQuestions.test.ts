@@ -124,20 +124,14 @@ test("Import starts the import right after Choose, asking every question the pre
 })
 
 test("questions come one title per screen from the held rows, with one counter and Decide later", () => {
-	assert.equal(
-		run.first.heading,
-		"You gave Heat an 8 in GoodWatch. Trakt has 9. Keep your 8?",
-	)
+	assert.equal(run.first.heading, "You gave Heat an 8 in GoodWatch. Trakt has 9. Keep your 8?")
 	assert.equal(run.first.counter, "Question 1 of 4")
 	assert.ok(run.first.laterOffered)
 	assert.match(run.first.text, /Nothing here changes until you answer\./)
 	assert.match(run.first.text, /2 entries for this title follow this answer\./)
 	assert.match(run.first.text, /Same answer for all 3/)
 	assert.equal(run.first.stripNote, "4 questions left")
-	assert.equal(
-		run.second.heading,
-		"You gave Alien a 7 in GoodWatch. Trakt has 10. Keep your 7?",
-	)
+	assert.equal(run.second.heading, "You gave Alien a 7 in GoodWatch. Trakt has 10. Keep your 7?")
 	assert.equal(run.second.counter, "Question 2 of 4")
 	assert.equal(
 		run.third.heading,
@@ -183,10 +177,7 @@ test("Same answer for all posts the question without rows", () => {
 	assert.deepEqual(run.sameForAll, [
 		{ url: DECIDE, body: { question: "conflict", answer: "source" } },
 	])
-	assert.equal(
-		run.third.stripNote,
-		"1 question left · 2 from your answers coming in",
-	)
+	assert.equal(run.third.stripNote, "1 question left · 2 from your answers coming in")
 })
 
 test("Decide later sends nothing; the run says what waits, and Done lists it with a Decide button and no tick", () => {
@@ -199,16 +190,12 @@ test("Decide later sends nothing; the run says what waits, and Done lists it wit
 		{
 			kind: "rewatch",
 			line: "1 title stays Seen, not on Want to rewatch.",
-			label: "Decide: 1 Seen title on your wishlist",
+			label: "Decide: 1 Seen title on your Want to See list",
 		},
 	])
 	assert.equal(done(run.done.steps)?.done, false)
 	assert.equal(done(run.done.steps)?.note, "1 to decide")
-	assert.match(
-		run.done.text,
-		/Undo this import/,
-		"Undo works while questions wait",
-	)
+	assert.match(run.done.text, /Undo this import/, "Undo works while questions wait")
 })
 
 test("Decide reopens the question; a refused answer stays unpicked with the reason, then Done ticks once nothing waits", () => {
@@ -239,10 +226,7 @@ test("an import opened later shows Done with what's left to decide, asking nothi
 test("an older preview without question counts asks before the import starts", () => {
 	const { oldPreview } = results
 	assert.equal(oldPreview.counter, "Question 1 of 1")
-	assert.match(
-		oldPreview.heading ?? "",
-		/differ from what you have in GoodWatch/,
-	)
+	assert.match(oldPreview.heading ?? "", /differ from what you have in GoodWatch/)
 	assert.equal(oldPreview.laterOffered, false)
 	assert.deepEqual(oldPreview.confirms, [])
 })
@@ -255,10 +239,7 @@ test("IMDb ratings start with ask, then each differing score is decided by its r
 			body: { conflictChoice: "ask" },
 		},
 	])
-	assert.equal(
-		imdb.first.heading,
-		"You gave Heat an 8 in GoodWatch. IMDb has 10. Keep your 8?",
-	)
+	assert.equal(imdb.first.heading, "You gave Heat an 8 in GoodWatch. IMDb has 10. Keep your 8?")
 	assert.equal(imdb.first.counter, "Question 1 of 2")
 	assert.deepEqual(pressed(imdb.first.answers), ["false", "false"])
 	assert.deepEqual(imdb.decided, [
@@ -267,10 +248,7 @@ test("IMDb ratings start with ask, then each differing score is decided by its r
 			body: { answer: "imdb", rows: [0] },
 		},
 	])
-	assert.equal(
-		imdb.second.heading,
-		"You gave Alien a 6 in GoodWatch. IMDb has 9. Keep your 6?",
-	)
+	assert.equal(imdb.second.heading, "You gave Alien a 6 in GoodWatch. IMDb has 9. Keep your 6?")
 	assert.equal(imdb.second.counter, "Question 2 of 2")
 })
 
@@ -301,10 +279,7 @@ test("the example posters keep their place while the held rows load", () => {
 
 test("a title whose rows go past the loaded page is answered for all of its rows, in batches of 500", () => {
 	const { split } = results
-	assert.equal(
-		split.first,
-		"You gave Heat an 8 in GoodWatch. Trakt has 9. Keep your 8?",
-	)
+	assert.equal(split.first, "You gave Heat an 8 in GoodWatch. Trakt has 9. Keep your 8?")
 	assert.deepEqual(split.batches, [
 		{ count: 500, first: 0, last: 698 },
 		{ count: 101, first: 699, last: 799 },
@@ -317,10 +292,7 @@ test("a title whose rows go past the loaded page is answered for all of its rows
 		["0", "200", "400", "600"],
 		"only Heat's held rows are read, a page at a time",
 	)
-	assert.equal(
-		split.next,
-		"You gave Film 1 a 7 in GoodWatch. Trakt has 6. Keep your 7?",
-	)
+	assert.equal(split.next, "You gave Film 1 a 7 in GoodWatch. Trakt has 6. Keep your 7?")
 })
 
 test("Decide later waits while an answer is on its way; a refused answer keeps its question and the reason", () => {
@@ -335,11 +307,7 @@ test("Decide later waits while an answer is on its way; a refused answer keeps i
 
 test("a title answered in another tab: the next screen starts without Same answer for all, and focus stays", () => {
 	const { otherTab } = results
-	assert.equal(
-		otherTab.firstFocused,
-		true,
-		"Import moves focus to the question",
-	)
+	assert.equal(otherTab.firstFocused, true, "Import moves focus to the question")
 	assert.equal(otherTab.tickedFirst, true)
 	assert.equal(
 		otherTab.swapped.heading,
@@ -353,10 +321,7 @@ test("a title answered in another tab: the next screen starts without Same answe
 			body: { question: "conflict", answer: "keep", rows: [2] },
 		},
 	])
-	assert.equal(
-		otherTab.next,
-		"You gave Brazil a 9 in GoodWatch. Trakt has 6. Keep your 9?",
-	)
+	assert.equal(otherTab.next, "You gave Brazil a 9 in GoodWatch. Trakt has 6. Keep your 9?")
 	assert.equal(otherTab.nextFocused, true, "the member's answer moves focus")
 })
 
@@ -372,10 +337,7 @@ test("a progress read older than an answer can't undo it or stop the polling", (
 
 test("a title on a 50,000-row import is answered for all of its rows from one request", () => {
 	const { large } = results
-	assert.equal(
-		large.first,
-		"You gave Heat an 8 in GoodWatch. Trakt has 9. Keep your 8?",
-	)
+	assert.equal(large.first, "You gave Heat an 8 in GoodWatch. Trakt has 9. Keep your 8?")
 	assert.deepEqual(large.titleReads, [
 		"/api/imports/00000000-0000-4000-8000-0000000000aa/items?waiting=conflict&tmdbId=949&mediaType=movie&offset=0&limit=200",
 	])
@@ -392,9 +354,7 @@ test("a server without the title filter (400) falls back to reading every held p
 	const { oldServer } = results
 	assert.match(oldServer.reads[0], /tmdbId=949&mediaType=movie/)
 	assert.deepEqual(
-		oldServer.reads
-			.slice(1, 4)
-			.map((url) => new URL(url, "https://x").searchParams.get("offset")),
+		oldServer.reads.slice(1, 4).map((url) => new URL(url, "https://x").searchParams.get("offset")),
 		["0", "200", "400"],
 	)
 	assert.ok(oldServer.reads.slice(1).every((url) => !url.includes("tmdbId=")))
@@ -417,14 +377,9 @@ test("a saved answer whose rows are still held: numbers while it runs, Finish on
 	}
 	assert.deepEqual(unfinished.done.left, [finish])
 	assert.match(unfinished.done.text, /1 left to decide/)
-	const again = [
-		{ url: DECIDE, body: { question: "conflict", answer: "source" } },
-	]
+	const again = [{ url: DECIDE, body: { question: "conflict", answer: "source" } }]
 	assert.deepEqual(unfinished.refused.sent, again)
-	assert.equal(
-		unfinished.refused.error,
-		"This import cannot accept answers now.",
-	)
+	assert.equal(unfinished.refused.error, "This import cannot accept answers now.")
 	assert.deepEqual(unfinished.refused.left, [finish])
 	assert.deepEqual(unfinished.resent, again)
 	assert.equal(unfinished.final.heading, "Done. 3 titles are in GoodWatch")

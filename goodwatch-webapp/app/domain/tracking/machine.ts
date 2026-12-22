@@ -1069,12 +1069,12 @@ function whyNot(
 		case "wantToSee":
 			// Not started: Want to See. Seen: Want to rewatch.
 			if (state === "not_started" || state === "seen") return null
-			if (!event.on) return "It is not on your Wishlist."
+			if (!event.on) return "It is not on your Want to See list."
 			if (state === "dropped")
 				return facts(show, record).watchRemains
 					? "You have started it. Resume brings it back to Watching."
 					: null
-			return "You have started it, so it lives under Watching and not in the Wishlist."
+			return "You have started it, so it is under Watching, not on your Want to See list."
 		case "notInterested":
 			if (state === "not_started") return null
 			if (state === "dropped") return "Dropped hides it from recommendations already."

@@ -7,10 +7,7 @@ import {
 	UNKNOWN_SCORE,
 	presentableAt,
 } from "~/server/title-snapshot/format.server"
-import type {
-	TitleColumns,
-	TitleSnapshot,
-} from "~/server/title-snapshot/snapshot.server"
+import type { TitleColumns, TitleSnapshot } from "~/server/title-snapshot/snapshot.server"
 
 /** The sorts that are an order of the titles' own facts. Relevance is a ranked list's order; Best match is per person. */
 export type PlainSort = Exclude<SortKey, "relevance" | "match">
@@ -27,8 +24,7 @@ export function compareRows(
 	sort: PlainSort,
 ): (a: number, b: number) => number {
 	const { popularity, scores, releaseDays, votes, pointIds } = columns
-	const tieBreak = (a: number, b: number) =>
-		votes[b] - votes[a] || pointIds[a] - pointIds[b]
+	const tieBreak = (a: number, b: number) => votes[b] - votes[a] || pointIds[a] - pointIds[b]
 	if (sort === "top")
 		return (a, b) => {
 			const sa = scores[a] === UNKNOWN_SCORE ? -1 : scores[a]
@@ -87,16 +83,11 @@ function catalogOrders(snapshot: TitleSnapshot): CatalogOrders {
 }
 
 /** The catalog's eligible titles in a plain order. */
-export function catalogRows(
-	snapshot: TitleSnapshot,
-	plain: PlainSort,
-): CatalogOrder {
+export function catalogRows(snapshot: TitleSnapshot, plain: PlainSort): CatalogOrder {
 	const catalog = catalogOrders(snapshot)
 	let sorted = catalog.sorted.get(plain)
 	if (!sorted) {
-		const rows = catalog.eligible
-			.slice()
-			.sort(compareRows(snapshot.columns, plain))
+		const rows = catalog.eligible.slice().sort(compareRows(snapshot.columns, plain))
 		const { pointIds } = snapshot.columns
 		sorted = { rows, keys: Float64Array.from(rows, (row) => pointIds[row]) }
 		catalog.sorted.set(plain, sorted)
@@ -122,14 +113,9 @@ export function popularityRanks(snapshot: TitleSnapshot): Int32Array {
  * default, Popular for the catalog and Relevance for a ranked list. Relevance means Popular for the catalog, which has
  * no ranking.
  */
-export function sortToUse(
-	sort: SortKey,
-	hasTaste: boolean,
-	ranked: boolean,
-): SortKey {
+export function sortToUse(sort: SortKey, hasTaste: boolean, ranked: boolean): SortKey {
 	if (sort === "match" && hasTaste) return sort
-	if (sort === "match" || sort === "relevance")
-		return ranked ? "relevance" : "popular"
+	if (sort === "match" || sort === "relevance") return ranked ? "relevance" : "popular"
 	return sort
 }
 
@@ -139,14 +125,9 @@ export function sortToUse(
  * not by the match shown, which many titles share. Titles at the same percentile keep their order, so ties go by
  * GoodWatch score, then votes, then the title key.
  */
-export function byMatch(
-	positions: Int32Array,
-	percentiles: Float32Array,
-): Int32Array {
+export function byMatch(positions: Int32Array, percentiles: Float32Array): Int32Array {
 	// By index into `positions`, so equal percentiles keep the order they came in.
 	const at = new Int32Array(positions.length).map((_, p) => p)
-	at.sort(
-		(a, b) => percentiles[positions[b]] - percentiles[positions[a]] || a - b,
-	)
+	at.sort((a, b) => percentiles[positions[b]] - percentiles[positions[a]] || a - b)
 	return at.map((p) => positions[p])
 }

@@ -93,7 +93,7 @@ export type ListId = "notSeenYet" | "seenBefore" | "onWishlist"
 export const LISTS: readonly { id: ListId; label: string }[] = [
 	{ id: "notSeenYet", label: "Not seen yet" },
 	{ id: "seenBefore", label: "Seen before" },
-	{ id: "onWishlist", label: "On your wishlist" },
+	{ id: "onWishlist", label: "On Want to See" },
 ]
 
 export const listOn = (state: FilterState, id: ListId): boolean => Boolean(state[id])

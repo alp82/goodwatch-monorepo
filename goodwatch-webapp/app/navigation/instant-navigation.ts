@@ -90,6 +90,16 @@ function currentIdentity(): string | null {
 	return identityOf(remix().__remixRouter?.state.loaderData.root)
 }
 
+const clearedListeners = new Set<() => void>()
+
+/** Runs `listener` whenever something may have changed what a page shows. Returns the function that ends it. */
+export function onLoaderCacheCleared(listener: () => void): () => void {
+	clearedListeners.add(listener)
+	return () => {
+		clearedListeners.delete(listener)
+	}
+}
+
 /**
  * Drops every kept page, every load under way, and every prefetch that waits. Call it after anything that may change
  * what a page shows.
@@ -97,6 +107,7 @@ function currentIdentity(): string | null {
 export function clearLoaderCache(): void {
 	cache.clear()
 	queue.clear()
+	for (const listener of clearedListeners) listener()
 }
 
 /**

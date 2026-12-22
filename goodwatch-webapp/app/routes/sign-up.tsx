@@ -2,7 +2,12 @@ import { GUEST, tasteHome } from "~/domain/member-paths"
 import { getAuthPosters } from "~/server/auth-posters.server"
 import type { AuthPoster } from "~/ui/auth/PosterSpotlight"
 import { discoveryReturnTo, referrerReturnTo } from "~/utils/account-transfer"
-import type { ActionFunctionArgs, LoaderFunction, LoaderFunctionArgs, MetaFunction } from "@remix-run/node"
+import type {
+	ActionFunctionArgs,
+	LoaderFunction,
+	LoaderFunctionArgs,
+	MetaFunction,
+} from "@remix-run/node"
 import { json, redirect } from "@remix-run/node"
 import { Link, useLoaderData, useNavigate } from "@remix-run/react"
 import { hasBrowserCookie, isCrawler } from "~/server/crawlers.server"
@@ -34,7 +39,8 @@ export { pageHeaders as headers } from "~/utils/headers"
 export const meta: MetaFunction = () => {
 	const pageMeta: PageMeta = {
 		title: "Sign Up | GoodWatch",
-		description: "Create your GoodWatch account. All movie and tv show ratings and streaming providers on the same page",
+		description:
+			"Create your GoodWatch account. All movie and tv show ratings and streaming providers on the same page",
 		url: "https://goodwatch.app/sign-up",
 		image: "https://goodwatch.app/images/heroes/hero-movies.png",
 		alt: "Sign up for GoodWatch",
@@ -98,9 +104,7 @@ const NEW_MEMBER_START = tasteHome(GUEST)
  * the page's scripts ran names none), else the Taste page.
  */
 const returnPage = (redirectUri: string) =>
-	redirectUri ||
-	referrerReturnTo(document.referrer, window.location.origin) ||
-	NEW_MEMBER_START
+	redirectUri || referrerReturnTo(document.referrer, window.location.origin) || NEW_MEMBER_START
 
 function SignUpRoute() {
 	const { redirectUri } = useLoaderData<LoaderData>()
@@ -149,16 +153,30 @@ function SignUpRoute() {
 
 	return (
 		<AuthSplit>
-			<Heading srOnly title="Create your account" sub="Free. Your ratings, Wishlist and shows, on every device." />
+			<Heading
+				srOnly
+				title="Create your account"
+				sub="Free. Your ratings, Want to See list and shows, on every device."
+			/>
 			<GuestDataNotice />
 			<GoogleButton onClick={google} busy={googleBusy} />
 			<OrDivider />
-			{failure === "password" && <Notice tone="error">Choose a password with at least {PASSWORD_MIN} characters.</Notice>}
-			{failure === "invalid" && <Notice tone="error">That didn't work. Check the email address and try again.</Notice>}
+			{failure === "password" && (
+				<Notice tone="error">Choose a password with at least {PASSWORD_MIN} characters.</Notice>
+			)}
+			{failure === "invalid" && (
+				<Notice tone="error">That didn't work. Check the email address and try again.</Notice>
+			)}
 			<ServiceNotice failure={failure} />
 			<form method="post" onSubmit={submit} className="space-y-5">
 				<EmailField value={email} onChange={setEmail} error={failure === "invalid"} />
-				<PasswordField value={password} onChange={setPassword} isNew error={failure === "password"} hint={<PasswordRule password={password} />} />
+				<PasswordField
+					value={password}
+					onChange={setPassword}
+					isNew
+					error={failure === "password"}
+					hint={<PasswordRule password={password} />}
+				/>
 				<PrimaryButton busy={busy} disabled={password.length < PASSWORD_MIN}>
 					Create account
 				</PrimaryButton>
@@ -172,7 +190,11 @@ function SignUpRoute() {
 			</form>
 			<p className="text-center text-gray-400">
 				Already have an account?{" "}
-				<Link rel="nofollow" to={authHref("sign-in", redirectUri || undefined)} className={textLink}>
+				<Link
+					rel="nofollow"
+					to={authHref("sign-in", redirectUri || undefined)}
+					className={textLink}
+				>
 					Sign in
 				</Link>
 			</p>
@@ -188,13 +210,14 @@ function GuestDataNotice() {
 	if (!ratings && !wishlist) return null
 	const parts = [
 		ratings ? `${ratings} ${ratings === 1 ? "rating" : "ratings"}` : null,
-		wishlist ? `${wishlist} Wishlist ${wishlist === 1 ? "title" : "titles"}` : null,
+		wishlist ? `${wishlist} ${wishlist === 1 ? "title" : "titles"} to see` : null,
 	].filter(Boolean)
 	return (
 		<Notice tone="ok">
 			<span className="font-semibold">
 				Your {parts.join(" and ")} {ratings + wishlist === 1 ? "comes" : "come"} along.
-			</span> We move them from this browser into your new account.
+			</span>{" "}
+			We move them from this browser into your new account.
 		</Notice>
 	)
 }

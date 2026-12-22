@@ -9,12 +9,10 @@ import { useOpenedOnce } from "~/utils/first-use"
 import { reloadOnStaleChunk } from "~/utils/stale-chunk"
 
 // The dialog shows after a guest's 20th rating. Its code, with the dialog library, loads then.
-const GuestLimitDialog = lazy(
-	reloadOnStaleChunk(() => import("~/ui/GuestLimitDialog")),
-)
+const GuestLimitDialog = lazy(reloadOnStaleChunk(() => import("~/ui/GuestLimitDialog")))
 
 const MESSAGE =
-	"Your ratings, Wishlist and skips are saved in this browser. Clearing browser data can erase them. Create an account to keep your progress and country/services across visits and devices."
+	"Your ratings, Want to See list and skips are saved in this browser. Clearing browser data can erase them. Create an account to keep your progress and country/services across visits and devices."
 
 export function GuestProgressNotice() {
 	const { user } = useUser()
@@ -28,11 +26,7 @@ export function GuestProgressNotice() {
 	if (user || !limitShown) return null
 	return (
 		<Suspense fallback={null}>
-			<GuestLimitDialog
-				open={limit}
-				onClose={() => setLimit(false)}
-				message={MESSAGE}
-			/>
+			<GuestLimitDialog open={limit} onClose={() => setLimit(false)} message={MESSAGE} />
 		</Suspense>
 	)
 }

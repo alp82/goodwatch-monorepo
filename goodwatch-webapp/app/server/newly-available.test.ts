@@ -22,11 +22,7 @@ import { FakeTrackingCrate } from "./tracking-fake-crate.ts"
 // The same stubs as my-pages.test.ts: the keys of two route files, no auth, and no title snapshot.
 const { registerHooks } = nodeModule as unknown as {
 	registerHooks(hooks: {
-		load(
-			url: string,
-			context: unknown,
-			next: (url: string, context: unknown) => unknown,
-		): unknown
+		load(url: string, context: unknown, next: (url: string, context: unknown) => unknown): unknown
 	}): void
 }
 registerHooks({
@@ -76,12 +72,9 @@ const { holdTasteRebuildsForTest } = await import("./taste/member.server.ts")
 holdTasteRebuildsForTest()
 process.env.NEWLY_AVAILABLE_SINCE = new Date(LAUNCH).toISOString()
 const { setCrateClientForTest } = await import("../utils/crate.ts")
-const { setRedisClusterForTest, resetPendingResetsForTest } = await import(
-	"../utils/cache.ts"
-)
-const { readFirstSeen, keptSince, launchTime, KEPT_DAYS } = await import(
-	"./availability-first-seen.server.ts"
-)
+const { setRedisClusterForTest, resetPendingResetsForTest } = await import("../utils/cache.ts")
+const { readFirstSeen, keptSince, launchTime, KEPT_DAYS } =
+	await import("./availability-first-seen.server.ts")
 const { availabilityLoaded, forgetAvailabilityForTest, landingsOnServices } =
 	await import("./availability-index.server.ts")
 const {
@@ -89,11 +82,9 @@ const {
 	getNewlyAvailable,
 	recordMyMoviesVisit,
 	getLandings,
-	getNewOn,
 	getRecentlyLanded,
 } = await import("./newly-available.server.ts")
 const { getTonightParts } = await import("./home-doors.server.ts")
-const { getLibraryPage } = await import("./my-library.server.ts")
 const { recordMyShowsVisit } = await import("./new-episodes.server.ts")
 const { getMemberViewerContext } = await import("./viewer.server.ts")
 const { signalOf } = await import("../domain/newly-available.ts")
@@ -166,11 +157,9 @@ class Crate {
 			rowcount: rows.length,
 		})
 		const table = sql.match(/FROM (\w+)/)?.[1]
-		if (table === "streaming_service")
-			return { json: SERVICES, rowcount: SERVICES.length }
+		if (table === "streaming_service") return { json: SERVICES, rowcount: SERVICES.length }
 		// The index's preload asks which countries the most members have.
-		if (table === "user_setting" && sql.includes("GROUP BY"))
-			return { json: [], rowcount: 0 }
+		if (table === "user_setting" && sql.includes("GROUP BY")) return { json: [], rowcount: 0 }
 		// The names of titles: one statement over both tables, the ids as two arrays.
 		if (sql.includes("UNION ALL")) {
 			const [movieIds, showIds] = params as [number[], number[]]
@@ -240,19 +229,13 @@ class Crate {
 			)
 		if (this.failFirstSeen) throw new Error("Crate is away")
 		const landedDay = (o: Offer) =>
-			o.precision === "unknown"
-				? Math.floor((o.observedAt ?? o.at) / DAY) * DAY
-				: o.at
+			o.precision === "unknown" ? Math.floor((o.observedAt ?? o.at) / DAY) * DAY : o.at
 
 		// The titles with a live stay that opened since.
 		if (sql.startsWith("SELECT DISTINCT media_type, media_tmdb_id")) {
 			const [since] = rest as [number]
 			const result = answer(
-				titles(
-					inCountry.filter(
-						(o) => o.source !== "backfill" && landedDay(o) >= since,
-					),
-				)
+				titles(inCountry.filter((o) => o.source !== "backfill" && landedDay(o) >= since))
 					.sort((a, b) => a.type.localeCompare(b.type) || a.id - b.id)
 					.slice(0, Number(sql.match(/LIMIT (\d+)/)?.[1] ?? 10000))
 					.map((o) => [o.type, o.id]),
@@ -261,14 +244,9 @@ class Crate {
 			return result
 		}
 		// Every service of those titles with the time it first carried them.
-		if (
-			sql.startsWith("SELECT media_tmdb_id, streaming_service_id, min(CASE")
-		) {
+		if (sql.startsWith("SELECT media_tmdb_id, streaming_service_id, min(CASE")) {
 			const [, type, ...ids] = rest as [number, string, ...number[]]
-			const earliest = new Map<
-				string,
-				[number, number, number, number | null, number]
-			>()
+			const earliest = new Map<string, [number, number, number, number | null, number]>()
 			for (const o of inCountry) {
 				if (o.type !== type || !ids.includes(o.id)) continue
 				const key = `${o.id}-${o.service}-${o.droppedOn ?? "open"}`
@@ -363,15 +341,11 @@ const watchRow = (showId: number, number: number, at: number): Row => ({
 const member = (settings = { country: "US", services: "8,9" }) => {
 	const rows: Row[] = []
 	if (settings.country) rows.push(setting("country_default", settings.country))
-	if (settings.services)
-		rows.push(setting("streaming_providers_default", settings.services))
+	if (settings.services) rows.push(setting("streaming_providers_default", settings.services))
 	crate.db.seed("user_setting", rows)
 }
-const names = (
-	titles: Record<string, [type: "movie" | "show", id: number]>,
-) => {
-	for (const [name, [type, id]] of Object.entries(titles))
-		crate.names.set(titleKey(type, id), name)
+const names = (titles: Record<string, [type: "movie" | "show", id: number]>) => {
+	for (const [name, [type, id]] of Object.entries(titles)) crate.names.set(titleKey(type, id), name)
 }
 
 /** What the member is told, once the country's availability is loaded. */
@@ -426,10 +400,7 @@ test("the first-seen read asks for the titles with a recent offer, then for ever
 		offer("movie", TAR, NETFLIX, day(4), { country: "DE" }),
 		offer("movie", TAR, MAX, day(4), { kind: "rent" }),
 	]
-	const seen = await readFirstSeen(
-		{ country: "US", types: TYPES, since: LAUNCH },
-		run,
-	)
+	const seen = await readFirstSeen({ country: "US", types: TYPES, since: LAUNCH }, run)
 	assert.deepEqual(
 		crate.offerStatements.map((s) => s.sql.slice(0, 44)),
 		[
@@ -467,10 +438,7 @@ test("the first-seen read asks for the titles with a recent offer, then for ever
 
 test("without a recent offer the first-seen read is one statement", async () => {
 	crate.offers = [offer("movie", TAR, NETFLIX, day(-50))]
-	const seen = await readFirstSeen(
-		{ country: "US", types: TYPES, since: LAUNCH },
-		run,
-	)
+	const seen = await readFirstSeen({ country: "US", types: TYPES, since: LAUNCH }, run)
 	assert.equal(seen.size, 0)
 	assert.equal(crate.offerStatements.length, 1)
 })
@@ -536,10 +504,7 @@ test("a same-day flatrate-to-ads switch on service 2383 continues the backfilled
 		offer("movie", DUNE, 2383, day(3), { kind: "ads" }),
 	]
 	await availabilityLoaded("US", 2000)
-	assert.deepEqual(
-		landingsOnServices("US", [2383], [titleKey("movie", DUNE)]),
-		[null],
-	)
+	assert.deepEqual(landingsOnServices("US", [2383], [titleKey("movie", DUNE)]), [null])
 })
 
 test("a same-day 119-to-9 switch continues the backfilled Prime stay", async () => {
@@ -551,10 +516,7 @@ test("a same-day 119-to-9 switch continues the backfilled Prime stay", async () 
 		offer("movie", DUNE, PRIME, day(3)),
 	]
 	await availabilityLoaded("US", 2000)
-	assert.deepEqual(
-		landingsOnServices("US", [PRIME], [titleKey("movie", DUNE)]),
-		[null],
-	)
+	assert.deepEqual(landingsOnServices("US", [PRIME], [titleKey("movie", DUNE)]), [null])
 })
 
 test("a next-day return after a flicker continues the old live stay", async () => {
@@ -563,10 +525,7 @@ test("a next-day return after a flicker continues the old live stay", async () =
 		offer("movie", DUNE, NETFLIX, day(3), { precision: "exact" }),
 	]
 	await availabilityLoaded("US", 2000)
-	assert.deepEqual(
-		landingsOnServices("US", [NETFLIX], [titleKey("movie", DUNE)]),
-		[null],
-	)
+	assert.deepEqual(landingsOnServices("US", [NETFLIX], [titleKey("movie", DUNE)]), [null])
 })
 
 test("a switch between saved services is not news, but a member with only the new service sees it", async () => {
@@ -578,10 +537,7 @@ test("a switch between saved services is not news, but a member with only the ne
 		offer("movie", DUNE, MAX, day(3)),
 	]
 	await availabilityLoaded("US", 2000)
-	assert.deepEqual(
-		landingsOnServices("US", [PRIME, MAX], [titleKey("movie", DUNE)]),
-		[null],
-	)
+	assert.deepEqual(landingsOnServices("US", [PRIME, MAX], [titleKey("movie", DUNE)]), [null])
 	assert.deepEqual(landingsOnServices("US", [MAX], [titleKey("movie", DUNE)]), [
 		{ at: day(3), learnedAt: day(3), service: MAX },
 	])
@@ -599,10 +555,7 @@ test("a continuous live stay keeps its original landing day and learned time", a
 		offer("movie", DUNE, NETFLIX, day(5), { createdAt: day(5) + 3600000 }),
 	]
 	assert.deepEqual((await told()).movies.ids, [DUNE])
-	assert.equal(
-		(await getRecentlyLanded(await loaded(), day(6))).movies[0]?.at,
-		day(3),
-	)
+	assert.equal((await getRecentlyLanded(await loaded(), day(6))).movies[0]?.at, day(3))
 	await recordMyMoviesVisit(user, day(4))
 	assert.equal(signalOf(await getNewlyAvailable(await loaded())), null)
 })
@@ -616,16 +569,13 @@ test("a closed stay does not date a return's open stay", async () => {
 		offer("movie", DUNE, NETFLIX, day(3), { source: "title" }),
 	]
 	await availabilityLoaded("US", 2000)
-	assert.deepEqual(
-		landingsOnServices("US", [NETFLIX], [titleKey("movie", DUNE)]),
-		[{ at: day(3), learnedAt: day(3), service: NETFLIX }],
-	)
+	assert.deepEqual(landingsOnServices("US", [NETFLIX], [titleKey("movie", DUNE)]), [
+		{ at: day(3), learnedAt: day(3), service: NETFLIX },
+	])
 })
 
 test("a country with more than 20,000 recent titles still returns all landings", async () => {
-	crate.offers = Array.from({ length: 20001 }, (_, id) =>
-		offer("movie", id + 1, NETFLIX, day(3)),
-	)
+	crate.offers = Array.from({ length: 20001 }, (_, id) => offer("movie", id + 1, NETFLIX, day(3)))
 	await availabilityLoaded("US", 30000)
 	const keys = crate.offers.map((o) => titleKey(o.type, o.id))
 	assert.deepEqual(
@@ -635,17 +585,14 @@ test("a country with more than 20,000 recent titles still returns all landings",
 })
 
 test("a stay closing during candidate reads cannot shift a later landing out of the result", async () => {
-	crate.offers = Array.from({ length: 1001 }, (_, id) =>
-		offer("movie", id + 1, NETFLIX, day(3)),
-	)
+	crate.offers = Array.from({ length: 1001 }, (_, id) => offer("movie", id + 1, NETFLIX, day(3)))
 	crate.afterCandidateRead = () => {
 		crate.offers[0].droppedOn = day(4)
 	}
 	await availabilityLoaded("US", 2000)
-	assert.deepEqual(
-		landingsOnServices("US", [NETFLIX], [titleKey("movie", 1001)]),
-		[{ at: day(3), learnedAt: day(3), service: NETFLIX }],
-	)
+	assert.deepEqual(landingsOnServices("US", [NETFLIX], [titleKey("movie", 1001)]), [
+		{ at: day(3), learnedAt: day(3), service: NETFLIX },
+	])
 })
 
 test("the index says when a title landed on some services", async () => {
@@ -659,12 +606,7 @@ test("the index says when a title landed on some services", async () => {
 	]
 	const keys = [DUNE, HEAT, TAR, 1].map((id) => titleKey("movie", id))
 	// While the country loads, nothing has landed.
-	assert.deepEqual(landingsOnServices("US", [NETFLIX, PRIME], keys), [
-		null,
-		null,
-		null,
-		null,
-	])
+	assert.deepEqual(landingsOnServices("US", [NETFLIX, PRIME], keys), [null, null, null, null])
 	assert.equal(await availabilityLoaded("US", 2000), true)
 	assert.deepEqual(landingsOnServices("US", [NETFLIX, PRIME, 10, 119], keys), [
 		{ at: day(3), learnedAt: day(3), service: NETFLIX },
@@ -691,10 +633,7 @@ test("when the first-seen read fails, the index loads and nothing has landed", a
 	} finally {
 		console.error = errors
 	}
-	assert.deepEqual(
-		landingsOnServices("US", [NETFLIX], [titleKey("movie", DUNE)]),
-		[null],
-	)
+	assert.deepEqual(landingsOnServices("US", [NETFLIX], [titleKey("movie", DUNE)]), [null])
 })
 
 // ---------------------------------------------------------------------------------------------------------
@@ -719,9 +658,7 @@ test("a 10:00 visit and same-day wishlist addition still see a stay observed at 
 	assert.equal(recent.movies[0]?.days, 0)
 	await recordMyMoviesVisit(user, day(5) + 14 * hour)
 	assert.equal(signalOf(await getNewlyAvailable(ctx)), null)
-	assert.deepEqual(listed((await getRecentlyLanded(ctx, day(6))).movies), [
-		DUNE,
-	])
+	assert.deepEqual(listed((await getRecentlyLanded(ctx, day(6))).movies), [DUNE])
 })
 
 test("a further service on the same landing day does not restart news after a visit", async () => {
@@ -752,22 +689,17 @@ test("a backdated exact premiere learned later keeps the earliest learned time a
 		offer("movie", DUNE, MAX, day(2), { createdAt: day(2) }),
 	]
 	assert.equal(signalOf(await told()), null)
-	assert.deepEqual(
-		landingsOnServices("US", [NETFLIX, PRIME], [titleKey("movie", DUNE)]),
-		[{ at: day(1), learnedAt: day(4), service: NETFLIX }],
-	)
-	assert.deepEqual(
-		landingsOnServices("US", [NETFLIX], [titleKey("movie", DUNE)]),
-		[{ at: day(1), learnedAt: day(7), service: NETFLIX }],
-	)
+	assert.deepEqual(landingsOnServices("US", [NETFLIX, PRIME], [titleKey("movie", DUNE)]), [
+		{ at: day(1), learnedAt: day(4), service: NETFLIX },
+	])
+	assert.deepEqual(landingsOnServices("US", [NETFLIX], [titleKey("movie", DUNE)]), [
+		{ at: day(1), learnedAt: day(7), service: NETFLIX },
+	])
 })
 
 test("a backdated exact landing uses its learned time for news and its day for sorting and the 14 days", async () => {
 	member()
-	crate.db.seed("user_wishlist", [
-		wish("movie", DUNE, day(3)),
-		wish("movie", HEAT, day(-10)),
-	])
+	crate.db.seed("user_wishlist", [wish("movie", DUNE, day(3)), wish("movie", HEAT, day(-10))])
 	await recordMyMoviesVisit(user, day(4))
 	crate.offers = [
 		offer("movie", DUNE, NETFLIX, day(1), {
@@ -780,13 +712,8 @@ test("a backdated exact landing uses its learned time for news and its day for s
 	assert.deepEqual((await told()).movies.ids, [HEAT, DUNE])
 	const ctx = await loaded()
 	await recordMyMoviesVisit(user, day(8))
-	assert.deepEqual(listed((await getRecentlyLanded(ctx, day(14))).movies), [
-		HEAT,
-		DUNE,
-	])
-	assert.deepEqual(listed((await getRecentlyLanded(ctx, day(15))).movies), [
-		HEAT,
-	])
+	assert.deepEqual(listed((await getRecentlyLanded(ctx, day(14))).movies), [HEAT, DUNE])
+	assert.deepEqual(listed((await getRecentlyLanded(ctx, day(15))).movies), [HEAT])
 })
 
 test("the earliest created_at across a service's live offers clears news after a visit", async () => {
@@ -805,9 +732,7 @@ test("the earliest created_at across a service's live offers clears news after a
 
 test("a landing on the launch day counts even when the configured launch has a time", async () => {
 	const previous = process.env.NEWLY_AVAILABLE_SINCE
-	process.env.NEWLY_AVAILABLE_SINCE = new Date(
-		LAUNCH + 12 * 3_600_000,
-	).toISOString()
+	process.env.NEWLY_AVAILABLE_SINCE = new Date(LAUNCH + 12 * 3_600_000).toISOString()
 	try {
 		member()
 		crate.db.seed("user_wishlist", [wish("movie", DUNE)])
@@ -817,10 +742,7 @@ test("a landing on the launch day counts even when the configured launch has a t
 			}),
 		]
 		assert.deepEqual((await told()).movies.ids, [DUNE])
-		assert.deepEqual(
-			listed((await getRecentlyLanded(await loaded(), LAUNCH + DAY)).movies),
-			[DUNE],
-		)
+		assert.deepEqual(listed((await getRecentlyLanded(await loaded(), LAUNCH + DAY)).movies), [DUNE])
 	} finally {
 		process.env.NEWLY_AVAILABLE_SINCE = previous
 	}
@@ -871,10 +793,7 @@ test("a member is told the Want to See titles and the shows they watch that land
 test("with nothing landed a request sends no statement", async () => {
 	member()
 	crate.db.seed("user_wishlist", [wish("movie", HEAT), wish("movie", TAR)])
-	crate.offers = [
-		offer("movie", HEAT, PRIME, day(-900)),
-		offer("movie", TAR, MAX, day(2)),
-	]
+	crate.offers = [offer("movie", HEAT, PRIME, day(-900)), offer("movie", TAR, MAX, day(2))]
 	const fresh = await told()
 	assert.equal(signalOf(fresh), null)
 	assert.deepEqual(crate.db.statements, [])
@@ -900,10 +819,7 @@ test("nothing from before the launch is news, and no title added after its offer
 test("opening My movies clears the movies, opening My shows the shows", async () => {
 	member()
 	crate.db.seed("user_wishlist", [wish("movie", DUNE), wish("show", PLURIBUS)])
-	crate.offers = [
-		offer("movie", DUNE, NETFLIX, day(3)),
-		offer("show", PLURIBUS, NETFLIX, day(4)),
-	]
+	crate.offers = [offer("movie", DUNE, NETFLIX, day(3)), offer("show", PLURIBUS, NETFLIX, day(4))]
 	const before = await told()
 	assert.deepEqual([before.movies.ids, before.shows.ids], [[DUNE], [PLURIBUS]])
 
@@ -916,10 +832,7 @@ test("opening My movies clears the movies, opening My shows the shows", async ()
 		[new Date(day(6)).toISOString()],
 	)
 	const afterMovies = await told()
-	assert.deepEqual(
-		[afterMovies.movies.ids, afterMovies.shows.ids],
-		[[], [PLURIBUS]],
-	)
+	assert.deepEqual([afterMovies.movies.ids, afterMovies.shows.ids], [[], [PLURIBUS]])
 
 	// The shows share the stored visit of My shows (#442).
 	await recordMyShowsVisit(user, day(6))
@@ -964,9 +877,7 @@ test("several landed titles are all counted, and none is named", async () => {
 		"user_wishlist",
 		ids.map((id) => wish("movie", id)),
 	)
-	crate.offers = ids.map((id, i) =>
-		offer("movie", id, NETFLIX, day(5 - i * 0.1)),
-	)
+	crate.offers = ids.map((id, i) => offer("movie", id, NETFLIX, day(5 - i * 0.1)))
 	const fresh = await told()
 	assert.deepEqual(fresh.movies, { ids, only: null })
 })
@@ -982,16 +893,11 @@ async function loaded() {
 	crate.db.statements.length = 0
 	return ctx
 }
-const listed = (titles: { tmdbId: number }[]) =>
-	titles.map(({ tmdbId }) => tmdbId)
+const listed = (titles: { tmdbId: number }[]) => titles.map(({ tmdbId }) => tmdbId)
 
 test("My movies and My shows are told what landed in the last 14 days, the latest first, with its service and day", async () => {
 	member()
-	crate.db.seed("user_wishlist", [
-		wish("movie", DUNE),
-		wish("movie", HEAT),
-		wish("show", PLURIBUS),
-	])
+	crate.db.seed("user_wishlist", [wish("movie", DUNE), wish("movie", HEAT), wish("show", PLURIBUS)])
 	crate.db.seed("user_watch_state", [stateRow(SEVERANCE, "watching")])
 	crate.offers = [
 		offer("movie", DUNE, NETFLIX, day(3)),
@@ -1031,10 +937,7 @@ test("My movies and My shows are told what landed in the last 14 days, the lates
 test("opening the page clears the signal and leaves the row: the row replaces the line said once", async () => {
 	member()
 	crate.db.seed("user_wishlist", [wish("movie", DUNE), wish("show", PLURIBUS)])
-	crate.offers = [
-		offer("movie", DUNE, NETFLIX, day(3)),
-		offer("show", PLURIBUS, NETFLIX, day(4)),
-	]
+	crate.offers = [offer("movie", DUNE, NETFLIX, day(3)), offer("show", PLURIBUS, NETFLIX, day(4))]
 	const ctx = await loaded()
 	await recordMyMoviesVisit(user, day(6))
 	await recordMyShowsVisit(user, day(6))
@@ -1057,10 +960,7 @@ test("opening the page clears the signal and leaves the row: the row replaces th
 test("a landing older than 14 days is listed while it is still news, and then the visit is read", async () => {
 	member()
 	crate.db.seed("user_wishlist", [wish("movie", DUNE), wish("movie", HEAT)])
-	crate.offers = [
-		offer("movie", DUNE, NETFLIX, day(1)),
-		offer("movie", HEAT, NETFLIX, day(8)),
-	]
+	crate.offers = [offer("movie", DUNE, NETFLIX, day(1)), offer("movie", HEAT, NETFLIX, day(8))]
 	const ctx = await loaded()
 	// The member has not opened My movies since: the signal counts both, so the page says both.
 	assert.deepEqual((await getNewlyAvailable(ctx)).movies.ids, [HEAT, DUNE])
@@ -1076,24 +976,18 @@ test("a landing older than 14 days is listed while it is still news, and then th
 	assert.equal(visitReads().length, 1, "the My movies visit, by its key")
 	// Opened: Dune is no longer news and past its 14 days. Heat stays for its own.
 	await recordMyMoviesVisit(user, day(20))
-	assert.deepEqual(listed((await getRecentlyLanded(ctx, day(20))).movies), [
-		HEAT,
-	])
+	assert.deepEqual(listed((await getRecentlyLanded(ctx, day(20))).movies), [HEAT])
 	// The marks and the doors go by the 14 days alone.
 	assert.deepEqual(listed((await getLandings(ctx, day(20))).movies), [HEAT])
 })
 
-test("with nothing landed the row, the marks and the doors' lead send no statement", async () => {
+test("with nothing landed the row and the doors' lead send no statement", async () => {
 	member()
 	crate.db.seed("user_wishlist", [wish("movie", HEAT), wish("movie", TAR)])
-	crate.offers = [
-		offer("movie", HEAT, PRIME, day(-900)),
-		offer("movie", TAR, MAX, day(2)),
-	]
+	crate.offers = [offer("movie", HEAT, PRIME, day(-900)), offer("movie", TAR, MAX, day(2))]
 	const ctx = await loaded()
 	assert.deepEqual(await getRecentlyLanded(ctx), { movies: [], shows: [] })
 	assert.deepEqual(await getLandings(ctx), { movies: [], shows: [] })
-	assert.equal((await getNewOn(ctx)).size, 0)
 	assert.deepEqual(crate.db.statements, [])
 })
 
@@ -1111,15 +1005,12 @@ test("a title added after it landed, a guest and a member without a service have
 		shows: [],
 	})
 	assert.deepEqual(
-		await getRecentlyLanded(
-			{ ...ctx, viewer: { kind: "guest", id: null } as never },
-			day(5),
-		),
+		await getRecentlyLanded({ ...ctx, viewer: { kind: "guest", id: null } as never }, day(5)),
 		{ movies: [], shows: [] },
 	)
 })
 
-test("several services: the title is marked with the one it landed on, and a second one later changes nothing", async () => {
+test("several services: the title landed on the first one, and a second one later changes nothing", async () => {
 	member()
 	crate.db.seed("user_wishlist", [wish("movie", DUNE), wish("movie", HEAT)])
 	crate.offers = [
@@ -1131,54 +1022,12 @@ test("several services: the title is marked with the one it landed on, and a sec
 		offer("movie", HEAT, PRIME, day(6)),
 	]
 	const ctx = await loaded()
-	const marks = await getNewOn(ctx, day(8))
-	assert.deepEqual(
-		[...marks],
-		[
-			[
-				titleKey("movie", DUNE),
-				{ id: NETFLIX, name: "Netflix", logo_path: "/netflix.png" },
-			],
-		],
-	)
+	const landed = async (now: number) =>
+		(await getLandings(ctx, now)).movies.map(({ key, service }) => [key, service])
+	assert.deepEqual(await landed(day(8)), [[titleKey("movie", DUNE), NETFLIX]])
 	// Its 14 days run from the first service: on day 16 it is over, ten days after the second one came.
-	assert.equal((await getNewOn(ctx, day(15))).size, 1)
-	assert.equal((await getNewOn(ctx, day(16))).size, 0)
-})
-
-test("the Want to See list marks the titles that are new on a service, and no other list does", async () => {
-	member()
-	crate.db.seed("user_wishlist", [wish("movie", DUNE), wish("movie", HEAT)])
-	crate.db.seed("movie", [catalog(DUNE, "Dune"), catalog(HEAT, "Heat")])
-	crate.offers = [
-		offer("movie", DUNE, PRIME, day(3)),
-		offer("movie", HEAT, NETFLIX, day(-900)),
-	]
-	const ctx = await loaded()
-	const marks = await getNewOn(ctx, day(9))
-	const choice = { status: "want", sort: null, kind: "all", q: "" } as const
-	const want = await getLibraryPage(user, choice, 0, marks)
-	assert.deepEqual(
-		want.items.map((item) => [item.title, item.newOn ?? null]),
-		[
-			["Dune", { id: PRIME, name: "Prime", logo_path: "/prime.png" }],
-			["Heat", null],
-		].sort(
-			(a, b) =>
-				want.items.findIndex((item) => item.title === a[0]) -
-				want.items.findIndex((item) => item.title === b[0]),
-		),
-	)
-	// Without the marks the items are what they were.
-	const plain = await getLibraryPage(user, choice)
-	assert.ok(plain.items.every((item) => !("newOn" in item)))
-	const seen = await getLibraryPage(
-		user,
-		{ ...choice, status: "seen" },
-		0,
-		marks,
-	)
-	assert.ok(seen.items.every((item) => !("newOn" in item)))
+	assert.equal((await landed(day(15))).length, 1)
+	assert.equal((await landed(day(16))).length, 0)
 })
 
 // ---------------------------------------------------------------------------------------------------------
@@ -1227,11 +1076,7 @@ function doorsMember() {
 		wish("show", PLURIBUS),
 		wish("show", SEVERANCE),
 	])
-	crate.db.seed("movie", [
-		catalog(DUNE, "Dune"),
-		catalog(HEAT, "Heat"),
-		catalog(TAR, "Tár"),
-	])
+	crate.db.seed("movie", [catalog(DUNE, "Dune"), catalog(HEAT, "Heat"), catalog(TAR, "Tár")])
 	crate.db.seed("show", [
 		catalog(PLURIBUS, "Pluribus"),
 		catalog(SEVERANCE, "Severance"),
@@ -1246,12 +1091,7 @@ function doorsMember() {
 		offer("show", SEVERANCE, NETFLIX, day(-900)),
 	]
 }
-const lands = (
-	type: "movie" | "show",
-	id: number,
-	service: number,
-	at: number,
-) => {
+const lands = (type: "movie" | "show", id: number, service: number, at: number) => {
 	crate.offers = [
 		...crate.offers.filter((o) => !(o.type === type && o.id === id)),
 		offer(type, id, service, at),
@@ -1342,9 +1182,7 @@ test("a show the member is in the middle of that landed keeps its place, and Ton
 	lands("movie", DUNE, PRIME, day(3))
 	const ctx = await loaded()
 	// It has landed, and the page lists it.
-	assert.deepEqual(listed((await getRecentlyLanded(ctx, day(9))).shows), [
-		THE_BEAR,
-	])
+	assert.deepEqual(listed((await getRecentlyLanded(ctx, day(9))).shows), [THE_BEAR])
 	const parts = await getTonightParts(ctx, taste as never, day(9))
 	const doors = leadsOf(parts)
 	// Continue is the show, as before, and the shows to start are in their own order.

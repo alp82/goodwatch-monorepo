@@ -160,5 +160,5 @@ test("the headline only promises visible arrivals and both parts identify Wishli
 	assert.equal(subject, "GoodWatch Weekly · Now streaming")
 	assert.doesNotMatch(preheader + html + text, /Wildwood|Wishlist/)
 	for (const part of [html, text]) assert.match(part, /1 more arrival in/)
-	assert.match(render([arrival]).text, /It's on your Wishlist/)
+	assert.match(render([arrival]).text, /It's on your Want to See list/)
 })

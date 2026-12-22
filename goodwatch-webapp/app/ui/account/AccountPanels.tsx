@@ -1,10 +1,10 @@
 import { sharedLink } from "~/utils/shared-link"
 // The account menu's contents. Members get a profile card (avatar and handle, Edit profile, View as visitor and Share
-// profile, then the Seen, Want, Lists and Rate more counts), the Watch and Set up groups (ui/navigation/areas.ts
-// MENU_WATCH and MENU_SETUP), and a footer with Feedback, How it works, About and Sign out. Desktop puts Watch and Set
-// up side by side under the card; phones stack them, with taller rows. The owner also gets an Admin group,
-// listed by the server in the account summary, so nobody else's menu ever names those pages. Guests on phones get
-// GuestPanel: search, the main pages and Sign in / Sign up.
+// profile, then the Want to See, Seen, Lists and Rate more counts), six tiles and the setup rows (ui/navigation/areas.ts
+// menuTiles and MENU_SETUP), and a footer with Feedback, How it works, About and Sign out. Desktop and phones draw the
+// same menu; a phone's rows are taller. The owner also gets an Admin group, listed by the server in the account summary,
+// so nobody else's menu ever names those pages. Guests on phones get GuestPanel: search, the main pages and Sign in /
+// Sign up.
 import {
 	ChartBarIcon,
 	EnvelopeIcon,
@@ -33,7 +33,7 @@ import { openFeedback } from "~/ui/feedback/FeedbackTab"
 import { DiscordMark } from "~/ui/footer/links"
 import { useNavigation } from "~/ui/navigation/NavigationContext"
 import { holdKeyboardForSearch } from "~/ui/navigation/Search"
-import { MENU_START, MENU_FOOTER, MENU_SETUP, MENU_WATCH, type Place } from "~/ui/navigation/areas"
+import { MENU_FOOTER, MENU_SETUP, MENU_START, type Place, menuTiles } from "~/ui/navigation/areas"
 import { guestMenuPages, palettePages } from "~/ui/navigation/palette-pages"
 import { useWatchNews } from "~/ui/navigation/useWhatsNew"
 import { profilePath } from "~/ui/share-card/links"
@@ -47,7 +47,7 @@ import { Caption } from "~/ui/eyebrow"
 const count = (n: number) => n.toLocaleString("en-US")
 
 const ROW =
-	"flex w-full cursor-pointer items-center gap-3 px-4 text-left text-[15px] font-medium text-gray-200 hover:bg-white/[0.06] hover:text-white focus-visible:bg-white/[0.06] focus-visible:outline-hidden"
+	"flex w-full cursor-pointer items-center gap-3 px-5 text-left text-[15px] font-medium text-gray-200 hover:bg-white/[0.06] hover:text-white focus-visible:bg-white/[0.06] focus-visible:outline-hidden"
 const rowHeight = (big?: boolean) => (big ? "min-h-12" : "min-h-10")
 
 interface PanelProps {
@@ -66,7 +66,7 @@ function feedbackFrom(close: () => void) {
 }
 
 /** The menu uses the same per-page news as the Watch tabs and phone sheet. */
-function WatchBadge({ kind }: { kind: "shows" | "movies" }) {
+function NewsBadge({ kind }: { kind: "shows" | "movies" }) {
 	const news = useWatchNews()[kind]
 	return news ? (
 		<span className="rounded-full bg-sky-400 px-1.5 text-[11px] font-black text-black">
@@ -106,8 +106,24 @@ function PlaceRow({ place, close, big }: PanelProps & { place: Place }) {
 		<PlaceLink place={place} close={close} className={`${ROW} ${rowHeight(big)}`}>
 			<place.icon className="h-5 w-5 shrink-0 text-amber-400" aria-hidden />
 			<span className="grow truncate">{place.label}</span>
-			{place.id === "my-shows" && <WatchBadge kind="shows" />}
-			{place.id === "my-movies" && <WatchBadge kind="movies" />}
+		</PlaceLink>
+	)
+}
+
+function PlaceTile({ place, close }: PanelProps & { place: Place }) {
+	return (
+		<PlaceLink
+			place={place}
+			close={close}
+			className="relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-white/[0.04] px-1.5 py-2.5 text-center text-[12.5px] leading-tight font-semibold text-gray-200 hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+		>
+			<place.icon className="size-6 text-amber-400" aria-hidden />
+			{place.label}
+			{place.news && (
+				<span className="absolute top-1.5 right-1.5 flex">
+					<NewsBadge kind={place.news} />
+				</span>
+			)}
 		</PlaceLink>
 	)
 }
@@ -115,7 +131,7 @@ function PlaceRow({ place, close, big }: PanelProps & { place: Place }) {
 function Group({ name, places, close, big }: PanelProps & { name: string; places: Place[] }) {
 	return (
 		<div>
-			<Caption className="px-4 pt-3 pb-1">{name}</Caption>
+			<Caption className="px-5 pt-3 pb-1">{name}</Caption>
 			{places.map((place) => (
 				<PlaceRow key={place.id} place={place} close={close} big={big} />
 			))}
@@ -227,14 +243,14 @@ function ProfileCard({ close, big }: PanelProps) {
 	const handle = me.handle
 	const stats: Stat[] = [
 		{
+			label: "Want to See",
+			to: WATCH_PATHS.wantToSee,
+			value: library?.want ?? null,
+		},
+		{
 			label: "Seen",
 			to: handle ? tastePath(handle, "seen") : WATCH_PATHS.showsSeen,
 			value: library?.seen ?? null,
-		},
-		{
-			label: "Want",
-			to: handle ? tastePath(handle, "wishlist") : WATCH_PATHS.wishlist,
-			value: library?.want ?? null,
 		},
 		{
 			label: "Lists",
@@ -263,11 +279,7 @@ function ProfileCard({ close, big }: PanelProps) {
 							{handle ? `@${handle}` : "Your profile"}
 						</b>
 						<span className="block truncate text-sm text-gray-400">
-							{handle
-								? "Your profile and taste"
-								: me.loaded
-									? "Pick a handle to get your profile"
-									: ""}
+							{handle ? "Your profile" : me.loaded ? "Pick a handle to get your profile" : ""}
 						</span>
 					</span>
 				</Link>
@@ -301,7 +313,7 @@ function ProfileCard({ close, big }: PanelProps) {
 						className="flex flex-col items-center rounded-xl py-2 hover:bg-white/[0.06]"
 					>
 						{stat.star ? (
-							<StarIcon className="my-[3px] h-[22px] w-[22px] text-amber-400" aria-hidden />
+							<StarIcon className="h-[22.5px] w-[22.5px] text-amber-400" aria-hidden />
 						) : (
 							<b className="text-lg leading-tight tabular-nums text-white">
 								{stat.value != null ? count(stat.value) : "–"}
@@ -343,33 +355,24 @@ function Footer({ close }: PanelProps) {
 	)
 }
 
-/** Desktop: the card, then Watch and Set up side by side. */
-export function DesktopAccountPanel({ close }: { close: () => void }) {
+/** Members: the card, the tiles, the setup rows and the footer; a column under the picture, or a sheet on phones. */
+export function MemberPanel({ close, big }: PanelProps) {
+	const viewer = member(useAccountSummary().handle)
 	return (
 		<>
-			<ProfileCard close={close} />
-			<div className="grid grid-cols-2 divide-x divide-white/10 pb-2">
-				<Group name="Watch" places={MENU_WATCH} close={close} />
-				<Group name="Set up" places={MENU_SETUP} close={close} />
+			<ProfileCard close={close} big={big} />
+			<div className="grid grid-cols-3 gap-1.5 px-2 pb-2">
+				{menuTiles(viewer).map((place) => (
+					<PlaceTile key={place.id} place={place} close={close} />
+				))}
 			</div>
-			<AdminGroup close={close} className="border-t border-white/10 pb-2" />
+			<div className="border-t border-white/10 py-1.5">
+				{MENU_SETUP.map((place) => (
+					<PlaceRow key={place.id} place={place} close={close} big={big} />
+				))}
+			</div>
+			<AdminGroup close={close} big={big} className="border-t border-white/10 pb-1.5" />
 			<Footer close={close} />
-		</>
-	)
-}
-
-/** Phones: the same parts in one column. */
-export function PhoneAccountPanel({ close }: { close: () => void }) {
-	return (
-		<>
-			<ProfileCard close={close} big />
-			<PlaceRow place={MENU_START} close={close} big />
-			<div className="pb-1">
-				<Group name="Watch" places={MENU_WATCH} close={close} big />
-				<Group name="Set up" places={MENU_SETUP} close={close} big />
-				<AdminGroup close={close} big />
-			</div>
-			<Footer close={close} big />
 		</>
 	)
 }

@@ -27,31 +27,20 @@ const rendered = JSON.parse(
 	booting: string
 	toast: Editions
 	room: { guest: string; again: string; member: string; off: string }
-	items: Record<
-		"homeGuest" | "homeMember" | "about" | "menuGuest" | "menuMember",
-		string[]
-	> & { phone: Record<"homeGuest" | "homeMember" | "about", string[]> }
+	items: Record<"homeGuest" | "homeMember" | "about" | "menuGuest" | "menuMember", string[]> & {
+		phone: Record<"homeGuest" | "homeMember" | "about", string[]>
+	}
 }
 
 /** The item ids in the markup, in its order. */
-const ids = (html: string) =>
-	[...html.matchAll(/data-tv-item="([^"]+)"/g)].map((match) => match[1])
+const ids = (html: string) => [...html.matchAll(/data-tv-item="([^"]+)"/g)].map((match) => match[1])
 /** The ids of the items marked as focused. */
 const focused = (html: string) =>
-	[...html.matchAll(/data-tv-item="([^"]+)" aria-current="true"/g)].map(
-		(match) => match[1],
-	)
+	[...html.matchAll(/data-tv-item="([^"]+)" aria-current="true"/g)].map((match) => match[1])
 const count = (html: string, part: string) => html.split(part).length - 1
 const H1 = "Let&#x27;s find something good to watch next."
 /** The TV's navigation along the top of its own screens and a member's Start. */
-const NAV = [
-	"nav:home",
-	"nav:tonight",
-	"nav:discover",
-	"nav:search",
-	"nav:quiz",
-	"bar:menu",
-]
+const NAV = ["nav:home", "nav:tonight", "nav:discover", "nav:search", "nav:quiz", "bar:menu"]
 
 test("home's items in the markup are exactly the machine's, in reading order, in both editions", () => {
 	assert.deepEqual(ids(rendered.home.guest.desktop), rendered.items.homeGuest)
@@ -74,10 +63,7 @@ test("home's items in the markup are exactly the machine's, in reading order, in
 		assert.deepEqual(own.slice(-2), ["nav:home", "bar:menu"])
 	}
 	assert.ok(ids(rendered.home.member.phone).includes("jump:start:taste"))
-	assert.deepEqual(rendered.items.phone.homeGuest.slice(-2), [
-		"nav:home",
-		"bar:menu",
-	])
+	assert.deepEqual(rendered.items.phone.homeGuest.slice(-2), ["nav:home", "bar:menu"])
 	assert.deepEqual(rendered.items.homeGuest, [
 		"app:tonight",
 		"app:discover",
@@ -105,14 +91,8 @@ test("every item is a real button, and exactly one has the focus", () => {
 	assert.deepEqual(focused(html), ["app:tonight"])
 	assert.deepEqual(focused(rendered.home.focusOnBar), ["bar:menu"])
 	// On the phone the bar's keys are icons, so they carry their names.
-	assert.match(
-		rendered.home.guest.phone,
-		/data-tv-item="bar:menu" aria-label="Menu"/,
-	)
-	assert.match(
-		rendered.home.guest.phone,
-		/data-tv-item="nav:home" aria-label="Home"/,
-	)
+	assert.match(rendered.home.guest.phone, /data-tv-item="bar:menu" aria-label="Menu"/)
+	assert.match(rendered.home.guest.phone, /data-tv-item="nav:home" aria-label="Home"/)
 })
 
 test("home has one H1, the invitation: drawn for a guest, read out on a member's Start", () => {
@@ -125,20 +105,13 @@ test("home has one H1, the invitation: drawn for a guest, read out on a member's
 		assert.ok(html.includes(`<h1 class="sr-only">${H1}</h1>`))
 	}
 	// No other screen has one.
-	for (const html of [
-		rendered.about.desktop,
-		...Object.values(rendered.lazy),
-		rendered.booting,
-	])
+	for (const html of [rendered.about.desktop, ...Object.values(rendered.lazy), rendered.booting])
 		assert.equal(count(html, "<h1"), 0)
 })
 
 test("the home shows the focused app large, and while the focus is on the bar the first app", () => {
 	assert.match(rendered.home.guest.desktop, />Watch next<\/div>/)
-	assert.match(
-		rendered.home.guest.desktop,
-		/One pick at a time, best rated right now\./,
-	)
+	assert.match(rendered.home.guest.desktop, /One pick at a time, best rated right now\./)
 	assert.match(rendered.home.focusOnBar, />Watch next<\/div>/)
 	// Start's big tile is Watch next, with the pick up next.
 	assert.match(rendered.home.member.desktop, />Watch next<\/span>/)
@@ -149,8 +122,7 @@ test("the home shows the focused app large, and while the focus is on the bar th
 })
 
 test("a guest's first picture is the first start title's backdrop: w1280 on the desktop, w780 on the phone", () => {
-	const picture = (size: string) =>
-		`https://image.tmdb.org/t/p/${size}/first-picture.jpg`
+	const picture = (size: string) => `https://image.tmdb.org/t/p/${size}/first-picture.jpg`
 	// The whole picture and the Tonight tile take the same file.
 	assert.equal(count(rendered.home.guest.desktop, picture("w1280")), 2)
 	assert.equal(count(rendered.home.guest.desktop, picture("w780")), 0)
@@ -161,10 +133,7 @@ test("a guest's first picture is the first start title's backdrop: w1280 on the 
 		assert.equal(count(html, "https://image.tmdb.org/t/p/w154/poster"), 4)
 		assert.equal(count(html, "<img"), 6)
 		// Each says its file's size (2 by 3), so a report doesn't count it as an image without width and height.
-		assert.equal(
-			html.match(/w154\/poster[^"]*" width="154" height="231"/g)?.length,
-			4,
-		)
+		assert.equal(html.match(/w154\/poster[^"]*" width="154" height="231"/g)?.length, 4)
 	}
 })
 
@@ -193,18 +162,9 @@ test("What is GoodWatch? and the menu draw the machine's items", () => {
 		// A screen reader meets a menu of menu items, each named by its word.
 		const menu = rendered.menu.guest[edition]
 		assert.match(menu, /role="menu" aria-label="Menu"/)
-		assert.equal(
-			count(menu, 'role="menuitem"'),
-			rendered.items.menuGuest.length,
-		)
-		assert.deepEqual(
-			ids(rendered.menu.guest[edition]),
-			rendered.items.menuGuest,
-		)
-		assert.deepEqual(
-			ids(rendered.menu.member[edition]),
-			rendered.items.menuMember,
-		)
+		assert.equal(count(menu, 'role="menuitem"'), rendered.items.menuGuest.length)
+		assert.deepEqual(ids(rendered.menu.guest[edition]), rendered.items.menuGuest)
+		assert.deepEqual(ids(rendered.menu.member[edition]), rendered.items.menuMember)
 	}
 	assert.deepEqual(rendered.items.about, [
 		"got-it",
@@ -248,12 +208,7 @@ test("What is GoodWatch? and the menu draw the machine's items", () => {
 })
 
 test("a screen in a chunk of its own is not in the server's HTML: its bar alone is", () => {
-	assert.deepEqual(ids(rendered.aboutFirst), [
-		"nav:home",
-		"bar:back",
-		"bar:search",
-		"bar:menu",
-	])
+	assert.deepEqual(ids(rendered.aboutFirst), ["nav:home", "bar:back", "bar:search", "bar:menu"])
 	assert.ok(!rendered.aboutFirst.includes("<template"))
 	// Under the open menu the screen takes no input; the menu's code follows after hydration.
 	assert.match(rendered.menuOpen, /data-tv-layer="" inert=""/)
@@ -273,8 +228,7 @@ test("every screen has its own code: before it is there the server draws the scr
 		"bar:search",
 		"bar:menu",
 	])
-	for (const html of Object.values(rendered.lazy))
-		assert.ok(!html.includes("not built"))
+	for (const html of Object.values(rendered.lazy)) assert.ok(!html.includes("not built"))
 })
 
 test("the Expand key says what it opens, and a screen reader hears where it leads", () => {
@@ -308,18 +262,15 @@ test("while the TV boots it shows the wordmark and no item; the toast stands in 
 	// The toast stands in the bar's row at the left, where it covers no key, and the home's wordmark steps back.
 	assert.match(
 		rendered.toast.desktop,
-		/<div class="pointer-events-none absolute left-0 top-0 z-30 [^"]*" style="max-width:640px"><output class="tvc-toast">On your Wishlist<\/output>/,
+		/<div class="pointer-events-none absolute left-0 top-0 z-30 [^"]*" style="max-width:640px"><output class="tvc-toast">On Want to See<\/output>/,
 	)
 	assert.match(
 		rendered.toast.phone,
-		/<output class="tvc-toast [^"]*text-\[19px\][^"]*">On your Wishlist<\/output>/,
+		/<output class="tvc-toast [^"]*text-\[19px\][^"]*">On Want to See<\/output>/,
 	)
 	for (const html of Object.values(rendered.toast))
 		assert.match(html, /^<div class="tvc [^"]*" data-tv-toast="">/)
-	assert.match(
-		rendered.toast.desktop,
-		/\[\[data-tv-toast\]_&amp;\]:opacity-0[^>]*>GoodWatch</,
-	)
+	assert.match(rendered.toast.desktop, /\[\[data-tv-toast\]_&amp;\]:opacity-0[^>]*>GoodWatch</)
 	// On the phone the header names the screen, and the name steps back for the toast (2026-10-22).
 	assert.match(
 		rendered.toast.phone,
@@ -357,8 +308,7 @@ test("before the window is measured the room holds both editions of the screen, 
 	// The TV's pictures under the boot screen ask with low priority, so they don't share the connection with the
 	// room's pictures (the LCP). Both editions: they name the same files, and a hidden copy without it raises the
 	// shown one (#236).
-	for (const screen of screens)
-		assert.equal(count(screen, 'fetchpriority="low"'), 6)
+	for (const screen of screens) assert.equal(count(screen, 'fetchpriority="low"'), 6)
 	// Once the window is measured (after the room has painted), they ask as usual, so later screens aren't held back.
 	assert.doesNotMatch(rendered.home.guest.phone, /fetchpriority/)
 	assert.doesNotMatch(rendered.home.guest.desktop, /fetchpriority/)

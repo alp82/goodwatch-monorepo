@@ -70,6 +70,7 @@ import {
 	tasteHome,
 	tastePath,
 	tasteTabFor,
+	wantToSeePath,
 } from "~/domain/member-paths"
 import { CONNECTED_APPS_PATH } from "~/ui/connector/connector"
 import { DISCORD_BOT_PATH } from "~/ui/discord-bot/links"
@@ -388,16 +389,16 @@ const PAGES: Entry[] = [
 		),
 
 	// Watch's lists: the member's marked titles.
-	page("wishlist", "Want to Watch", WATCH_PATHS.wishlist, BookmarkIcon, {
+	page("wishlist", "Want to See", WATCH_PATHS.wantToSee, BookmarkIcon, {
 		sub: WATCH,
 		for: "member",
-		names: ["want to see", "wishlist", "whole wishlist"],
+		names: ["want to watch", "wishlist", "whole wishlist"],
 		words: ["watchlist", "watch later", "saved", "bookmarks", "my library"],
 	}),
-	page("recent", "Recently added", `${WATCH_PATHS.wishlist}?sort=added`, BookmarkIcon, {
+	page("waiting", "Waiting longest", wantToSeePath("all", { sort: "waiting" }), BookmarkIcon, {
 		sub: WATCH,
 		for: "member",
-		words: ["new on my wishlist", "latest", "added"],
+		words: ["oldest on my wishlist", "want to see", "first added"],
 	}),
 	page("seenMovies", "Seen movies", `${WATCH_PATHS.showsSeen}?type=movie`, EyeIcon, {
 		sub: WATCH,
@@ -410,7 +411,7 @@ const PAGES: Entry[] = [
 		for: "member",
 		words: ["watched", "history", "finished", "series"],
 	}),
-	page("notStarted", "Start", WATCH_PATHS.notStarted, TvIcon, {
+	page("notStarted", "Shows to start", wantToSeePath("show"), TvIcon, {
 		sub: WATCH,
 		for: "member",
 		names: ["not started"],
@@ -557,7 +558,7 @@ const PAGES: Entry[] = [
 		member
 			? null
 			: page("signUp", "Sign up", signUpHref, ArrowRightEndOnRectangleIcon, {
-					sub: "Keep your Wishlist and let Best match learn your taste",
+					sub: "Keep your Want to See list and let Best match learn your taste",
 					names: ["register"],
 					words: ["create account", "join", "account"],
 					cta: true,

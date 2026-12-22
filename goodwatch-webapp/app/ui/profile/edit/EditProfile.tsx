@@ -50,7 +50,7 @@ const PARTS: { part: ProfilePart; name: string; line: string }[] = [
 		name: "Badges",
 		line: "Achievements on your Public profile. Progress stays private.",
 	},
-	{ part: "wishlist", name: "Wishlist", line: "What you want to see" },
+	{ part: "wishlist", name: "Want to See", line: "What you want to see" },
 	{
 		part: "shows",
 		name: "Shows",
@@ -74,7 +74,7 @@ const PARTS: { part: ProfilePart; name: string; line: string }[] = [
 	{
 		part: "activity",
 		name: "Recent activity",
-		line: "Latest ratings, watching now, newest on the Wishlist",
+		line: "Latest ratings, watching now, newest on the Want to See list",
 	},
 ]
 
@@ -332,7 +332,7 @@ export function EditProfile({ data }: { data: EditProfileData }) {
 							>
 								<span>
 									<span id={optOutLabel} className="block font-semibold text-gray-100">
-										Hide Wishlist, Seen and Shows
+										Hide Want to See, Seen and Shows
 									</span>
 									<span className="mt-1 block text-xs text-gray-400">
 										Your recap stays private and your name stays off leaderboards. Your scores still

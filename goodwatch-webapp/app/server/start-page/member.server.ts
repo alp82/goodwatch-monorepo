@@ -409,7 +409,7 @@ export async function loadMemberStart(
 	const [t, own, movies] = await Promise.all([
 		taste,
 		shows.catch(orNull("Your shows")),
-		wishlist.catch(orNull("the Wishlist")),
+		wishlist.catch(orNull("the Want to See list")),
 	])
 	const data: MemberStartData = {
 		ratings: t.ratings,

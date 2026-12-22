@@ -9,12 +9,7 @@ import {
 	type LibraryStatus,
 	libraryChoiceOf,
 } from "~/domain/my-library"
-import {
-	type LibraryPage,
-	getLibraryPage,
-	withRowServices,
-} from "~/server/my-library.server"
-import { newOnForLibrary } from "~/server/newly-available.server"
+import { type LibraryPage, getLibraryPage } from "~/server/my-library.server"
 import { getUserIdFromRequest } from "~/utils/auth"
 
 /** What a page fixes. A kind of "all" (or none) keeps the kind control; a sort fixes the order and hides the sort. */
@@ -68,18 +63,6 @@ export async function libraryListLoader(
 			{ headers },
 		)
 	const choice = listChoiceOf(new URL(request.url).searchParams, fixed)
-	const page = await withRowServices(
-		await getLibraryPage(
-			userId,
-			choice,
-			0,
-			await newOnForLibrary(request, userId, choice.status),
-		),
-		request,
-		userId,
-	)
-	return json<LibraryListLoaded>(
-		{ ...fixed, page, now: Date.now(), viewer: userId },
-		{ headers },
-	)
+	const page = await getLibraryPage(userId, choice)
+	return json<LibraryListLoaded>({ ...fixed, page, now: Date.now(), viewer: userId }, { headers })
 }

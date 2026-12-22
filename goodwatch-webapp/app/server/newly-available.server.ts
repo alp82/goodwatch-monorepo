@@ -23,18 +23,13 @@ import type { LandedTitle, NewOn } from "~/domain/newly-available-words"
 import { launchTime } from "~/server/availability-first-seen.server"
 import { landingsOnServices } from "~/server/availability-index.server"
 import { MY_SHOWS_VISIT_KEY } from "~/server/new-episodes.server"
-import {
-	MAX_KEYS,
-	getDisplayFields,
-	getServiceCards,
-} from "~/server/title-cards.server"
+import { MAX_KEYS, getDisplayFields, getServiceCards } from "~/server/title-cards.server"
 import { MY_SHOWS_VISIT_QUERY } from "~/server/tracking-sql"
 import { getUserSettings } from "~/server/user-settings.server"
 import { getUserData } from "~/server/userData.server"
-import { type ViewerContext, getViewerContext } from "~/server/viewer.server"
+import type { ViewerContext } from "~/server/viewer.server"
 import { query, upsert } from "~/utils/crate"
 import { brandName, getShorterProviderLabel } from "~/utils/streaming-links"
-import type { TitleKey } from "~/utils/title-key"
 
 /** The member's row of `user_setting` that holds when they last opened My movies, as an ISO time. */
 export const MY_MOVIES_VISIT_KEY = "my_movies_visited_at"
@@ -46,19 +41,13 @@ const NOTHING: NewlyAvailable = {
 
 /** When the member last opened a page, in milliseconds; null when they never did. A read by key (Q10). */
 async function readVisit(userId: string, key: string): Promise<number | null> {
-	const [row] = await query<{ value: string }>(MY_SHOWS_VISIT_QUERY, [
-		userId,
-		key,
-	])
+	const [row] = await query<{ value: string }>(MY_SHOWS_VISIT_QUERY, [userId, key])
 	const at = row ? Date.parse(row.value) : Number.NaN
 	return Number.isNaN(at) ? null : at
 }
 
 /** The member has opened My movies: the movies that landed up to now are no longer news. */
-export async function recordMyMoviesVisit(
-	userId: string,
-	now = Date.now(),
-): Promise<void> {
+export async function recordMyMoviesVisit(userId: string, now = Date.now()): Promise<void> {
 	await upsert({
 		table: "user_setting",
 		data: [
@@ -93,9 +82,7 @@ async function named(landed: Landed[]): Promise<LandedTitles> {
  * The member's titles that can land, each with when it landed on their services. Null for a guest, and for a
  * member without a saved country or a saved service: a guessed country does not say where they watch.
  */
-async function landedCandidates(
-	ctx: ViewerContext,
-): Promise<Candidate[] | null> {
+async function landedCandidates(ctx: ViewerContext): Promise<Candidate[] | null> {
 	if (ctx.viewer.kind !== "member" || !ctx.services.length) return null
 	const { userId } = ctx.viewer
 	const [settings, userData] = await Promise.all([
@@ -116,9 +103,7 @@ async function landedCandidates(
 }
 
 /** What landed on the member's services and is news to them. Nothing for a guest. */
-export async function getNewlyAvailable(
-	ctx: ViewerContext,
-): Promise<NewlyAvailable> {
+export async function getNewlyAvailable(ctx: ViewerContext): Promise<NewlyAvailable> {
 	const candidates = await landedCandidates(ctx)
 	if (!candidates?.length || ctx.viewer.kind !== "member") return NOTHING
 	const { userId } = ctx.viewer
@@ -135,10 +120,7 @@ export async function getNewlyAvailable(
 		unseen.shows.length ? readVisit(userId, MY_SHOWS_VISIT_KEY) : null,
 	])
 	const news = newlyAvailableOf(candidates, { launch, visits: { movie, show } })
-	const [movies, shows] = await Promise.all([
-		named(news.movies),
-		named(news.shows),
-	])
+	const [movies, shows] = await Promise.all([named(news.movies), named(news.shows)])
 	return { movies, shows }
 }
 
@@ -162,55 +144,14 @@ export async function getLandings(
 const shortName = (name: string) => brandName(getShorterProviderLabel(name))
 
 /** The services some landings are on, by id, each with its short name and its logo. */
-export async function newOnOf(
-	landed: readonly Landed[],
-): Promise<Map<number, NewOn>> {
+export async function newOnOf(landed: readonly Landed[]): Promise<Map<number, NewOn>> {
 	const ids = [...new Set(landed.map(({ service }) => service))]
 	if (!ids.length) return new Map()
 	// One by one: a list of ids is answered with one service per name.
 	const cards = await Promise.all(ids.map((id) => getServiceCards([id])))
 	return new Map(
-		cards.flatMap(([card]) =>
-			card ? [[card.id, { ...card, name: shortName(card.name) }]] : [],
-		),
+		cards.flatMap(([card]) => (card ? [[card.id, { ...card, name: shortName(card.name) }]] : [])),
 	)
-}
-
-/**
- * The service each of the member's titles is new on, by title, for a list that marks its titles: the Want to See
- * list. From memory, like `getLandings`.
- */
-export async function getNewOn(
-	ctx: ViewerContext,
-	now = Date.now(),
-): Promise<Map<TitleKey, NewOn>> {
-	const { movies, shows } = await getLandings(ctx, now)
-	const landed = [...movies, ...shows]
-	const services = await newOnOf(landed)
-	return new Map(
-		landed.flatMap(({ key, service }) => {
-			const found = services.get(service)
-			return found ? [[key, found]] : []
-		}),
-	)
-}
-
-/**
- * The same for a member's request for their Want to See list, and nothing for any other list. A list without its
- * marks is still the list, so a failed read is logged and answered with nothing.
- */
-export async function newOnForLibrary(
-	request: Request,
-	userId: string,
-	status: string,
-): Promise<Map<TitleKey, NewOn> | undefined> {
-	if (status !== "want") return undefined
-	try {
-		return await getNewOn(await getViewerContext(request, undefined, userId))
-	} catch (error) {
-		console.error("My library: reading what landed failed:", error)
-		return undefined
-	}
 }
 
 export interface RecentlyLanded {
@@ -229,8 +170,7 @@ export async function getRecentlyLanded(
 	now = Date.now(),
 ): Promise<RecentlyLanded> {
 	const candidates = await landedCandidates(ctx)
-	if (!candidates?.length || ctx.viewer.kind !== "member")
-		return { movies: [], shows: [] }
+	if (!candidates?.length || ctx.viewer.kind !== "member") return { movies: [], shows: [] }
 	const { userId } = ctx.viewer
 	const launch = launchTime()
 	const recent = recentlyLandedOf(candidates, { launch, now })
@@ -239,12 +179,8 @@ export async function getRecentlyLanded(
 		visits: { movie: null, show: null },
 	})
 	const [movie, show] = await Promise.all([
-		since.movies.length > recent.movies.length
-			? readVisit(userId, MY_MOVIES_VISIT_KEY)
-			: null,
-		since.shows.length > recent.shows.length
-			? readVisit(userId, MY_SHOWS_VISIT_KEY)
-			: null,
+		since.movies.length > recent.movies.length ? readVisit(userId, MY_MOVIES_VISIT_KEY) : null,
+		since.shows.length > recent.shows.length ? readVisit(userId, MY_SHOWS_VISIT_KEY) : null,
 	])
 	const { movies, shows } = listedLandingsOf(candidates, {
 		launch,

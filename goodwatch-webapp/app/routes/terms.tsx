@@ -37,10 +37,10 @@ export default function Terms() {
 			<h2 className={headingClass}>What GoodWatch provides</h2>
 			<p>
 				GoodWatch is a free service for discovering movies and shows, comparing scores and streaming
-				availability, and keeping your ratings, Wishlist and viewing progress. Recommendations and
-				availability can change or be incomplete. Check the streaming provider before relying on an
-				offer. GoodWatch does not play videos, sell streaming subscriptions or give you rights to
-				third-party content.
+				availability, and keeping your ratings, Want to See list and viewing progress.
+				Recommendations and availability can change or be incomplete. Check the streaming provider
+				before relying on an offer. GoodWatch does not play videos, sell streaming subscriptions or
+				give you rights to third-party content.
 			</p>
 
 			<h2 className={headingClass}>Your account and use of the service</h2>

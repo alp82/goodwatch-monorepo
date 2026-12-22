@@ -114,8 +114,8 @@ test("Your shows' pool: every part, then the Wishlist shows not started, each sh
 			[2, "new", "New season · S2 E1"],
 			[3, "pickUp", null],
 			// 3 again is left out.
-			[10, "wishlist", "On your Wishlist"],
-			[11, "wishlist", "On your Wishlist"],
+			[10, "wishlist", "On Want to See"],
+			[11, "wishlist", "On Want to See"],
 		],
 	)
 	assert.deepEqual(showPool([], []), [])
@@ -125,11 +125,11 @@ test("Your shows takes sixteen of a deal's order with a card, in a new order", (
 	const order = [
 		{ id: 1, part: "watching" as const, line: "S1 E3" },
 		{ id: 2, part: "new" as const, line: "New season · S2 E1" },
-		{ id: 11, part: "wishlist" as const, line: "On your Wishlist" },
+		{ id: 11, part: "wishlist" as const, line: "On Want to See" },
 		...Array.from({ length: 30 }, (_, i) => ({
 			id: 100 + i,
 			part: "wishlist" as const,
-			line: "On your Wishlist",
+			line: "On Want to See",
 		})),
 	]
 	const cards = new Map(

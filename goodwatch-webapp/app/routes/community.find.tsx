@@ -3,13 +3,13 @@ import { json, type LoaderFunctionArgs, type MetaFunction } from "@remix-run/nod
 import { Link, useLoaderData } from "@remix-run/react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { COMMUNITY_PATHS, tastePath, tasteHome } from "~/domain/member-paths"
+import { COMMUNITY_PATHS, handleOf, tastePath } from "~/domain/member-paths"
+import { SIMILAR_TASTE_NAME } from "~/domain/profile"
 import {
 	memberLists,
 	type MemberLists,
 	type MemberResult,
 } from "~/server/community/member-search.server"
-import type { SimilarTasteData } from "~/server/community/similar-taste.server"
 import { captureProductEvent } from "~/telemetry/product-analytics"
 import { CommunitySignIn } from "~/ui/community/CommunitySignIn"
 import { FollowButton } from "~/ui/community/FollowButton"
@@ -21,8 +21,7 @@ import { MatchBasis } from "~/ui/profile/MatchBasis"
 import { ProfileAvatar } from "~/ui/profile/ProfileAvatar"
 import { TierWord } from "~/ui/profile/TierWord"
 import { ShareListTile } from "~/ui/share-lists/ShareListTile"
-import { similarTasteCards } from "~/ui/taste/portrait/similar-taste-cards"
-import { SimilarTasteCard } from "~/ui/taste/portrait/SimilarTaste"
+import { SIMILAR_TASTE_KEY, SimilarTaste } from "~/ui/taste/portrait/SimilarTaste"
 import { useUser, getUserIdFromRequest } from "~/utils/auth"
 import { HANDLE_MAX, normalizeHandle } from "~/utils/handles"
 import { buildMeta } from "~/utils/meta"
@@ -199,55 +198,24 @@ export default function Page() {
 		queryFn: ({ signal }) =>
 			get<{ lists: MemberLists }>("/api/community/members?part=lists", signal),
 	})
-	const similar = useQuery({
-		queryKey: ["community", "suggestions", viewer, "find"],
-		enabled: !!user,
-		gcTime: 0,
-		queryFn: ({ signal }) => get<SimilarTasteData>("/api/taste/similar?view=find", signal),
-	})
-	const cards = similar.data ? similarTasteCards(similar.data.matches) : []
 	function refreshFollows() {
 		void client.invalidateQueries({ queryKey: ["community", "members", viewer] })
-		void similar.refetch()
+		void client.invalidateQueries({ queryKey: [...SIMILAR_TASTE_KEY, viewer] })
 	}
 	return (
 		<div className={`${WRAP} flex flex-col gap-10 pt-5 pb-16 lg:pt-8`}>
 			<h1 className="sr-only">Find members</h1>
 			<HandleSearch viewer={viewer} guest={guest} onFollow={refreshFollows} />
-			<section>
-				<div className="mb-3 flex items-center justify-between">
-					<SectionHeading size="group">Similar taste</SectionHeading>
-					{user && (
-						<Link
-							className="text-sm font-bold text-amber-300 hover:underline"
-							to={tasteHome(pathViewer) + "#similar-taste"}
-						>
-							See all
-						</Link>
-					)}
-				</div>
-				{guest ? (
-					<CommunitySignIn label="Members who score like you." panel />
-				) : similar.isError ? (
-					<button
-						type="button"
-						className="text-sm text-gray-300 underline"
-						onClick={() => void similar.refetch()}
-					>
-						Retry Similar taste
-					</button>
-				) : cards.length ? (
-					<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-						{cards.map((m) => (
-							<SimilarTasteCard key={m.handle} match={m} onFollow={refreshFollows} />
-						))}
+			{guest ? (
+				<section>
+					<SectionHeading size="group">{SIMILAR_TASTE_NAME}</SectionHeading>
+					<div className="mt-3">
+						<CommunitySignIn label="Members who score like you." panel />
 					</div>
-				) : (
-					<p className="text-sm text-gray-400">
-						{similar.data ? "No matches yet." : "Finding matches…"}
-					</p>
-				)}
-			</section>
+				</section>
+			) : (
+				<SimilarTaste handle={handleOf(pathViewer)} onFollow={refreshFollows} />
+			)}
 			<section>
 				<SectionHeading size="group">Share lists by members</SectionHeading>
 				{lists.isError ? (

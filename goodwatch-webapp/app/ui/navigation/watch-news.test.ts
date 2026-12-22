@@ -1,11 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import {
-	readyViews,
-	upNextSplit,
-	upNextViews,
-	watchTabsFor,
-} from "../watch/watch-views.ts"
+import { upNextSplit, upNextViews, watchTabsFor } from "../watch/watch-views.ts"
 import "../../server/title-filter/test-alias.ts"
 import { member } from "../../domain/member-paths.ts"
 import { areaSheetOf } from "./phone-bar.ts"
@@ -28,13 +23,10 @@ test("each page gets its news, counting overlapping show news once", () => {
 	assert.equal(tabs.find((t) => t.key === "ready")?.news, news.movies)
 	assert.equal(tabs.find((t) => t.key === "for-you")?.news, undefined)
 	assert.equal(
-		upNextSplit(upNextViews("/watch/shows/watching", null, news.shows) ?? [])[0]
-			.news,
+		upNextSplit(upNextViews("/watch/shows/watching", null, news.shows) ?? [])[0].news,
 		news.shows,
 	)
-	const movies = readyViews("/watch/movies/want", null, news.movies) ?? []
-	assert.equal(movies.find((v) => v.key === "tonight")?.news, news.movies)
-	assert.equal(movies.find((v) => v.key === "wishlist")?.news, undefined)
+	assert.equal(tabs.find((t) => t.key === "want")?.news, undefined)
 })
 
 test("the Watch sheet opened from another area carries the same news", () => {

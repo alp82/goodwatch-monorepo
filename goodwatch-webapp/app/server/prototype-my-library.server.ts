@@ -17,13 +17,8 @@ import {
 } from "~/server/availability-index.server"
 import { getLibraryPage } from "~/server/my-library.server"
 import { getMyShows } from "~/server/my-shows.server"
+import { MY_SHOWS_VISIT_KEY, getNewShows, recordMyShowsVisit } from "~/server/new-episodes.server"
 import {
-	MY_SHOWS_VISIT_KEY,
-	getNewShows,
-	recordMyShowsVisit,
-} from "~/server/new-episodes.server"
-import {
-	getNewOn,
 	getNewlyAvailable,
 	getRecentlyLanded,
 	recordMyMoviesVisit,
@@ -221,12 +216,7 @@ const title = (id: number, name: string, year: number, rest: Row): Row => ({
 	...rest,
 })
 
-function build(
-	member: MemberKey,
-	seen: SeenSize,
-	landed: LandedKey,
-	now: number,
-): Fixture {
+function build(member: MemberKey, seen: SeenSize, landed: LandedKey, now: number): Fixture {
 	const today = Math.floor(now / DAY) * DAY
 	const daysAgo = (days: number) => today - days * DAY + 20 * 3_600_000
 	const fixture: Fixture = {
@@ -275,12 +265,7 @@ function build(
 			rate_prompt_dismissed_at: null,
 			seen_question: "not_asked",
 		})
-	const watch = (
-		mediaType: string,
-		id: number,
-		at: number | null,
-		rest: Row = {},
-	) =>
+	const watch = (mediaType: string, id: number, at: number | null, rest: Row = {}) =>
 		rows.user_watch_log.push({
 			user_id: HARNESS_MEMBER,
 			watch_id: `harness-${++watches}`,
@@ -379,13 +364,7 @@ function build(
 	 * A show whose episodes air on the days given: `aired` in days ago, the oldest first, and `coming` in days from
 	 * today. Returns the aired episodes in order.
 	 */
-	const showAt = (
-		id: number,
-		name: string,
-		aired: number[],
-		coming: number[],
-		perSeason = 8,
-	) => {
+	const showAt = (id: number, name: string, aired: number[], coming: number[], perSeason = 8) => {
 		const days = [...aired.map((ago) => -ago), ...coming]
 		const place = (i: number) => ({
 			season: Math.floor(i / perSeason) + 1,
@@ -445,82 +424,20 @@ function build(
 		// To continue. Tonight's pick, with nothing new.
 		follow(201, "The Bear", "watching", weekly(38, 110), [], 31, 1, 10)
 		// Watching, and its Next episode aired since the visit.
-		follow(
-			202,
-			"Slow Horses",
-			"watching",
-			[...weekly(33, 11), 4],
-			[3, 10],
-			33,
-			3,
-			6,
-		)
+		follow(202, "Slow Horses", "watching", [...weekly(33, 11), 4], [3, 10], 33, 3, 6)
 		// Nine behind: one more aired since the visit, and the show is not new.
 		follow(203, "Industry", "watching", weekly(42, 2), [], 33, 21, 10)
 		// Seen, and a new season opened with two episodes.
-		follow(
-			204,
-			SHOW_NAMES[6],
-			"seen",
-			[...weekly(50, 330), 3, 3],
-			[4, 11],
-			50,
-			340,
-			10,
-		)
+		follow(204, SHOW_NAMES[6], "seen", [...weekly(50, 330), 3, 3], [4, 11], 50, 340, 10)
 		// Seen, and a whole season dropped at once.
-		follow(
-			205,
-			"Wednesday",
-			"seen",
-			[...weekly(16, 400), ...Array(8).fill(2)],
-			[],
-			16,
-			400,
-		)
+		follow(205, "Wednesday", "seen", [...weekly(16, 400), ...Array(8).fill(2)], [], 16, 400)
 		// Seen, and this week's episode airs today.
-		follow(
-			206,
-			SHOW_NAMES[7],
-			"seen",
-			[...weekly(21, 200), 14, 7, 0],
-			[7],
-			23,
-			6,
-			7,
-		)
+		follow(206, SHOW_NAMES[7], "seen", [...weekly(21, 200), 14, 7, 0], [7], 23, 6, 7)
 		// Waiting: the next episode tomorrow, in three and in four days, further out, and without a date.
-		follow(
-			207,
-			"Shrinking",
-			"seen",
-			[...weekly(24, 300), ...weekly(5, 6)],
-			[1, 8],
-			29,
-			6,
-			12,
-		)
+		follow(207, "Shrinking", "seen", [...weekly(24, 300), ...weekly(5, 6)], [1, 8], 29, 6, 12)
 		// Its episode of four days ago aired since the visit and is watched: not new.
-		follow(
-			208,
-			SHOW_NAMES[20],
-			"seen",
-			[...weekly(93, 200), 11, 4],
-			[3],
-			95,
-			3,
-			22,
-		)
-		follow(
-			209,
-			SHOW_NAMES[10],
-			"seen",
-			[...weekly(37, 250), 3],
-			[4, 11],
-			38,
-			2,
-			10,
-		)
+		follow(208, SHOW_NAMES[20], "seen", [...weekly(93, 200), 11, 4], [3], 95, 3, 22)
+		follow(209, SHOW_NAMES[10], "seen", [...weekly(37, 250), 3], [4, 11], 38, 2, 10)
 		follow(210, "Severance", "seen", weekly(20, 200), [40, 47], 20, 190, 10)
 		follow(211, SHOW_NAMES[11], "watching", weekly(22, 150), [53], 22, 140)
 		follow(212, "Fallout", "seen", weekly(16, 240), [95], 16, 230)
@@ -528,15 +445,7 @@ function build(
 		follow(214, SHOW_NAMES[12], "seen", weekly(30, 260), [], 30, 250, 10)
 		follow(215, SHOW_NAMES[14], "watching", weekly(29, 500), [], 21, 100, 10)
 		// On hold, and its new season has begun: never new.
-		follow(
-			216,
-			SHOW_NAMES[16],
-			"on_hold",
-			[...weekly(16, 500), 7, 0],
-			[7],
-			16,
-			500,
-		)
+		follow(216, SHOW_NAMES[16], "on_hold", [...weekly(16, 500), 7, 0], [7], 16, 500)
 		follow(217, SHOW_NAMES[18], "on_hold", weekly(40, 300), [], 23, 300, 10)
 		follow(218, SHOW_NAMES[9], "dropped", weekly(5, 600), [], 2, 300, 5)
 		// Put on hold long ago with watches without dates, and resumed two days ago: the member's own move to
@@ -653,9 +562,7 @@ function build(
 		rows.episode = rows.episode.filter((episode) => episode.show_id !== id)
 		wish("show", id, 3 + i * 11)
 	}
-	const movies = { six: 17, one: 5, many: 30, none: 6, empty: 0, new: 17 }[
-		member
-	]
+	const movies = { six: 17, one: 5, many: 30, none: 6, empty: 0, new: 17 }[member]
 	for (let i = 0; i < movies; i++) {
 		const id = 1001 + i
 		const [name, runtime] = MOVIE_NAMES[i]
@@ -696,8 +603,7 @@ function build(
 			)
 		return id
 	}
-	const rnd = (i: number, salt: number) =>
-		seededRandomSin(i * 12.9898 + salt * 78.233 + 0.5)
+	const rnd = (i: number, salt: number) => seededRandomSin(i * 12.9898 + salt * 78.233 + 0.5)
 	/** One Seen title: its watches, then its score. A show's watch is its eight episodes on one day. */
 	const seenOne = (
 		i: number,
@@ -770,14 +676,11 @@ function build(
 			const again =
 				rnd(i, 5) < 0.07 && !(i % 9 === 4)
 					? {
-							at:
-								(first.at ?? daysAgo(600)) -
-								(200 + Math.floor(rnd(i, 7) * 2000)) * DAY,
+							at: (first.at ?? daysAgo(600)) - (200 + Math.floor(rnd(i, 7) * 2000)) * DAY,
 							rest: imported("letterboxd"),
 						}
 					: null
-			const score =
-				rnd(i, 3) < 0.14 ? null : Math.min(10, 3 + Math.floor(rnd(i, 4) * 8))
+			const score = rnd(i, 3) < 0.14 ? null : Math.min(10, 3 + Math.floor(rnd(i, 4) * 8))
 			seenOne(i, i % 9 === 4, first, again, score)
 		}
 	// Two shows the member rated without marking anything: Seen through their score alone.
@@ -811,8 +714,7 @@ function build(
 class HarnessCrate {
 	db = new FakeTrackingCrate()
 	constructor(private fixture: Fixture) {
-		for (const [table, rows] of Object.entries(fixture.rows))
-			this.db.seed(table, rows)
+		for (const [table, rows] of Object.entries(fixture.rows)) this.db.seed(table, rows)
 	}
 
 	private catalog(type: string) {
@@ -846,8 +748,7 @@ class HarnessCrate {
 		// The availability index of the member's country: one row per title with its services. It is loaded once
 		// and kept, so it covers the Wishlist of every sample member.
 		if (table === "streaming_availability") {
-			const ids = (from: number, count: number) =>
-				Array.from({ length: count }, (_, i) => from + i)
+			const ids = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i)
 			const { landed } = this.fixture
 			const lately = (type: string, id: number) =>
 				landed.filter((offer) => offer.type === type && offer.id === id)
@@ -861,8 +762,7 @@ class HarnessCrate {
 			]
 			// When the offers that landed first appeared (#456): the titles with one, then every service of those.
 			let rows: unknown[][]
-			if (sql.startsWith("SELECT DISTINCT"))
-				rows = landed.map(({ type, id }) => [type, id])
+			if (sql.startsWith("SELECT DISTINCT")) rows = landed.map(({ type, id }) => [type, id])
 			else if (sql.includes("min(created_at)")) {
 				const [type, ...wanted] = params.slice(4) as [string, ...number[]]
 				rows = wanted.flatMap((id) => {
@@ -885,9 +785,7 @@ class HarnessCrate {
 		}
 		// A read of the catalog by key: the columns it names, from the fixture.
 		if (table === "movie" || table === "show") {
-			const select = sql.match(
-				/^SELECT (.+?) FROM \w+ WHERE tmdb_id (?:IN \(|= )/,
-			)
+			const select = sql.match(/^SELECT (.+?) FROM \w+ WHERE tmdb_id (?:IN \(|= )/)
 			if (!select) throw new Error(`The harness does not know: ${sql}`)
 			const columns = select[1].split(", ").map((text) => {
 				const [column, name = column] = text.split(" AS ")
@@ -897,14 +795,7 @@ class HarnessCrate {
 				(params as number[]).flatMap((id) => {
 					const row = this.catalog(table).get(Number(id))
 					return row
-						? [
-								Object.fromEntries(
-									columns.map(({ column, name }) => [
-										name,
-										row[column] ?? null,
-									]),
-								),
-							]
+						? [Object.fromEntries(columns.map(({ column, name }) => [name, row[column] ?? null]))]
 						: []
 				}),
 			)
@@ -925,8 +816,7 @@ export function installHarnessMember(
 	landed: LandedKey = "none",
 	reset = false,
 ): number {
-	if (process.env.NODE_ENV === "production")
-		throw new Response("Not found", { status: 404 })
+	if (process.env.NODE_ENV === "production") throw new Response("Not found", { status: 404 })
 	if (process.env.CRATE_HOSTS)
 		throw new Response(
 			"This harness replaces the Crate client. Start the dev server without CRATE_HOSTS (without .env).",
@@ -977,12 +867,7 @@ export const harness = {
 	},
 	userData: () => getUserData({ user_id: HARNESS_MEMBER }),
 	async library(choice: LibraryChoice, offset = 0) {
-		return getLibraryPage(
-			HARNESS_MEMBER,
-			choice,
-			offset,
-			choice.status === "want" ? await getNewOn(await viewer()) : undefined,
-		)
+		return getLibraryPage(HARNESS_MEMBER, choice, offset)
 	},
 	async shows(now: number) {
 		const ctx = await viewer()
@@ -1006,22 +891,10 @@ export const harness = {
 	recent: async (now: number) => getRecentlyLanded(await viewer(), now),
 	visitMovies: () => recordMyMoviesVisit(HARNESS_MEMBER),
 	async movies(options: Parameters<typeof getWatchNext>[1]) {
-		return getWatchNext(
-			await viewer(),
-			{ ...options, kind: "movie" },
-			HARNESS_TASTE,
-		)
+		return getWatchNext(await viewer(), { ...options, kind: "movie" }, HARNESS_TASTE)
 	},
-	async movieCards(
-		keys: number[],
-		options: Parameters<typeof getWatchNext>[1],
-	) {
-		return getWatchNextTitles(
-			await viewer(),
-			keys,
-			{ ...options, kind: "movie" },
-			HARNESS_TASTE,
-		)
+	async movieCards(keys: number[], options: Parameters<typeof getWatchNext>[1]) {
+		return getWatchNextTitles(await viewer(), keys, { ...options, kind: "movie" }, HARNESS_TASTE)
 	},
 	async tonight() {
 		return getTonightsPick(await viewer(), HARNESS_TASTE)
@@ -1038,8 +911,6 @@ export const harness = {
 	 * A show's tracking as its page and the new TV's title screen read it, and one action on it, as
 	 * /api/tracking/show answers a member. The episodes have no IMDb ratings here.
 	 */
-	tracking: (showId: number) =>
-		getShowTrackingPage(HARNESS_MEMBER, showId, async () => null),
-	track: (action: ShowAction) =>
-		applyShowTrackingAction(HARNESS_MEMBER, action),
+	tracking: (showId: number) => getShowTrackingPage(HARNESS_MEMBER, showId, async () => null),
+	track: (action: ShowAction) => applyShowTrackingAction(HARNESS_MEMBER, action),
 }

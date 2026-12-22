@@ -87,15 +87,9 @@ export function MockWindow({
 				className={`flex items-center gap-2 border-b px-3 py-2 ${light ? "border-black/10 bg-gray-200/80" : "border-white/10 bg-white/[0.04]"}`}
 			>
 				<span aria-hidden="true" className="flex gap-1.5">
-					<span
-						className={`h-2.5 w-2.5 rounded-full ${light ? "bg-gray-400" : "bg-gray-600"}`}
-					/>
-					<span
-						className={`h-2.5 w-2.5 rounded-full ${light ? "bg-gray-400" : "bg-gray-600"}`}
-					/>
-					<span
-						className={`h-2.5 w-2.5 rounded-full ${light ? "bg-gray-400" : "bg-gray-600"}`}
-					/>
+					<span className={`h-2.5 w-2.5 rounded-full ${light ? "bg-gray-400" : "bg-gray-600"}`} />
+					<span className={`h-2.5 w-2.5 rounded-full ${light ? "bg-gray-400" : "bg-gray-600"}`} />
+					<span className={`h-2.5 w-2.5 rounded-full ${light ? "bg-gray-400" : "bg-gray-600"}`} />
 				</span>
 				{badge}
 				<span
@@ -114,10 +108,7 @@ export function MockWindow({
 	)
 }
 
-function ScoreBadge({
-	score,
-	size = "md",
-}: { score: number; size?: "sm" | "md" }) {
+function ScoreBadge({ score, size = "md" }: { score: number; size?: "sm" | "md" }) {
 	const tone = score >= 70 ? "bg-emerald-600" : "bg-amber-600"
 	const dims = size === "sm" ? "h-9 w-8 text-[11px]" : "h-12 w-10 text-sm"
 	return (
@@ -163,19 +154,15 @@ function TonightCard() {
 					<p className="text-xs font-bold text-amber-300 sm:text-sm">
 						Next episode · {DARK.episode}
 					</p>
-					<p className="text-3xl font-black tracking-tight text-white sm:text-4xl">
-						{DARK.name}
-					</p>
-					<p className="hidden text-sm text-gray-200 sm:block">
-						{DARK.tagline}
-					</p>
+					<p className="text-3xl font-black tracking-tight text-white sm:text-4xl">{DARK.name}</p>
+					<p className="hidden text-sm text-gray-200 sm:block">{DARK.tagline}</p>
 					<p className="text-xs text-gray-400 sm:text-sm">
 						{DARK.year} · {DARK.kind} · {DARK.match}% taste match
 					</p>
 					<div className="mt-2 flex flex-wrap gap-2">
 						<span className="inline-flex items-center gap-1.5 rounded-lg bg-white py-1 pr-3 pl-1 text-xs font-bold text-black sm:text-sm">
-							<img src={DARK.serviceLogo} alt="" className="h-6 w-6 rounded" />▶
-							Watch on {DARK.service}
+							<img src={DARK.serviceLogo} alt="" className="h-6 w-6 rounded" />▶ Watch on{" "}
+							{DARK.service}
 						</span>
 						<span className="inline-flex items-center rounded-lg bg-white/10 px-3 py-1 text-xs font-bold text-white sm:text-sm">
 							Open in GoodWatch
@@ -212,11 +199,9 @@ function WishlistCard() {
 					</div>
 					<div className="min-w-0">
 						<p className="text-xs font-bold text-amber-300 sm:text-sm">
-							Best match on your Wishlist
+							Best match on your Want to See list
 						</p>
-						<p className="text-2xl font-black tracking-tight text-white sm:text-4xl">
-							{top.name}
-						</p>
+						<p className="text-2xl font-black tracking-tight text-white sm:text-4xl">{top.name}</p>
 						<p className="text-xs text-gray-400 sm:text-sm">
 							{top.year} · Movie · {top.match}% taste match
 						</p>
@@ -240,8 +225,7 @@ function WishlistCard() {
 							</span>
 						</div>
 						<p className="mt-1 truncate text-xs font-semibold text-gray-200">
-							{title.name}{" "}
-							<span className="font-normal text-gray-500">({title.year})</span>
+							{title.name} <span className="font-normal text-gray-500">({title.year})</span>
 						</p>
 					</div>
 				))}
@@ -269,8 +253,7 @@ export function ToolLine({ children }: { children: ReactNode }) {
 	)
 }
 
-const link =
-	"font-semibold text-sky-300 underline decoration-sky-300/40 underline-offset-2"
+const link = "font-semibold text-sky-300 underline decoration-sky-300/40 underline-offset-2"
 
 const SCENES = [
 	{
@@ -295,7 +278,7 @@ const SCENES = [
 		ask: CHAT_DEMO_QUESTIONS.wishlist,
 		answer: (
 			<>
-				<ToolLine>Used GoodWatch: your Wishlist</ToolLine>
+				<ToolLine>Used GoodWatch: your Want to See list</ToolLine>
 				<WishlistCard />
 				<p>These fit you best:</p>
 				<ul className="list-disc space-y-0.5 pl-5">
@@ -321,9 +304,7 @@ const SCENES = [
 					<img src={DARK.poster} alt="" className="h-16 rounded" />
 					<div>
 						<p className="font-semibold text-white">Logged: Dark, S3 E7</p>
-						<p className="text-sm text-gray-400">
-							Up next: S3 E8, the last episode.
-						</p>
+						<p className="text-sm text-gray-400">Up next: S3 E8, the last episode.</p>
 					</div>
 				</div>
 				<p>

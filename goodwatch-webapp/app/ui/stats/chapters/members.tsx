@@ -785,7 +785,7 @@ function Wishlists({ m }: { m: MemberStats }) {
 	return (
 		<Block
 			title="Saved for later"
-			line={`Members added ${count(w.addedLast30Days)} titles to their Wishlists in the last 30 days.`}
+			line={`Members added ${count(w.addedLast30Days)} titles to their Want to See lists in the last 30 days.`}
 		>
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
 				<div className={`${PANEL} flex flex-col gap-4 p-4 sm:p-5`}>
@@ -797,8 +797,8 @@ function Wishlists({ m }: { m: MemberStats }) {
 							{count(hours)}
 						</span>
 						<p className="mt-1 text-sm text-gray-300">
-							hours of movies wait on Wishlists. That's <B>{count(hours / 24)}</B> days, before a
-							single show.
+							hours of movies wait on Want to See lists. That's <B>{count(hours / 24)}</B> days,
+							before a single show.
 						</p>
 					</div>
 					<div>
@@ -818,7 +818,7 @@ function Wishlists({ m }: { m: MemberStats }) {
 				</div>
 				{w.most.length > 0 && (
 					<div className={`${PANEL} p-4`}>
-						<p className="mb-3 text-sm font-bold text-gray-200">Most on Wishlists</p>
+						<p className="mb-3 text-sm font-bold text-gray-200">Most on Want to See lists</p>
 						<ul className="grid grid-cols-4 gap-2.5">
 							{w.most.map((t, i) => (
 								<li key={titleKey(t)} className={i >= 4 ? "max-sm:hidden" : ""}>

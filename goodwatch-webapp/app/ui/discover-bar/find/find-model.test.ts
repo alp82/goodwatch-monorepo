@@ -61,9 +61,7 @@ function sources(over: Partial<Sources> = {}): Sources {
 			mine: [8],
 		},
 		countries: ["US", "JP", "GB", "DE", "FR"],
-		groups: [
-			{ key: "movie-603", name: "Mind-bending puzzles", number: 1, hues: [] },
-		],
+		groups: [{ key: "movie-603", name: "Mind-bending puzzles", number: 1, hues: [] }],
 		forYou: false,
 		bestFirst: false,
 		acts: {
@@ -105,7 +103,7 @@ test("names match in order: whole, start, a word's start, every word, inside, ex
 		["gems hid", "Hidden gems", 65],
 		["mazon", "Amazon Prime Video", 50],
 		["feel-good", "Cozy", 35],
-		["watchlist", "On your wishlist", 35],
+		["watchlist", "On Want to See", 35],
 	]
 	for (const [text, label, expected] of table)
 		assert.equal(score(text, label), expected, `${text} → ${label}`)
@@ -170,10 +168,7 @@ test("cross-tab queries", () => {
 	}
 	assert.equal(enter("1999", named1999), "Released in 1999")
 	assert.equal(enter("12"), "Up to PG-13 · TV-14")
-	assert.deepEqual(top("90 min", 2), [
-		"Movies under 90 min",
-		"Movies 90 min or more",
-	])
+	assert.deepEqual(top("90 min", 2), ["Movies under 90 min", "Movies 90 min or more"])
 	assert.equal(enter("pg-13"), "Up to PG-13 · TV-14")
 })
 
@@ -191,9 +186,7 @@ test("hidden sub-tabs drop their results", () => {
 	assert.ok(!subs("12").includes("age"))
 	assert.ok(!subs("blockbuster").includes("budget"))
 	// Without a ladder there are no age steps to find.
-	assert.ok(
-		!findHits("pg", sources({ ladder: null })).some((h) => h.subTab === "age"),
-	)
+	assert.ok(!findHits("pg", sources({ ladder: null })).some((h) => h.subTab === "age"))
 })
 
 test("guests see You locked: faint, off, inert", () => {
@@ -206,13 +199,9 @@ test("guests see You locked: faint, off, inert", () => {
 	assert.equal(list?.locked, true)
 	list?.pick()
 	assert.equal(picked, 0)
-	assert.ok(
-		findHits("taste", guest).some((h) => h.label === "Your taste groups"),
-	)
+	assert.ok(findHits("taste", guest).some((h) => h.label === "Your taste groups"))
 	// Enter never picks a locked result.
-	const flat = flatHits(
-		groupHits(findHits("seen before", guest), FIRST_ROWS, totals(0)),
-	)
+	const flat = flatHits(groupHits(findHits("seen before", guest), FIRST_ROWS, totals(0)))
 	assert.ok(flat.some((hit) => hit.label === "Seen before"))
 	assert.equal(enterPick(flat, -1), null)
 	assert.equal(
@@ -258,10 +247,7 @@ test("picks go through the tabs' patches", () => {
 	pick("12", "Up to PG-13 · TV-14")
 	assert.equal(state.ageLimit, 14)
 	assert.ok(settingOn(state, { kind: "ageLimit", age: 14 }, NOW, US))
-	assert.equal(
-		toggleSetting(state, { kind: "ageLimit", age: 14 }, NOW, US).ageLimit,
-		undefined,
-	)
+	assert.equal(toggleSetting(state, { kind: "ageLimit", age: 14 }, NOW, US).ageLimit, undefined)
 })
 
 test("rows grow 4, 12, then 12 more, with the count beside More", () => {
@@ -274,8 +260,7 @@ test("rows grow 4, 12, then 12 more, with the count beside More", () => {
 	}))
 	const hits = findHits("dark", sources({ titles }))
 	const titleGroup = (rows: typeof FIRST_ROWS) =>
-		groupHits(hits, rows, { ...totals(0), title: { n: 20, full: true } })[0]
-			.subs[0]
+		groupHits(hits, rows, { ...totals(0), title: { n: 20, full: true } })[0].subs[0]
 	assert.equal(titleGroup(FIRST_ROWS).rows.length, 4)
 	assert.equal(titleGroup(FIRST_ROWS).more?.count, "4 of 20+")
 	const twelve = growRows(FIRST_ROWS, "title")

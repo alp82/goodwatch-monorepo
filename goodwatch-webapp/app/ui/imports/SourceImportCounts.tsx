@@ -20,7 +20,7 @@ export const SOURCE_OUTCOME_LABELS: Record<ImportOutcome, string> = {
 
 /** The same outcomes, in the words of a wishlist import, which only adds to Want to See. */
 export const WISHLIST_OUTCOME_LABELS: Record<ImportOutcome, string> = {
-	new: "New to your Wishlist",
+	new: "New to Want to See",
 	// Already on the Wishlist, or a show whose GoodWatch status stays.
 	unchanged: "Nothing to change",
 	conflict: "Seen in GoodWatch",
@@ -45,8 +45,7 @@ export function SourceOutcomeRow({
 	const [open, setOpen] = useState(false)
 	const panelId = useId()
 	const label =
-		labelOverride ??
-		(wishlist ? WISHLIST_OUTCOME_LABELS : SOURCE_OUTCOME_LABELS)[outcome]
+		labelOverride ?? (wishlist ? WISHLIST_OUTCOME_LABELS : SOURCE_OUTCOME_LABELS)[outcome]
 	return (
 		<li>
 			<button
@@ -58,9 +57,7 @@ export function SourceOutcomeRow({
 				className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left enabled:cursor-pointer enabled:hover:bg-slate-800/70 disabled:cursor-default"
 			>
 				<span className="min-w-0 flex-1 text-gray-100">{label}</span>
-				<span className="font-bold tabular-nums text-gray-100">
-					{formatCount(count)}
-				</span>
+				<span className="font-bold tabular-nums text-gray-100">{formatCount(count)}</span>
 				<ChevronDownIcon
 					className={`size-5 shrink-0 text-gray-400 ${open ? "rotate-180" : ""}`}
 					aria-hidden
@@ -68,12 +65,7 @@ export function SourceOutcomeRow({
 			</button>
 			<div id={panelId} hidden={!open}>
 				{open && (
-					<SourceItems
-						importId={importId}
-						outcome={outcome}
-						label={label}
-						wishlist={wishlist}
-					/>
+					<SourceItems importId={importId} outcome={outcome} label={label} wishlist={wishlist} />
 				)}
 			</div>
 		</li>
@@ -104,30 +96,21 @@ function SourceItems({
 			{items.length > 0 && (
 				<ul aria-label={label} className="flex flex-col gap-3">
 					{items.map((item) => (
-						<SourceItem
-							key={`${item.index}-${item.key}`}
-							item={item}
-							wishlist={wishlist}
-						/>
+						<SourceItem key={`${item.index}-${item.key}`} item={item} wishlist={wishlist} />
 					))}
 				</ul>
 			)}
 			{query.isSuccess && items.length === 0 && (
 				<p className="text-sm text-gray-400">No rows to show.</p>
 			)}
-			<div
-				className="mt-3 flex flex-wrap items-center gap-3"
-				aria-live="polite"
-			>
+			<div className="mt-3 flex flex-wrap items-center gap-3" aria-live="polite">
 				{query.isError && (
 					<p className="text-sm text-red-200">
 						{query.error.message}{" "}
 						<button
 							type="button"
 							className={textLink}
-							onClick={() =>
-								items.length ? query.fetchNextPage() : query.refetch()
-							}
+							onClick={() => (items.length ? query.fetchNextPage() : query.refetch())}
 						>
 							Try again
 						</button>
@@ -159,13 +142,7 @@ function SourceItems({
  * first and the file's own title, year, and ID after it. A list shows its name, its notes, and a link to the list
  * the import created.
  */
-export function SourceItem({
-	item,
-	wishlist = false,
-}: {
-	item: ImportItem
-	wishlist?: boolean
-}) {
+export function SourceItem({ item, wishlist = false }: { item: ImportItem; wishlist?: boolean }) {
 	if (item.customList) {
 		const message =
 			item.applyState === "added" || item.applyState === "updated"
@@ -190,10 +167,7 @@ export function SourceItem({
 					(item.applyState === "added" ||
 						item.applyState === "updated" ||
 						!!item.customList.undoReason) && (
-						<a
-							className={textLink}
-							href={`/lists/${item.customList.createdId}`}
-						>
+						<a className={textLink} href={`/lists/${item.customList.createdId}`}>
 							Open list
 						</a>
 					)}
@@ -210,13 +184,9 @@ export function SourceItem({
 									{entry.year ? ` (${entry.year})` : ""}
 								</span>
 								{entry.problem && (
-									<p className="text-gray-400">
-										Not imported: {entry.problem.reason}
-									</p>
+									<p className="text-gray-400">Not imported: {entry.problem.reason}</p>
 								)}
-								{note && (
-									<p className="whitespace-pre-wrap break-words">{note}</p>
-								)}
+								{note && <p className="whitespace-pre-wrap break-words">{note}</p>}
 							</li>
 						))}
 					</ol>
@@ -242,9 +212,7 @@ export function SourceItem({
 		<li className="text-sm">
 			<div className="flex flex-wrap justify-between gap-2">
 				<span>
-					<span className="font-semibold text-gray-100">
-						{item.title || item.key}
-					</span>
+					<span className="font-semibold text-gray-100">{item.title || item.key}</span>
 					<span className="text-gray-400">
 						{" "}
 						· {[item.year, location].filter(Boolean).join(" · ")}
@@ -262,9 +230,7 @@ export function SourceItem({
 						</a>
 					)}
 					{value && <span>{value}</span>}
-					{applied && (
-						<span className="font-semibold text-gray-100">{applied}</span>
-					)}
+					{applied && <span className="font-semibold text-gray-100">{applied}</span>}
 				</span>
 			</div>
 			{item.reason && <p className="text-gray-400">{item.reason}</p>}
@@ -285,9 +251,7 @@ export function SourceItem({
 						{item.imdbList.description && (
 							<>
 								<dt>List note</dt>
-								<dd className="whitespace-pre-wrap break-words">
-									{item.imdbList.description}
-								</dd>
+								<dd className="whitespace-pre-wrap break-words">{item.imdbList.description}</dd>
 							</>
 						)}
 						{item.imdbList.rawRating && (
@@ -295,9 +259,7 @@ export function SourceItem({
 								<dt>Your IMDb rating</dt>
 								<dd>
 									{item.imdbList.rawRating}
-									{item.imdbList.dateRated
-										? ` · Rated ${item.imdbList.dateRated}`
-										: ""}
+									{item.imdbList.dateRated ? ` · Rated ${item.imdbList.dateRated}` : ""}
 								</dd>
 							</>
 						)}
@@ -308,9 +270,7 @@ export function SourceItem({
 	)
 }
 
-const APPLY_LABELS: Partial<
-	Record<NonNullable<ImportItem["applyState"]>, string>
-> = {
+const APPLY_LABELS: Partial<Record<NonNullable<ImportItem["applyState"]>, string>> = {
 	added: "Added",
 	updated: "Updated",
 	kept: "Kept",
@@ -355,9 +315,7 @@ function MatchedItem({ item }: { item: ImportItem }) {
 				</span>
 				<span className="flex gap-3 tabular-nums text-gray-300">
 					{item.applyState && (
-						<span className="font-semibold text-gray-100">
-							{applyLabel(item.applyState)}
-						</span>
+						<span className="font-semibold text-gray-100">{applyLabel(item.applyState)}</span>
 					)}
 				</span>
 			</div>

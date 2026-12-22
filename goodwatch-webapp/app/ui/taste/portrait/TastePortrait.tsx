@@ -1,9 +1,7 @@
 // The Taste page for a member with a taste: one page around the fingerprint drawing. The viewer type beside the drawing,
 // what pulls you, the taste groups (each a way into For you), you vs everyone, the titles that are most you, their tags
 // with the way to their tropes, and ways to sharpen it. Spec: docs/implementation/taste-redesign.md.
-import { SIMILAR_TASTE_NAME } from "~/domain/profile"
-import { SimilarTaste } from "./SimilarTaste"
-import { Link, useSearchParams } from "@remix-run/react"
+import { Link } from "@remix-run/react"
 import { useMemo } from "react"
 import { member, ratePath } from "~/domain/member-paths"
 import type { TastePortraitData } from "~/server/taste-portrait/page.server"
@@ -55,8 +53,6 @@ function Page({
 }) {
 	const state = usePrintState()
 	const { taste } = useTaste()
-	const [params] = useSearchParams()
-	const owner = params.get("as") !== "visitor"
 	const sections = useMemo(() => {
 		const list: [string, string][] = [
 			["viewer-type", "Type"],
@@ -64,11 +60,10 @@ function Page({
 		]
 		if (taste.sides.list.length) list.push(["sides", "Groups"])
 		if (taste.crowd.status === "ready") list.push(["everyone", "Vs everyone"])
-		if (owner) list.push(["similar-taste", SIMILAR_TASTE_NAME])
 		if (taste.mostYou.length) list.push(["most-you", "Most you"])
 		if (hasTags(tags) || handle) list.push(["tags", "Tags"])
 		return list.map(([id, label]): SubNavItem => ({ key: id, label, href: `#${id}` }))
-	}, [taste, handle, tags, owner])
+	}, [taste, handle, tags])
 	return (
 		<div className="pb-32 text-white">
 			<SubNav label="Taste sections" items={sections} sections />
@@ -88,7 +83,6 @@ function Page({
 				</section>
 				<TasteGroups requested={side} />
 				<VsEveryone />
-				{owner && <SimilarTaste key={handle} handle={handle} />}
 				<div id="most-you" className="scroll-mt-44">
 					<MostYou />
 				</div>

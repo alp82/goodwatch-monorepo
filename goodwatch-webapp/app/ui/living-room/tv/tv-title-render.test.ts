@@ -236,8 +236,8 @@ test("a member's Tonight names the next episode, then their Wishlist; a guest's 
 	const { member, memberSecond, wished } = rendered.tonight
 	// The phone's one pick at a time names the pick but not what kind it is (2026-10-22).
 	assert.match(member.desktop, />Next episode: S2 E4</)
-	assert.match(memberSecond.desktop, />From your Wishlist</)
-	assert.match(wished.desktop, />From your Wishlist</)
+	assert.match(memberSecond.desktop, />From Want to See</)
+	assert.match(wished.desktop, />From Want to See</)
 	for (const edition of EDITIONS) assert.match(wished[edition], />Title 9</)
 	assert.ok(text(member.desktop).includes("|Watch next|1 of 2|"))
 	assert.ok(text(memberSecond.desktop).includes("|Watch next|2 of 2|"))
@@ -459,7 +459,7 @@ test("Want to See and Seen it say what is", () => {
 	for (const edition of EDITIONS) {
 		assert.equal(label(known[edition], "want-to-see"), "Want to See")
 		assert.equal(label(known[edition], "seen"), "Seen it")
-		assert.equal(label(marked[edition], "want-to-see"), "On Wishlist ✓")
+		assert.equal(label(marked[edition], "want-to-see"), "On Want to See ✓")
 		assert.equal(label(marked[edition], "seen"), "8 · Great")
 		assert.equal(label(seen[edition], "seen"), "Seen ✓")
 	}

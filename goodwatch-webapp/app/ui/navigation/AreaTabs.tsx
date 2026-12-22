@@ -1,6 +1,5 @@
-// The rows under the site header: an area's tabs (sticky under the h-16 header, sideways scroll on phones) and the
-// Settings gear at the Profile row's end. The third level under the tabs is SubNav.tsx. Props in, links out: the data
-// comes from ./areas.ts.
+// The rows under the site header: an area's tabs (sticky under the h-16 header, sideways scroll on phones). The third
+// level under the tabs is SubNav.tsx. Props in, links out: the data comes from ./areas.ts.
 //
 // The row is a step lighter than the header above and a step darker than the in-page nav below (./bar-layers.ts).
 // Watch's two-line row fits a phone as four equal columns: no icons, and Recommendations reads "For you" there.
@@ -8,11 +7,7 @@
 // Every row has one fixed height, so the rows under it can stick at a known offset. A profile with the sticky visitor
 // bar sets `--visitor-bar-h` on its wrapper (0px elsewhere); every sticky offset here adds it.
 import { LockClosedIcon, UserGroupIcon } from "@heroicons/react/20/solid"
-import { Cog6ToothIcon } from "@heroicons/react/24/outline"
-import {
-	Cog6ToothIcon as CogSolid,
-	UserCircleIcon as UserCircleSolid,
-} from "@heroicons/react/24/solid"
+import { UserCircleIcon as UserCircleSolid } from "@heroicons/react/24/solid"
 import { Link, useLocation } from "@remix-run/react"
 import { type ReactNode, useEffect, useRef } from "react"
 import { STICKY_BAR } from "~/ui/layers"
@@ -96,9 +91,8 @@ export function News({ news }: { news: AreaTab["news"] }) {
 }
 
 /**
- * A tab's icon, left of the label; amber on the current tab. One-line tabs use the gear's 20 px outline. A two-line
- * tab's icon is a little smaller than its two lines (32 px next to 20 px + 16 px), and phones leave it out: the four
- * Watch tabs only fit a 390 px phone as text.
+ * A tab's icon, left of the label; amber on the current tab. A one-line tab's outline is 20 px, a two-line tab's a
+ * little smaller than its two lines (32 px next to 20 px + 16 px).
  */
 function TabIcon({ tab }: { tab: AreaTab }) {
 	const Icon = tab.icon
@@ -186,7 +180,7 @@ const Divider = () => <span aria-hidden className="mr-1 h-5 w-px self-center bg-
 /**
  * An area's tab row. `label` names the row at its start on desktop ("Watch", "@handle"); `trailing` tabs sit at the
  * row's end after a thin divider (with `trailingEnd="desktop"`, at the end on desktop only and right after the tabs on
- * phones); `end` (the Settings gear) closes the row. Sticky under the header unless `sticky` is false (pages with their
+ * phones). Sticky under the header unless `sticky` is false (pages with their
  * own sticky bar or a full-screen layout).
  */
 export function AreaTabs({
@@ -195,7 +189,6 @@ export function AreaTabs({
 	tabs,
 	trailing,
 	trailingEnd = "always",
-	end,
 	sticky = true,
 }: {
 	label: ReactNode
@@ -204,7 +197,6 @@ export function AreaTabs({
 	tabs: AreaTab[]
 	trailing?: AreaTab[]
 	trailingEnd?: "always" | "desktop"
-	end?: ReactNode
 	sticky?: boolean
 }) {
 	const current = tabs.find((t) => t.here) ?? trailing?.find((t) => t.here)
@@ -246,15 +238,6 @@ export function AreaTabs({
 						))}
 					</span>
 				)}
-				{end && !hasTrailing && (
-					<span className="ml-auto flex h-full shrink-0 items-center gap-1 pl-3 lg:pl-8">
-						<Divider />
-						{end}
-					</span>
-				)}
-				{end && hasTrailing && (
-					<span className="flex h-full shrink-0 items-center pl-1">{end}</span>
-				)}
 			</div>
 		</nav>
 	)
@@ -277,53 +260,14 @@ function usePhoneRow(label: string, tabs: AreaTab[], trailing?: AreaTab[]) {
 	}, [key, setPhoneRow])
 }
 
-/** The Settings gear at the Profile row's end: an icon on phones, "Settings" beside it on desktop. */
-export function SettingsGear({ href, here }: { href: string; here: boolean }) {
-	const Icon = here ? CogSolid : Cog6ToothIcon
-	return (
-		<Link
-			to={href}
-			prefetch="intent"
-			aria-current={here ? "page" : undefined}
-			aria-label="Settings"
-			className={`flex items-center gap-1.5 px-2.5 text-[13px] font-medium whitespace-nowrap ${tabBox(here, "one")} ${
-				here ? "text-white" : "text-gray-500 hover:text-gray-200"
-			}`}
-		>
-			<Icon className="h-5 w-5" aria-hidden />
-			<span className="hidden lg:inline">Settings</span>
-		</Link>
-	)
-}
-
-/** The Profile row from `tasteRow()` in ./areas: tabs, visitors-only tabs and the gear. */
-export function TasteTabs({
-	row,
-	sticky,
-	before,
-}: {
-	row: TasteRow
-	sticky?: boolean
-	/** An item at the row's end before the gear (the profile's Preview key). */
-	before?: ReactNode
-}) {
-	const gear = row.gear && <SettingsGear href={row.gear.href} here={row.gear.here} />
+/** The Profile row from `tasteRow()` in ./areas: tabs and visitors-only tabs. */
+export function TasteTabs({ row, sticky }: { row: TasteRow; sticky?: boolean }) {
 	return (
 		<AreaTabs
 			label={row.label}
 			icon={row.areaIcon ? UserCircleSolid : undefined}
 			tabs={row.tabs}
 			trailing={row.trailing}
-			end={
-				before ? (
-					<>
-						{before}
-						{gear}
-					</>
-				) : (
-					gear
-				)
-			}
 			sticky={sticky}
 		/>
 	)

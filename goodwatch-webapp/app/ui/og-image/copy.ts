@@ -152,7 +152,7 @@ export const STATIC_PAGE_COPY: Record<string, PageCopy> = {
 		subtitle: "Movies and shows that fit what you love.",
 	},
 	[WATCH_PATHS.tonight]: {
-		tag: "Wishlist",
+		tag: "Want to See",
 		title: "Your watch-next list",
 		subtitle: "Everything you want to watch, and where it streams.",
 	},
@@ -289,7 +289,7 @@ export const PROFILE_CARD_COPY = {
 	tabs: {
 		seen: "Seen",
 		scores: "Scores",
-		wishlist: "Wishlist",
+		wishlist: "Want to See",
 		shows: "Shows",
 		lists: "Lists",
 		stats: "Stats",

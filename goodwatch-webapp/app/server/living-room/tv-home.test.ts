@@ -4,16 +4,10 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../title-filter/test-alias.ts"
 import type { TonightParts } from "~/server/home-doors.server"
-import type {
-	MyShows,
-	MyShowsRow,
-	MyShowsStart,
-} from "~/server/my-shows.server"
+import type { MyShows, MyShowsRow, MyShowsStart } from "~/server/my-shows.server"
 import type { TitleCard } from "~/server/title-cards.server"
 
-const { guestHome, memberHome, tonightShowIds, tvServices } = await import(
-	"./tv-home.server.ts"
-)
+const { guestHome, memberHome, tonightShowIds, tvServices } = await import("./tv-home.server.ts")
 
 const card = (media_type: "movie" | "show", tmdb_id: number): TitleCard => ({
 	key: tmdb_id * 2 + (media_type === "show" ? 1 : 0),
@@ -72,10 +66,7 @@ const toStart = (id: number): MyShowsStart => ({
 	service: "Netflix",
 })
 
-const parts = (
-	shows: Partial<MyShows>,
-	movies: TitleCard[] = [],
-): TonightParts => ({
+const parts = (shows: Partial<MyShows>, movies: TitleCard[] = []): TonightParts => ({
 	shows: {
 		continue: [],
 		start: [],
@@ -93,8 +84,7 @@ const parts = (
 	newOn: { movie: null, start: null },
 })
 
-const cardsFor = (p: TonightParts) =>
-	tonightShowIds(p).map((id) => card("show", id))
+const cardsFor = (p: TonightParts) => tonightShowIds(p).map((id) => card("show", id))
 
 test("replacement home DTO retains media provenance and Next episode language after canonical selection", async () => {
 	const { overlayMediaRow } = await import("../../utils/media-overlay-core.ts")
@@ -163,17 +153,14 @@ test("a guest's home holds the start titles and the first picture, and nothing p
 		},
 	]
 	const services = [{ id: 8, name: "Netflix", logo_path: "/netflix.jpg" }]
-	assert.deepEqual(
-		guestHome({ titles, picture: "/matrix-backdrop.jpg" }, services),
-		{
-			member: false,
-			startTitles: titles,
-			picture: "/matrix-backdrop.jpg",
-			tonight: [],
-			shows: null,
-			services,
-		},
-	)
+	assert.deepEqual(guestHome({ titles, picture: "/matrix-backdrop.jpg" }, services), {
+		member: false,
+		startTitles: titles,
+		picture: "/matrix-backdrop.jpg",
+		tonight: [],
+		shows: null,
+		services,
+	})
 })
 
 test("Tonight's pick is the Next episode of the first show to continue, then the movies, then the first show to start", () => {
@@ -189,22 +176,19 @@ test("Tonight's pick is the Next episode of the first show to continue, then the
 		["movie-1", "/watch/movies"],
 		["movie-2", "/watch/movies"],
 		["movie-3", "/watch/movies"],
-		["show-20", "/watch/shows/not-started"],
+		["show-20", "/watch/want-to-see?type=show"],
 	])
 	assert.deepEqual(tonight[0].episode, { code: "S2 E4", name: "Episode 4", runtime: 48 })
 	assert.equal(tonight[1].episode, undefined)
 })
 
 test("without a show to continue the first movie is the pick, and the first show to start follows the movies", () => {
-	const p = parts({ start: [toStart(20), toStart(21)] }, [
-		card("movie", 1),
-		card("movie", 2),
-	])
+	const p = parts({ start: [toStart(20), toStart(21)] }, [card("movie", 1), card("movie", 2)])
 	assert.deepEqual(tonightShowIds(p), [20])
 	assert.deepEqual(tonightOf(p), [
 		["movie-1", "/watch/movies"],
 		["movie-2", "/watch/movies"],
-		["show-20", "/watch/shows/not-started"],
+		["show-20", "/watch/want-to-see?type=show"],
 	])
 	// Watch next holds up to ten: ten movies leave no place for it.
 	const ten = Array.from({ length: 10 }, (_, i) => card("movie", i + 1))
@@ -212,15 +196,15 @@ test("without a show to continue the first movie is the pick, and the first show
 		tonightOf(parts({ start: [toStart(20)] }, ten)),
 		ten.map((one) => [`movie-${one.tmdb_id}`, "/watch/movies"]),
 	)
-	assert.deepEqual(
-		tonightOf(parts({ start: [toStart(20)] }, ten.slice(0, 9))).at(-1),
-		["show-20", "/watch/shows/not-started"],
-	)
+	assert.deepEqual(tonightOf(parts({ start: [toStart(20)] }, ten.slice(0, 9))).at(-1), [
+		"show-20",
+		"/watch/want-to-see?type=show",
+	])
 })
 
 test("without a show to continue and without a movie the first show to start is the pick, once", () => {
 	const p = parts({ start: [toStart(20), toStart(21)] })
-	assert.deepEqual(tonightOf(p), [["show-20", "/watch/shows/not-started"]])
+	assert.deepEqual(tonightOf(p), [["show-20", "/watch/want-to-see?type=show"]])
 })
 
 test("a show waiting for its list is no episode pick: Continue's first row must have a Next episode", () => {
@@ -230,10 +214,7 @@ test("a show waiting for its list is no episode pick: Continue's first row must 
 	assert.deepEqual(tonightOf(p), [["movie-1", "/watch/movies"]])
 	// The episode's name comes with the show's list; without it the pick has no episode line.
 	const unread = parts({ continue: [row(10, null)] })
-	assert.equal(
-		memberHome(unread, cardsFor(unread)).tonight[0].episode,
-		undefined,
-	)
+	assert.equal(memberHome(unread, cardsFor(unread)).tonight[0].episode, undefined)
 })
 
 test("a member with nothing to pick from has no Tonight, and a show the catalog lacks is left out", () => {
@@ -352,17 +333,11 @@ test("two plans or channels of one brand are one key", () => {
 		logo_path: "/a.jpg",
 	}
 	const channel = { id: 1825, name: "Max Amazon Channel", logo_path: "/c.jpg" }
-	assert.deepEqual(
-		ids(tvServices([NETFLIX, ads, MAX, channel, HULU])),
-		[8, 1899],
-	)
+	assert.deepEqual(ids(tvServices([NETFLIX, ads, MAX, channel, HULU])), [8, 1899])
 	// A plan of Netflix's stands for Netflix: Prime Video fills up, not Netflix again.
 	assert.deepEqual(ids(tvServices([ads])), [1796, 9])
 	// The key is named by the brand, whichever plan it stands for.
 	assert.equal(tvServices([ads])[0].name, "Netflix")
 	// A service without a logo in the catalog has none.
-	assert.equal(
-		tvServices([{ id: 5, name: "Plain", logo_path: "" }])[0].logo_path,
-		null,
-	)
+	assert.equal(tvServices([{ id: 5, name: "Plain", logo_path: "" }])[0].logo_path, null)
 })

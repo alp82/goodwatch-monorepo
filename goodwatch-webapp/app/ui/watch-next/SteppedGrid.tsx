@@ -189,7 +189,7 @@ export function SteppedGrid({ data, state }: { data: WatchNext; state: WatchNext
 		? `${picksWords(data.picker).words}${data.onMyServices ? " on your services" : ""}`
 		: "What's on your services"
 	const by = SORT_WORDS[data.sort]
-	const list = movies ? "movies" : "Wishlist"
+	const list = movies ? "movies" : "Want to See list"
 	return (
 		<section aria-label={`The rest of your ${list}`}>
 			<header className="mb-6 md:grid md:grid-cols-[12rem_1fr] md:gap-8">
@@ -201,7 +201,7 @@ export function SteppedGrid({ data, state }: { data: WatchNext; state: WatchNext
 							? `The rest of your movies that fit, by ${by}. Each step further down gets smaller.`
 							: filtered
 								? `${fitWords} first and largest, by ${by}; near misses follow, smaller.`
-								: `The rest of your Wishlist, by ${by}. Each step further down gets smaller.`}
+								: `The rest of your Want to See list, by ${by}. Each step further down gets smaller.`}
 					</p>
 				</div>
 			</header>
@@ -247,7 +247,7 @@ export function WorthAdding({
 							? "Worth adding"
 							: movies
 								? "Movies to start with"
-								: "Start your Wishlist"}
+								: "Start your Want to See list"}
 					</SectionHeading>
 					<p className="text-sm text-gray-400">
 						{data.onMyServices ? "Your best matches on your services. " : "Your best matches. "}
@@ -286,7 +286,9 @@ function WorthAddingCard({
 						type="button"
 						onClick={() => onWant(card)}
 						aria-pressed={wanted}
-						aria-label={wanted ? `${card.title} is on your Wishlist` : `Want to See: ${card.title}`}
+						aria-label={
+							wanted ? `${card.title} is on your Want to See list` : `Want to See: ${card.title}`
+						}
 						className={`pointer-events-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-bold shadow-lg shadow-black/50 transition-colors ${wanted ? "bg-amber-400 text-black hover:bg-amber-300" : "bg-white/95 text-black hover:bg-white"}`}
 					>
 						<BookmarkIcon className={`h-4 w-4 ${wanted ? "" : "text-amber-600"}`} aria-hidden />

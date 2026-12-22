@@ -4,6 +4,7 @@ import {
 	type FilterDefaults,
 	type FilterName,
 	type FilterState,
+	type ListSort,
 	type SortKey,
 	resolveFilterChange,
 	clearSecondaryFilters,
@@ -11,6 +12,7 @@ import {
 	filterQuery,
 	filterStateFromParams,
 	filterStateToParams,
+	listSortFromParams,
 	secondaryFilterCount,
 	sortFromParams,
 } from "~/domain/filter-state"
@@ -18,9 +20,11 @@ import { filterChangeState } from "~/ui/search/search-attribution"
 
 export interface FilterStateBinding {
 	state: FilterState
-	sort: SortKey
+	sort: ListSort
 	defaults: FilterDefaults
 	searching: boolean
+	/** The sort an address without `sort` names. */
+	plainSort: SortKey
 	/** How many of the Filters sheet's filters are active. */
 	secondaryCount: number
 	/** The filter and sort parameters alone, for fetching counts and results. */
@@ -31,7 +35,7 @@ export interface FilterStateBinding {
 	 * `also` changes other URL parameters in the same step (For you's `foryou`): two URL writes in one tick would lose
 	 * the first.
 	 */
-	setSort: (sort: SortKey, also?: (params: URLSearchParams) => void) => void
+	setSort: (sort: ListSort, also?: (params: URLSearchParams) => void) => void
 	/** A one-tap recovery: the group back at its widest. */
 	drop: (name: FilterName) => void
 	clearSecondary: () => void
@@ -50,26 +54,31 @@ export function useFilterState({
 	defaults,
 	member,
 	searching = false,
+	listed = false,
 }: {
 	defaults: FilterDefaults
 	member: boolean
 	searching?: boolean
+	/** The page shows one of the member's lists: its own order is the default sort. */
+	listed?: boolean
 }): FilterStateBinding {
 	const [params, setParams] = useSearchParams()
 	const urlKey = params.toString()
 	// Read at write time, so the setters stay the same across URL changes.
 	const latestParams = useRef(params)
 	latestParams.current = params
-	const defaultsKey = `${defaults.onMyServices}-${defaults.notSeenYet}`
+	const { onMyServices, notSeenYet } = defaults
 
 	// Parsed again only when the URL or the defaults change.
-	const fromUrl = useMemo(
-		() => ({
-			state: filterStateFromParams(params, defaults, member),
-			sort: sortFromParams(params, searching),
-		}),
-		[urlKey, defaultsKey, member, searching],
-	)
+	const fromUrl = useMemo(() => {
+		const query = new URLSearchParams(urlKey)
+		return {
+			state: filterStateFromParams(query, { onMyServices, notSeenYet }, member),
+			sort: listed ? listSortFromParams(query) : sortFromParams(query, searching),
+		}
+	}, [urlKey, onMyServices, notSeenYet, member, searching, listed])
+
+	const plainSort = searching || listed ? "relevance" : "popular"
 
 	// The change the URL hasn't caught up with yet. Any URL change (ours arriving, or back and forward) ends it.
 	const [pending, setPending] = useState<typeof fromUrl | null>(null)
@@ -81,20 +90,12 @@ export function useFilterState({
 	latest.current = current
 
 	const write = useCallback(
-		(
-			next: { state: FilterState; sort: SortKey },
-			also?: (params: URLSearchParams) => void,
-		) => {
+		(next: { state: FilterState; sort: ListSort }, also?: (params: URLSearchParams) => void) => {
 			latest.current = next
 			setPending(next)
 			setParams(
 				(previous) => {
-					const out = filterStateToParams(
-						next.state,
-						defaults,
-						new URLSearchParams(previous),
-					)
-					const plainSort = searching ? "relevance" : "popular"
+					const out = filterStateToParams(next.state, defaults, new URLSearchParams(previous))
 					if (next.sort === plainSort) out.delete("sort")
 					else out.set("sort", next.sort)
 					// A new filter starts the list from its first page.
@@ -106,17 +107,14 @@ export function useFilterState({
 				{ replace: true, preventScrollReset: true, state: filterChangeState(latestParams.current) },
 			)
 		},
-		[setParams, defaults, searching],
+		[setParams, defaults, plainSort],
 	)
 
 	const update = useCallback(
 		(change: (state: FilterState) => FilterState) =>
 			write({
 				...latest.current,
-				state: resolveFilterChange(
-					latest.current.state,
-					change(latest.current.state),
-				),
+				state: resolveFilterChange(latest.current.state, change(latest.current.state)),
 			}),
 		[write],
 	)
@@ -126,25 +124,20 @@ export function useFilterState({
 		sort: current.sort,
 		defaults,
 		searching,
+		plainSort,
 		secondaryCount: secondaryFilterCount(current.state),
-		query: useMemo(
-			() => filterQuery(current.state, current.sort, defaults),
-			[current, defaults],
-		),
+		query: useMemo(() => filterQuery(current.state, current.sort, defaults), [current, defaults]),
 		update,
 		set: useCallback(
 			(patch: Partial<FilterState>) => update((s) => ({ ...s, ...patch })),
 			[update],
 		),
 		setSort: useCallback(
-			(sort: SortKey, also?: (params: URLSearchParams) => void) =>
+			(sort: ListSort, also?: (params: URLSearchParams) => void) =>
 				write({ ...latest.current, sort }, also),
 			[write],
 		),
-		drop: useCallback(
-			(name: FilterName) => update((s) => dropFilter(s, name)),
-			[update],
-		),
+		drop: useCallback((name: FilterName) => update((s) => dropFilter(s, name)), [update]),
 		clearSecondary: useCallback(() => update(clearSecondaryFilters), [update]),
 	}
 }

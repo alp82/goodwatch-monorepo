@@ -14,24 +14,11 @@ import {
 export { pickName }
 
 // My movies' rules, for the page's parts: they read them from here, so that the module stays in this chunk.
-export {
-	TIME_CHOICES,
-	misfitWords,
-	timeLabel,
-	timeOf,
-} from "~/domain/my-movies"
-import type {
-	WatchNextSort,
-	WatchNextTierKey,
-	WatchNextTierSize,
-} from "~/domain/watch-next"
+export { TIME_CHOICES, misfitWords, timeLabel, timeOf } from "~/domain/my-movies"
+import type { WatchNextSort, WatchNextTierKey, WatchNextTierSize } from "~/domain/watch-next"
 import type { WatchNext, WatchNextTitle } from "~/server/watch-next.server"
 import { TITLE_SIDES_COPY } from "~/ui/details/hero/title-sides-copy"
-import {
-	DISCOVER_SORTS,
-	RATE_MORE,
-	type SortOption,
-} from "~/ui/filter-bar/labels"
+import { DISCOVER_SORTS, RATE_MORE, type SortOption } from "~/ui/filter-bar/labels"
 import { pickName } from "./pick-name"
 
 export { RATE_MORE }
@@ -48,7 +35,7 @@ export const SORT_OPTIONS: SortOption<WatchNextSort>[] = [
 	{
 		key: "waiting",
 		label: "Waiting longest",
-		hint: "Longest on your Wishlist",
+		hint: "Longest on your Want to See list",
 	},
 	{ key: "added", label: "Last added", hint: "Added most recently" },
 	{ ...DISCOVER_SORTS.newest, key: "newest" },
@@ -60,9 +47,7 @@ export const SORT_OPTIONS: SortOption<WatchNextSort>[] = [
  * The sorts for the viewer: Best match needs taste, so without it the option shows but can't be picked, and says why
  * while the person has too few liked titles (a guest gets the sign-up prompt under the list instead).
  */
-export const sortOptionsFor = (
-	bestMatch: WatchNext["bestMatch"],
-): SortOption<WatchNextSort>[] =>
+export const sortOptionsFor = (bestMatch: WatchNext["bestMatch"]): SortOption<WatchNextSort>[] =>
 	bestMatch.available
 		? SORT_OPTIONS
 		: SORT_OPTIONS.map((option) =>
@@ -100,9 +85,7 @@ export function moodsShort(moods: readonly MoodKey[]): string {
 export function picksShort(picker: WatchNext["picker"]): string {
 	if (!picker.picks.length) return "Any mood"
 	const first = pickName(picker, picker.picks[0])
-	return picker.picks.length === 1
-		? first
-		: `${first} +${picker.picks.length - 1}`
+	return picker.picks.length === 1 ? first : `${first} +${picker.picks.length - 1}`
 }
 
 /**
@@ -143,10 +126,7 @@ export function pickHint(picker: WatchNext["picker"]): string {
 		theme: "theme",
 		style: "style",
 	}
-	const kinds: ChoiceKind[] = [
-		...(picker.groups.length ? (["taste"] as const) : []),
-		...WORD_KINDS,
-	]
+	const kinds: ChoiceKind[] = [...(picker.groups.length ? (["taste"] as const) : []), ...WORD_KINDS]
 	const picked = kinds.filter((k) => picker.picks.some((p) => kindOf(p) === k))
 	const others = kinds.filter((k) => !picked.includes(k))
 	const list = (names: string[]) =>
@@ -154,9 +134,7 @@ export function pickHint(picker: WatchNext["picker"]): string {
 			? `${names.slice(0, -1).join(", ")}${names.length > 2 ? "," : ""} or ${names[names.length - 1]}`
 			: names[0]
 	const adds = `Another ${list(picked.map((k) => one[k]))} adds titles`
-	return others.length
-		? `${adds}; a ${list(others.map((k) => one[k]))} narrows them.`
-		: `${adds}.`
+	return others.length ? `${adds}; a ${list(others.map((k) => one[k]))} narrows them.` : `${adds}.`
 }
 
 /** "Funny", "Funny or Scary", "Funny, Scary or Sad". */
@@ -175,26 +153,24 @@ export function heroLabel(
 	picks?: { words: string; beyondMoods: boolean },
 ): string {
 	if (note === "closestToMoods")
-		return picks?.beyondMoods
-			? "Closest to your picks"
-			: "Closest to your moods"
+		return picks?.beyondMoods ? "Closest to your picks" : "Closest to your moods"
 	if (note) return "Nothing on your services; closest"
 	const m = picks ? picks.words : moodWords(moods)
 	switch (sort) {
 		case "match":
 			return m ? `Best match for ${m}` : "Best match for you"
 		case "waiting":
-			return m ? `Waiting longest in ${m}` : "Waiting longest on your Wishlist"
+			return m ? `Waiting longest in ${m}` : "Waiting longest on your Want to See list"
 		case "added":
-			return m ? `Last added in ${m}` : "Last added to your Wishlist"
+			return m ? `Last added in ${m}` : "Last added to your Want to See list"
 		case "newest":
-			return m ? `Newest release in ${m}` : "Newest release on your Wishlist"
+			return m ? `Newest release in ${m}` : "Newest release on your Want to See list"
 		case "top":
-			return m ? `Top rated in ${m}` : "Top rated on your Wishlist"
+			return m ? `Top rated in ${m}` : "Top rated on your Want to See list"
 		case "popular":
 			return m
 				? `Most popular in ${m} right now`
-				: "Most popular on your Wishlist right now"
+				: "Most popular on your Want to See list right now"
 	}
 }
 
@@ -210,10 +186,9 @@ export function movieHeroLabel(
 	picks?: { words: string; beyondMoods: boolean },
 ): string {
 	const limit = time === null ? "" : timeLabel(time).toLowerCase()
-	if (note === "nothingInTime")
-		return `Watch next · Nothing ${limit}; the closest`
+	if (note === "nothingInTime") return `Watch next · Nothing ${limit}; the closest`
 	const line = heroLabel(sort, moods, note, picks).replace(
-		/ (on|to) your Wishlist/,
+		/ (on|to) your Want to See list/,
 		" of your movies",
 	)
 	return `Watch next · ${line}${limit && !note ? `, ${limit}` : ""}`
@@ -244,10 +219,7 @@ const dayLabel = (day: string) =>
 	})
 
 /** The value the sort read for a title, in words; null when it would say nothing useful. */
-export function sortFact(
-	sort: WatchNextSort,
-	title: WatchNextTitle,
-): string | null {
+export function sortFact(sort: WatchNextSort, title: WatchNextTitle): string | null {
 	switch (sort) {
 		case "match":
 			return title.match ? `${title.match}% taste match` : null
@@ -302,16 +274,12 @@ export const TIER_NOTE: Partial<Record<WatchNextTierKey, string>> = {
 	closeToTaste: "Near the taste you picked, but not in it.",
 	otherMoods: "In another mood.",
 	elsewhere: "Not on your services.",
-	close:
-		"In one of these but not on your services, or on them but in another mood.",
+	close: "In one of these but not on your services, or on them but in another mood.",
 	notTonight: "Another mood and not on your services.",
 }
 
 /** A tier's note, in words of picks when the picks go beyond moods (the taste picker, #677). */
-export function tierNote(
-	key: WatchNextTierKey,
-	beyondMoods: boolean,
-): string | undefined {
+export function tierNote(key: WatchNextTierKey, beyondMoods: boolean): string | undefined {
 	if (!beyondMoods) return TIER_NOTE[key]
 	switch (key) {
 		case "otherPicks":

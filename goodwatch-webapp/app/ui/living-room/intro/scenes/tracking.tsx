@@ -26,10 +26,7 @@ const LANDS = Array.from({ length: COUNT }, (_, i) =>
 )
 /** How long a moment shows big before it lands: the first 1.4 s (its Want to See press reads early), never into the one before. */
 const bigOf = (i: number) =>
-	Math.min(
-		i === 0 ? 1400 : 1250,
-		(i === 0 ? LANDS[0] : LANDS[i] - LANDS[i - 1]) - 120,
-	)
+	Math.min(i === 0 ? 1400 : 1250, (i === 0 ? LANDS[0] : LANDS[i] - LANDS[i - 1]) - 120)
 /** The height of a place in the feed (card and gap), and where a moment lands (its top). */
 const STEP = 15.5
 const LAND = 64
@@ -114,11 +111,7 @@ function Card({ m, t, live }: { m: Moment; t: number; live: boolean }) {
 	if (m.kind === "landed" && m.service)
 		return (
 			<div className="intro-feed-card intro-feed-card-landed" style={style}>
-				<img
-					src={img(m.service.logo_path, "w92")}
-					alt=""
-					className="intro-feed-card-logo"
-				/>
+				<img src={img(m.service.logo_path, "w92")} alt="" className="intro-feed-card-logo" />
 				<div className="intro-feed-card-body">
 					<div className="intro-feed-card-tag">
 						<Icon kind={m.kind} />
@@ -127,11 +120,7 @@ function Card({ m, t, live }: { m: Moment; t: number; live: boolean }) {
 					<div className="intro-feed-card-title">{m.title}</div>
 					<div className="intro-feed-card-line">{m.line}</div>
 				</div>
-				<Poster
-					path={m.card.poster_path}
-					className="intro-feed-card-poster"
-					size="w154"
-				/>
+				<Poster path={m.card.poster_path} className="intro-feed-card-poster" size="w154" />
 			</div>
 		)
 	if (m.kind === "next" || m.kind === "pickup")
@@ -140,11 +129,7 @@ function Card({ m, t, live }: { m: Moment; t: number; live: boolean }) {
 				className={`intro-feed-card intro-feed-card-wide intro-feed-card-${m.kind}`}
 				style={style}
 			>
-				<img
-					src={img(m.card.backdrop_path, "w780")}
-					alt=""
-					className="intro-feed-card-art"
-				/>
+				<img src={img(m.card.backdrop_path, "w780")} alt="" className="intro-feed-card-art" />
 				<div className="intro-feed-card-wide-shade" />
 				<div className="intro-feed-card-body">
 					<div className="intro-feed-card-tag">
@@ -155,28 +140,20 @@ function Card({ m, t, live }: { m: Moment; t: number; live: boolean }) {
 					<div className="intro-feed-card-line">{m.line}</div>
 				</div>
 				<div className="intro-feed-card-progress">
-					<i
-						style={{ transform: `scaleX(${m.kind === "next" ? 0.92 : 0.38})` }}
-					/>
+					<i style={{ transform: `scaleX(${m.kind === "next" ? 0.92 : 0.38})` }} />
 				</div>
 			</div>
 		)
 	return (
 		<div className={`intro-feed-card intro-feed-card-${m.kind}`} style={style}>
-			<Poster
-				path={m.card.poster_path}
-				className="intro-feed-card-poster"
-				size="w154"
-			/>
+			<Poster path={m.card.poster_path} className="intro-feed-card-poster" size="w154" />
 			<div className="intro-feed-card-body">
 				<div className="intro-feed-card-tag">
 					<Icon kind={m.kind} />
 					{tone.label}
 				</div>
 				<div className="intro-feed-card-title">{m.title}</div>
-				{m.kind !== "wish" && (
-					<div className="intro-feed-card-line">{m.line}</div>
-				)}
+				{m.kind !== "wish" && <div className="intro-feed-card-line">{m.line}</div>}
 			</div>
 			{/* The Want to See button sits beside the title, at the card's end, so it always fits inside. */}
 			{m.kind === "wish" && (
@@ -197,11 +174,9 @@ function Card({ m, t, live }: { m: Moment; t: number; live: boolean }) {
 					</span>
 					<span
 						className={`intro-feed-pill intro-feed-pill-off ${live ? "intro-feed-a" : ""}`}
-						style={
-							live ? at(["intro-feed-pop", t + 860, 520, DEAL]) : undefined
-						}
+						style={live ? at(["intro-feed-pop", t + 860, 520, DEAL]) : undefined}
 					>
-						✓ On your Wishlist
+						✓ On your list
 					</span>
 				</div>
 			)}
@@ -232,11 +207,8 @@ function netflixMovie(data: SceneProps["data"]) {
 			c.poster_path &&
 			c.services?.some((s) => s.logo_path && /^netflix$/i.test(s.name)),
 	)
-	const movie =
-		order.flatMap((t) => onNetflix.find((c) => c.title === t) ?? [])[0] ??
-		onNetflix[0]
-	const service =
-		movie?.services?.find((s) => /^netflix$/i.test(s.name)) ?? null
+	const movie = order.flatMap((t) => onNetflix.find((c) => c.title === t) ?? [])[0] ?? onNetflix[0]
+	const service = movie?.services?.find((s) => /^netflix$/i.test(s.name)) ?? null
 	return movie && service ? { movie, service } : null
 }
 
@@ -261,7 +233,7 @@ function moments(data: SceneProps["data"]): Moment[] | null {
 			kind: "landed",
 			card: movie,
 			title: `Now on ${service.name}`,
-			line: `${movie.title}, from your Wishlist`,
+			line: `${movie.title}, from your list`,
 			big: "We tell you when it lands.",
 			service,
 		},
@@ -283,7 +255,7 @@ function moments(data: SceneProps["data"]): Moment[] | null {
 			kind: "start",
 			card: start,
 			title: start.title,
-			line: "From your Wishlist",
+			line: "From your list",
 			big: "Start something new.",
 		},
 	]
@@ -301,9 +273,7 @@ function scrollKeyframes(name: string) {
 	// After the last moment the feed keeps its speed for an instant and eases to a stop: an exponential slow-down,
 	// sampled finely enough that the linear pieces between keyframes read as one curve.
 	const settle: [number, number][] = [
-		...[80, 200, 360, 560, 800, 1100, 1500].filter(
-			(dt) => dt < TRACKING_MS - end,
-		),
+		...[80, 200, 360, 560, 800, 1100, 1500].filter((dt) => dt < TRACKING_MS - end),
 		TRACKING_MS - end,
 	].map((dt) => [
 		end + dt,
@@ -357,7 +327,7 @@ export function Tracking({ data }: SceneProps) {
 						className="intro-feed-line intro-feed-a intro-feed-flow-line"
 						style={at(["intro-feed-rise", LINE_AT, 800])}
 					>
-						<span className="block">Your Wishlist and your shows,</span>
+						<span className="block">What you want to see and your shows,</span>
 						<span className="block">
 							on every service. <b>In one feed.</b>
 						</span>

@@ -8,22 +8,13 @@ const { heroLabel, movieHeroLabel, runtimeLabel, tierGridClass, TIER_LABEL } =
 
 test("Watch next's hero line is unchanged", () => {
 	assert.equal(heroLabel("match", [], null), "Best match for you")
-	assert.equal(heroLabel("top", [], null), "Top rated on your Wishlist")
-	assert.equal(
-		heroLabel("match", [], "nothingOnServices"),
-		"Nothing on your services; closest",
-	)
+	assert.equal(heroLabel("top", [], null), "Top rated on your Want to See list")
+	assert.equal(heroLabel("match", [], "nothingOnServices"), "Nothing on your services; closest")
 })
 
 test("My movies' hero line names tonight's movie and the time chosen", () => {
-	assert.equal(
-		movieHeroLabel("match", [], null, null),
-		"Watch next · Best match for you",
-	)
-	assert.equal(
-		movieHeroLabel("match", [], null, 120),
-		"Watch next · Best match for you, up to 2h",
-	)
+	assert.equal(movieHeroLabel("match", [], null, null), "Watch next · Best match for you")
+	assert.equal(movieHeroLabel("match", [], null, 120), "Watch next · Best match for you, up to 2h")
 	assert.equal(
 		movieHeroLabel("top", ["funny"], null, 90),
 		"Watch next · Top rated in Funny, up to 1h 30",
@@ -32,10 +23,7 @@ test("My movies' hero line names tonight's movie and the time chosen", () => {
 		movieHeroLabel("waiting", [], null, null),
 		"Watch next · Waiting longest of your movies",
 	)
-	assert.equal(
-		movieHeroLabel("added", [], null, null),
-		"Watch next · Last added of your movies",
-	)
+	assert.equal(movieHeroLabel("added", [], null, null), "Watch next · Last added of your movies")
 	assert.equal(
 		movieHeroLabel("popular", [], null, null),
 		"Watch next · Most popular of your movies right now",
@@ -58,29 +46,13 @@ test("when nothing fits, My movies says what the closest movie is closest to", (
 })
 
 test("no line of My movies says film or Wishlist", () => {
-	for (const sort of [
-		"match",
-		"waiting",
-		"added",
-		"newest",
-		"top",
-		"popular",
-	] as const)
+	for (const sort of ["match", "waiting", "added", "newest", "top", "popular"] as const)
 		for (const time of [null, 120])
-			assert.doesNotMatch(
-				movieHeroLabel(sort, [], null, time),
-				/film|wishlist/i,
-			)
-	assert.equal(
-		runtimeLabel({ media_type: "movie", runtime: null }, "Movie"),
-		"Movie",
-	)
+			assert.doesNotMatch(movieHeroLabel(sort, [], null, time), /film|wishlist/i)
+	assert.equal(runtimeLabel({ media_type: "movie", runtime: null }, "Movie"), "Movie")
 	// Watch next keeps its word.
 	assert.equal(runtimeLabel({ media_type: "movie", runtime: null }), "Film")
-	assert.equal(
-		runtimeLabel({ media_type: "movie", runtime: 132 }, "Movie"),
-		"2h 12m",
-	)
+	assert.equal(runtimeLabel({ media_type: "movie", runtime: 132 }, "Movie"), "2h 12m")
 	assert.equal(TIER_LABEL.notTonightsFit, "Not a fit right now")
 })
 
@@ -131,22 +103,32 @@ test("the taste picker's picks in words: one kind with or, kinds with and (#677)
 		heroLabel("match", [], null, picksWords(mixed)),
 		"Best match for Dark, psychological thrillers and Slow burn",
 	)
-	assert.equal(
-		heroLabel("match", [], "closestToMoods", picksWords(mixed)),
-		"Closest to your picks",
-	)
+	assert.equal(heroLabel("match", [], "closestToMoods", picksWords(mixed)), "Closest to your picks")
 	assert.equal(tierNote("otherMoods", false), "In another mood.")
 	assert.equal(tierNote("otherPicks", true), "Missing something you picked.")
 })
 
 test("the picker's hint says what another pick does, and when there is no room (#677)", async () => {
 	const { pickHint } = await import("./labels.ts")
-	const picker = { picks: [] as string[], fitting: 0, groups: [], choices: [], forYou: [], narrow: [] }
+	const picker = {
+		picks: [] as string[],
+		fitting: 0,
+		groups: [],
+		choices: [],
+		forYou: [],
+		narrow: [],
+	}
 	assert.equal(pickHint(picker), "Mix moods, themes, and styles.")
 	assert.equal(
 		pickHint({ ...picker, picks: ["m:funny"] }),
 		"Another mood adds titles; a theme or style narrows them.",
 	)
-	assert.equal(pickHint({ ...picker, picks: ["m:funny", "t:crime"] }), "Another mood or theme adds titles; a style narrows them.")
-	assert.equal(pickHint({ ...picker, picks: ["m:funny", "t:crime", "s:slow"] }), "Remove one to pick another.")
+	assert.equal(
+		pickHint({ ...picker, picks: ["m:funny", "t:crime"] }),
+		"Another mood or theme adds titles; a style narrows them.",
+	)
+	assert.equal(
+		pickHint({ ...picker, picks: ["m:funny", "t:crime", "s:slow"] }),
+		"Remove one to pick another.",
+	)
 })

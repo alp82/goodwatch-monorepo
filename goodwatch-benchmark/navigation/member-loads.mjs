@@ -33,7 +33,7 @@ const routes = [
 	["/show/1399-game-of-thrones", "routes/show.$showKey"],
 	["/movies/top", "routes/$type.top"],
 	["/discover", "routes/discover.($type)"],
-	["/watch/movies/want", "routes/watch.movies.$list"],
+	["/watch/want-to-see", "routes/watch.want-to-see"],
 	["/u/alp82", "routes/u.$handle._index"],
 ]
 const rows = []

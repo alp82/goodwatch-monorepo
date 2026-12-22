@@ -1,16 +1,18 @@
-// The keys that open the menu: the Menu button at the header's right end (desktop) and the raised GoodWatch G in the
-// middle of the dock (phones). Members get the account menu, guests a smaller menu with search, the main pages and
-// Sign in. Both keys are in every page's first load; the menus load on first use (AccountMenu.tsx, mounted by
-// ui/navigation/LazyDialogs.tsx). On desktop guests keep Sign in and Sign up in the header (GuestKeys).
+// The keys at the bars' fixed places. Members open the account menu from their picture, at the right end of the desktop
+// header and of the phone's top bar, and Search from the raised key in the middle of the dock. Guests have the raised
+// GoodWatch G there, which opens a smaller menu with search, the main pages and Sign in; on desktop they keep Sign in and
+// Sign up in the header (GuestKeys). The keys are in every page's first load; the menus load on first use
+// (AccountMenu.tsx, mounted by ui/navigation/LazyDialogs.tsx).
 //
 // `data-account-key` marks them: the menu ignores presses on them when it closes on an outside press, gives focus back
 // to the one on show, and the Feedback tab hides on phones only where one is (its way in is the menu's Feedback row).
-import { Bars3Icon } from "@heroicons/react/24/outline"
-import { Link } from "@remix-run/react"
-import type { ComponentType, SVGProps } from "react"
+import { MagnifyingGlassIcon } from "@heroicons/react/24/solid"
+import { Link, useLocation } from "@remix-run/react"
+import type { ComponentProps, ReactNode } from "react"
+import { handleOf, tastePath } from "~/domain/member-paths"
 import { SiteEmblem } from "~/ui/brand/SiteArtwork"
-import { useNavigation } from "~/ui/navigation/NavigationContext"
-import { useUser } from "~/utils/auth"
+import { useNavigation, usePathViewer } from "~/ui/navigation/NavigationContext"
+import { holdKeyboardForSearch, preloadOnIntent } from "~/ui/navigation/Search"
 import { useAuthHref } from "~/utils/auth-href"
 import { AccountAvatar } from "./AccountAvatar"
 import { useAccountSummary } from "./useAccountSummary"
@@ -19,7 +21,7 @@ import { PrimaryButton } from "~/ui/button/PrimaryButton"
 /** The id of the account menu's panel, for aria-controls. */
 export const ACCOUNT_MENU_ID = "account-menu"
 
-/** The account key on show (the header's on desktop, the dock's on phones), to hand focus back to. */
+/** The account key on show (the header's on desktop, the top bar's or the dock's on phones), to hand focus back to. */
 export const visibleAccountKey = () =>
 	[...document.querySelectorAll<HTMLElement>("[data-account-key]")].find(
 		(el) => el.isConnected && el.getClientRects().length > 0 && !el.closest("[inert]"),
@@ -40,66 +42,83 @@ function useMenuKey() {
 	}
 }
 
-/** Desktop, members: the Menu button at the header's right end. */
-export function HeaderMenuKey() {
+/** True on the member's own pages (their profile, their lists, Settings): the picture is where you are. */
+function useOnOwnPages() {
+	const pathname = useLocation().pathname.toLowerCase()
+	const viewer = usePathViewer()
+	const handle = handleOf(viewer)
+	return [
+		"/settings",
+		"/lists",
+		"/taste",
+		...(handle ? [tastePath(handle).toLowerCase()] : []),
+	].some((page) => pathname === page || pathname.startsWith(`${page}/`))
+}
+
+/** Members: their picture, at the right end of the desktop header and of the phone's top bar. */
+export function PictureKey() {
 	const { open, props } = useMenuKey()
+	const me = useAccountSummary()
+	const here = useOnOwnPages()
 	return (
 		<button
 			{...props}
-			className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-3.5 pl-3 text-[14px] font-bold ring-1 ring-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${open ? "bg-white/10" : "hover:bg-white/[0.07]"}`}
+			aria-label="Your account"
+			title="Your account"
+			className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full ring-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${open || here ? "ring-amber-400" : "ring-white/20 hover:ring-white/50"}`}
 		>
-			<SiteEmblem height={18} />
-			Menu
-			<Bars3Icon className="size-5 text-gray-400" aria-hidden />
+			<AccountAvatar url={me.avatarUrl} color={me.color} initial={me.initial} size={36} />
 		</button>
 	)
 }
 
-/**
- * Phones: the GoodWatch G raised over the middle of the dock, set in a ring of the dock's colour so it reads as cut
- * into the bar. The dock leaves its column empty.
- */
-export function DockMenuKey() {
-	const { open, props } = useMenuKey()
+/** The key raised over the middle of the dock, set in a ring of the dock's colour so it reads as cut into the bar. */
+function RaisedKey({
+	lit,
+	children,
+	...props
+}: ComponentProps<"button"> & { lit: boolean; children: ReactNode }) {
 	return (
 		<button
+			type="button"
 			{...props}
-			aria-label="Menu"
 			className="absolute -top-[22px] left-1/2 flex size-[66px] -translate-x-1/2 cursor-pointer items-center justify-center rounded-full bg-gray-950"
 		>
 			<span
-				className={`flex size-[52px] items-center justify-center rounded-full bg-gradient-to-br from-white/[0.14] to-white/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 ${open ? "ring-amber-400" : "ring-white/15"}`}
+				className={`flex size-[52px] items-center justify-center rounded-full bg-gradient-to-br from-white/[0.14] to-white/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 ${lit ? "ring-amber-400" : "ring-white/15"}`}
 			>
-				<SiteEmblem height={24} />
+				{children}
 			</span>
 		</button>
 	)
 }
 
-/** The Profile area key's icon: the member's avatar (lit: an amber rim), the outline icon for guests. */
-export function ProfileKeyIcon({
-	size,
-	on,
-	fallback: Fallback,
-}: {
-	size: number
-	on: boolean
-	fallback: ComponentType<SVGProps<SVGSVGElement>>
-}) {
-	const { user } = useUser()
-	const me = useAccountSummary()
-	if (!user)
-		return (
-			<Fallback
-				style={{ width: size, height: size }}
-				className={on ? "text-amber-300" : ""}
-				aria-hidden
-			/>
-		)
+/** Phones, members: Search, ready to type. */
+export function DockSearchKey() {
+	const navigation = useNavigation()
 	return (
-		<span className={`flex rounded-full p-[1.5px] ${on ? "bg-amber-400" : "bg-white/20"}`}>
-			<AccountAvatar url={me.avatarUrl} color={me.color} initial={me.initial} size={size - 3} />
-		</span>
+		<RaisedKey
+			lit={navigation.searchOpen}
+			aria-label="Search"
+			aria-haspopup="dialog"
+			{...preloadOnIntent}
+			onClick={() => {
+				holdKeyboardForSearch()
+				navigation.setSearchOpen(true)
+			}}
+		>
+			<MagnifyingGlassIcon className="size-6 text-amber-400" aria-hidden />
+		</RaisedKey>
+	)
+}
+
+/** Phones, guests: the GoodWatch G, which opens the menu. */
+export function DockMenuKey() {
+	const { open, props } = useMenuKey()
+	return (
+		<RaisedKey lit={open} {...props} aria-label="Menu">
+			<SiteEmblem height={24} />
+		</RaisedKey>
 	)
 }
 

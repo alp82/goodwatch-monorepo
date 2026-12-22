@@ -33,22 +33,16 @@ const severance = titleKey("show", 95396)
 const dune = titleKey("movie", 438631)
 const names = {
 	title: (key: number) => ({ [severance]: "Severance", [dune]: "Dune" })[key],
-	person: (id: number) =>
-		({ 1245: "Scarlett Johansson", 525: "Christopher Nolan" })[id],
+	person: (id: number) => ({ 1245: "Scarlett Johansson", 525: "Christopher Nolan" })[id],
 	service: (id: number) => ({ 8: "Netflix", 337: "Disney Plus" })[id],
-	tasteGroup: (key: string) =>
-		({ "movie-603": "Slow sci-fi", "2": "Big laughs" })[key],
-	ageStep: (age: number) =>
-		[...LADDER.steps].reverse().find((step) => step.age <= age)?.label,
+	tasteGroup: (key: string) => ({ "movie-603": "Slow sci-fi", "2": "Big laughs" })[key],
+	ageStep: (age: number) => [...LADDER.steps].reverse().find((step) => step.age <= age)?.label,
 }
 
 /** The URL as the page reads it: after the loader's redirects, its state, chips, tab value lines and sort. */
 function open(
 	href: string,
-	{
-		member = true,
-		ladder = LADDER,
-	}: { member?: boolean; ladder?: typeof LADDER } = {},
+	{ member = true, ladder = LADDER }: { member?: boolean; ladder?: typeof LADDER } = {},
 ) {
 	const url = new URL(href, "https://goodwatch.app")
 	let params = url.searchParams
@@ -75,10 +69,7 @@ function open(
 		tasteGroup: names.tasteGroup,
 	}
 	const values = Object.fromEntries(
-		Object.entries(tabValues(state, context, names)).map(([tab, value]) => [
-			tab,
-			value.value,
-		]),
+		Object.entries(tabValues(state, context, names)).map(([tab, value]) => [tab, value.value]),
 	)
 	return {
 		params,
@@ -100,16 +91,8 @@ const LINKS: {
 }[] = [
 	{
 		href: "/discover?withGenres=18,35&minScore=75&withStreamingProviders=8,337&sortBy=aggregated_score&sortDirection=desc&type=movies",
-		params:
-			"type=movie&genres=Drama%2CComedy&services=8%2C337&score=70&sort=top",
-		chips: [
-			"Netflix or Disney Plus",
-			"Not seen yet",
-			"Movies",
-			"Drama",
-			"Comedy",
-			"Score 70+",
-		],
+		params: "type=movie&genres=Drama%2CComedy&services=8%2C337&score=70&sort=top",
+		chips: ["Netflix or Disney Plus", "Not seen yet", "Movies", "Drama", "Comedy", "Score 70+"],
 		sort: "top",
 	},
 	{
@@ -130,12 +113,7 @@ const LINKS: {
 	{
 		href: "/discover?similarTitles=95396:show&withCast=1245&withCrew=525&withCastCombinationType=AND",
 		params: "similar=2000000095396&people=1245%2C525",
-		chips: [
-			"Like Severance",
-			"with Scarlett Johansson",
-			"with Christopher Nolan",
-			...MINE,
-		],
+		chips: ["Like Severance", "with Scarlett Johansson", "with Christopher Nolan", ...MINE],
 	},
 	{
 		href: "/discover?minYear=1990&maxYear=1999&minRuntime=80&maxRuntime=120",
@@ -164,14 +142,7 @@ const LINKS: {
 	},
 	{
 		href: "/discover?moods=funny,dark&themes=mystery&styles=animated&genres=Drama,Comedy&all=moods",
-		chips: [
-			...MINE,
-			"Funny and Dark",
-			"Mystery",
-			"Animated",
-			"Drama",
-			"Comedy",
-		],
+		chips: [...MINE, "Funny and Dark", "Mystery", "Animated", "Drama", "Comedy"],
 	},
 	{
 		href: "/discover?services=any&streamingCountry=GB",
@@ -198,13 +169,7 @@ const LINKS: {
 	},
 	{
 		href: "/discover?match=outside&seen=1&wishlist=1&taste=movie-603",
-		chips: [
-			"On my services",
-			"Slow sci-fi",
-			"Seen before",
-			"On your wishlist",
-			"Outside your usual",
-		],
+		chips: ["On my services", "Slow sci-fi", "Seen before", "On Want to See", "Outside your usual"],
 	},
 	{
 		href: "/discover?taste=2,movie-603&match=90",
@@ -221,12 +186,7 @@ const LINKS: {
 	},
 	{
 		href: "/discover?productionCountries=KR,JP&restOfWorld=1",
-		chips: [
-			...MINE,
-			"Rest of the world",
-			"Made in South Korea",
-			"Made in Japan",
-		],
+		chips: [...MINE, "Rest of the world", "Made in South Korea", "Made in Japan"],
 	},
 	{
 		href: "/discover?votes=1000-&rank=-500&budget=100-&boxOffice=-50&returns=hit",
@@ -241,22 +201,11 @@ const LINKS: {
 	},
 	{
 		href: "/discover?type=show&seasons=1-2&showStatus=ended&hours=-20",
-		chips: [
-			...MINE,
-			"Shows",
-			"1 to 2 seasons",
-			"Up to 20 h to finish",
-			"Ended",
-		],
+		chips: [...MINE, "Shows", "1 to 2 seasons", "Up to 20 h to finish", "Ended"],
 	},
 	{
 		href: "/discover?loved=show:95396&disliked=movie:438631&people=1245",
-		chips: [
-			"More like Severance",
-			"Less like Dune",
-			"with Scarlett Johansson",
-			...MINE,
-		],
+		chips: ["More like Severance", "Less like Dune", "with Scarlett Johansson", ...MINE],
 	},
 	{
 		href: "/discover?maxScore=60&fingerprintConditions=x",
@@ -283,18 +232,15 @@ test("the bar's value lines name what old links choose", () => {
 		you: "Any match · Not seen yet",
 	})
 	assert.equal(
-		open("/discover?minYear=1990&maxYear=1999&minRuntime=80&maxRuntime=120")
-			.values.watch,
+		open("/discover?minYear=1990&maxYear=1999&minRuntime=80&maxRuntime=120").values.watch,
 		"My services · 80–120 min · 1990–1999",
 	)
 	assert.equal(
-		open("/discover?match=outside&seen=1&wishlist=1&taste=movie-603").values
-			.you,
+		open("/discover?match=outside&seen=1&wishlist=1&taste=movie-603").values.you,
 		"Outside your usual · Slow sci-fi +2",
 	)
 	assert.equal(
-		open("/discover?loved=show:95396&disliked=movie:438631&people=1245").values
-			.search,
+		open("/discover?loved=show:95396&disliked=movie:438631&people=1245").values.search,
 		"Scarlett Johansson, Loved: Severance +1",
 	)
 })
@@ -311,9 +257,7 @@ test("a rating country shows once its ladder answers", () => {
 		],
 	}
 	const href = "/discover?ratingCountry=DE&age=12"
-	assert.ok(
-		open(href, { ladder: germany }).chips.includes("Ratings in Germany"),
-	)
+	assert.ok(open(href, { ladder: germany }).chips.includes("Ratings in Germany"))
 	// Before the first answer there is no ladder: the age choices wait, the URL keeps them.
 	const read = open(href, { ladder: null as unknown as typeof LADDER })
 	assert.deepEqual(read.chips, MINE)
@@ -327,7 +271,5 @@ test("guests keep their own defaults and drop member choices", () => {
 		}).chips,
 		[],
 	)
-	assert.deepEqual(open("/discover?unseen=1", { member: false }).chips, [
-		"Not seen yet",
-	])
+	assert.deepEqual(open("/discover?unseen=1", { member: false }).chips, ["Not seen yet"])
 })

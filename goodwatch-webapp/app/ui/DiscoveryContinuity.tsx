@@ -16,9 +16,7 @@ const SAVE_EVERY = 250
 
 function read(): Context {
 	try {
-		const stored = JSON.parse(
-			localStorage.getItem(key) || "null",
-		) as Context | null
+		const stored = JSON.parse(localStorage.getItem(key) || "null") as Context | null
 		return stored
 			? {
 					...stored,
@@ -63,12 +61,10 @@ export function DiscoveryContinuity() {
 				return
 			const link = (event.target as Element | null)?.closest?.("a[href]")
 			if (!(link instanceof HTMLAnchorElement)) return
-			if (
-				(link.target && link.target !== "_self") ||
-				link.hasAttribute("download")
-			)
-				return
+			if ((link.target && link.target !== "_self") || link.hasAttribute("download")) return
 			if (link.origin !== window.location.origin || link.hash) return
+			// Movies, Shows and both together say exactly what they open: "both" is the address without a type.
+			if (link.closest("[data-kind-filter]")) return
 			const target = restoredEntry(link.pathname, link.search, read())
 			if (!target) return
 			event.preventDefault()
@@ -89,9 +85,7 @@ export function DiscoveryContinuity() {
 		// still gets its last filters. A client-side replace keeps the document, so this costs one loader run, not a
 		// reload of the whole page.
 		const restored =
-			entering && !fromTv
-				? restoredEntry(location.pathname, location.search, stored)
-				: null
+			entering && !fromTv ? restoredEntry(location.pathname, location.search, stored) : null
 		if (restored) {
 			navigate(restored, { replace: true })
 			return
@@ -107,10 +101,7 @@ export function DiscoveryContinuity() {
 		const restore = () => {
 			if (!restoring) return
 			window.scrollTo({ top: target, behavior: "instant" })
-			if (
-				Math.abs(window.scrollY - target) < 2 ||
-				performance.now() - started > 5000
-			)
+			if (Math.abs(window.scrollY - target) < 2 || performance.now() - started > 5000)
 				restoring = false
 			else frame = requestAnimationFrame(restore)
 		}

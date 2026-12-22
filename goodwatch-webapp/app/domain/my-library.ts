@@ -1,5 +1,5 @@
 import { unratedTitles } from "./unrated-titles.ts"
-import { GUEST, type PathViewer, ratePath, statusHome } from "./member-paths.ts"
+import { GUEST, type PathViewer, ratePath, statusHome, wantToSeePath } from "./member-paths.ts"
 // My library (#385): every title a member has marked, one status at a time. Want to see and Seen are the two main
 // choices; Watching, On hold, Dropped and Not rated are one step away in a drop-down. Pure and shared by the server
 // and the browser. The counts and the order of a list are made from the member data map alone; only the cards of
@@ -232,23 +232,6 @@ export function watchedWords(
 	return at === null ? "Date unknown" : dayWords(at, now)
 }
 
-/** When a title was added to the Wishlist: "Added today", "Added 3 days ago", "Added 5 months ago". */
-export function addedWords(addedAt: Date | string | number, now: number): string {
-	const days = Math.max(
-		0,
-		Math.floor(now / 86_400_000) - Math.floor(new Date(addedAt).getTime() / 86_400_000),
-	)
-	if (days < 1) return "Added today"
-	if (days < 2) return "Added yesterday"
-	if (days < 30) return `Added ${days} days ago`
-	if (days < 365) {
-		const months = Math.max(1, Math.round(days / 30))
-		return `Added ${months === 1 ? "a month" : `${months} months`} ago`
-	}
-	const years = Math.floor(days / 365)
-	return `Added ${years === 1 ? "over a year" : `${years} years`} ago`
-}
-
 // ---------------------------------------------------------------------------------------------------------
 // List destinations in Watch and Taste. Legacy route helpers stay until the redirect routes move.
 
@@ -275,6 +258,11 @@ export function statusPage(
 	choice: Pick<LibraryChoice, "status"> & Partial<LibraryChoice>,
 	viewer: PathViewer = GUEST,
 ): string {
+	if (choice.status === "want")
+		return wantToSeePath(choice.kind, {
+			sort: choice.sort === "title" ? "title" : null,
+			find: choice.q?.trim(),
+		})
 	const params = libraryParams({
 		sort: null,
 		kind: "all",
@@ -282,7 +270,7 @@ export function statusPage(
 		...choice,
 	})
 	params.delete("status")
-	if (choice.status !== "want") params.delete("type")
+	params.delete("type")
 	const query = params.toString()
 	const path = statusHome(choice.status, choice.kind ?? "all", viewer)
 	return `${path}${query ? `?${query}` : ""}`

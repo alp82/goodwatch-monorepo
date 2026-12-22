@@ -15,11 +15,7 @@ import { beforeEach, test } from "node:test"
 
 const { registerHooks } = nodeModule as unknown as {
 	registerHooks(hooks: {
-		load(
-			url: string,
-			context: unknown,
-			next: (url: string, context: unknown) => unknown,
-		): unknown
+		load(url: string, context: unknown, next: (url: string, context: unknown) => unknown): unknown
 	}): void
 }
 registerHooks({
@@ -59,12 +55,8 @@ const { holdTasteRebuildsForTest } = await import("./taste/member.server.ts")
 holdTasteRebuildsForTest()
 const { setCrateClientForTest } = await import("../utils/crate.ts")
 const { updateWishList } = await import("./wishList.server.ts")
-const { updateWishListMany, updateNotInterestedMany } = await import(
-	"./library-many.server.ts"
-)
-const { withDeferredUserDataReset, resetUserDataCache } = await import(
-	"./userData.server.ts"
-)
+const { updateWishListMany, updateNotInterestedMany } = await import("./library-many.server.ts")
+const { withDeferredUserDataReset, resetUserDataCache } = await import("./userData.server.ts")
 
 const statements: { sql: string; params: unknown[] }[] = []
 beforeEach(() => {
@@ -82,8 +74,7 @@ beforeEach(() => {
 		},
 	})
 })
-const of = (prefix: string) =>
-	statements.filter((statement) => statement.sql.startsWith(prefix))
+const of = (prefix: string) => statements.filter((statement) => statement.sql.startsWith(prefix))
 const MEMBER = "member-test"
 
 test("Adding 50 titles to the Wishlist is one insert, one Not interested clear per media type and one reset", async () => {
@@ -105,10 +96,7 @@ test("Adding 50 titles to the Wishlist is one insert, one Not interested clear p
 	assert.equal(result.rowcount, 50)
 	const inserts = of("INSERT INTO user_wishlist")
 	assert.equal(inserts.length, 1)
-	assert.match(
-		inserts[0].sql,
-		/ON CONFLICT \("user_id", "tmdb_id", "media_type"\) DO NOTHING$/,
-	)
+	assert.match(inserts[0].sql, /ON CONFLICT \("user_id", "tmdb_id", "media_type"\) DO NOTHING$/)
 	assert.equal(inserts[0].params.length, 50 * 5, "duplicates are written once")
 	assert.deepEqual(
 		of("DELETE FROM user_not_interested").map((s) => s.params.slice(0, 2)),
@@ -117,11 +105,7 @@ test("Adding 50 titles to the Wishlist is one insert, one Not interested clear p
 			[MEMBER, "show"],
 		],
 	)
-	assert.equal(
-		of("REFRESH TABLE user_score").length,
-		1,
-		"one member data refresh",
-	)
+	assert.equal(of("REFRESH TABLE user_score").length, 1, "one member data refresh")
 })
 
 test("Removing many Wishlist titles and setting Not interested take one statement per media type", async () => {
@@ -151,11 +135,7 @@ test("Removing many Wishlist titles and setting Not interested take one statemen
 		action: "add",
 	})
 	assert.equal(of("INSERT INTO user_not_interested").length, 1)
-	assert.equal(
-		of("DELETE FROM user_wishlist").length,
-		2,
-		"set takes them off the Wishlist",
-	)
+	assert.equal(of("DELETE FROM user_wishlist").length, 2, "set takes them off the Want to See list")
 	assert.equal(of("REFRESH TABLE user_score").length, 1)
 })
 

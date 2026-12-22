@@ -578,23 +578,16 @@
       ]
     },
     {
-      "id": "wishlist-tsx",
-      "route": "watch.movies.$list.tsx",
-      "examples": ["/watch/movies/want"],
+      "id": "watch-want-to-see-tsx",
+      "route": "watch.want-to-see.tsx",
+      "examples": ["/watch/want-to-see"],
       "tier": "P2",
       "audience": ["guest", "member"],
       "verification": [
         {
-          "path": "/watch/movies/want",
+          "path": "/watch/want-to-see",
           "status": null,
-          "reason": "Member credentials required; not checked in guest baseline"
-        },
-        {
-          "path": "/watch/movies/want",
-          "status": 503,
-          "checkedAt": "2026-11-23T07:51:36.613Z",
-          "audience": "guest",
-          "reason": "Live document request returned this status."
+          "reason": "New page; not checked yet"
         }
       ]
     },
@@ -1066,7 +1059,7 @@
     {
       "id": "watch-shows-list-tsx",
       "route": "watch.shows.$list.tsx",
-      "examples": ["/watch/shows/watching", "/watch/shows/not-started"],
+      "examples": ["/watch/shows/watching", "/watch/shows/on-hold"],
       "tier": "P2",
       "audience": ["guest", "member"],
       "verification": [
@@ -1829,6 +1822,10 @@
     {
       "route": "api.update-wishlist.tsx",
       "reason": "API resource, not an HTML page"
+    },
+    {
+      "route": "watch.movies.want.tsx",
+      "reason": "Redirect to /watch/want-to-see"
     },
     {
       "route": "api.user-data.tsx",

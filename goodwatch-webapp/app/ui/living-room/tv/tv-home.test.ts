@@ -115,10 +115,12 @@ test("a guest's home tiles are the machine's apps; a member's home is Start, wit
 		[guest, pool],
 	] as const)
 		assert.deepEqual(
-			homeApps(data, p).map((tile) => `app:${tile.app}`).sort(),
-			tvItems({ name: "home" }, tvContextOf(data, p)).filter((item) =>
-				item.startsWith("app:"),
-			).sort(),
+			homeApps(data, p)
+				.map((tile) => `app:${tile.app}`)
+				.sort(),
+			tvItems({ name: "home" }, tvContextOf(data, p))
+				.filter((item) => item.startsWith("app:"))
+				.sort(),
 		)
 	const start = tvItems({ name: "home" }, tvContextOf(member, null))
 	assert.deepEqual(
@@ -158,10 +160,7 @@ test("a member's Tonight and My shows come with the loader, and need no pool", (
 	)
 	assert.deepEqual(apps[0].art, { kind: "backdrop", path: "/backdrop-10.jpg" })
 	assert.equal(apps[0].line, "One pick at a time, your next episode first.")
-	assert.equal(
-		homeApps(member, null, true)[2].line,
-		`${TASTE_GROUPS_NAME.title}.`,
-	)
+	assert.equal(homeApps(member, null, true)[2].line, `${TASTE_GROUPS_NAME.title}.`)
 	assert.equal(apps[3].name, "My shows")
 	// The first show to continue is Tonight's pick: the My shows tile shows the next show.
 	assert.deepEqual(apps[3].art, { kind: "backdrop", path: "/backdrop-11.jpg" })
@@ -179,18 +178,12 @@ test("a member's Tonight and My shows come with the loader, and need no pool", (
 	// The pool changes the Discover tile's posters only.
 	assert.deepEqual(tonightPicks(member, pool), member.tonight)
 	assert.deepEqual(artOf(member, pool, "tonight"), apps[0].art)
-	assert.deepEqual(
-		artOf(member, pool, "discover"),
-		artOf(guest, pool, "discover"),
-	)
+	assert.deepEqual(artOf(member, pool, "discover"), artOf(guest, pool, "discover"))
 })
 
 test("a member's Tonight from the Wishlist says so, and with one show the tiles share its picture", () => {
 	const movies = { ...member, tonight: member.tonight.slice(1) }
-	assert.equal(
-		homeApps(movies, null)[0].line,
-		"One pick at a time, from your Wishlist.",
-	)
+	assert.equal(homeApps(movies, null)[0].line, "One pick at a time, from your Want to See list.")
 	const one: TvHomeData = {
 		...member,
 		shows: { next: [member.shows?.next[0] as never], start: [] },
@@ -211,10 +204,7 @@ test("a member with nothing to pick from gets the pool's best, as a guest does",
 		kind: "backdrop",
 		path: "/first-picture.jpg",
 	})
-	assert.equal(
-		homeApps(empty, pool)[0].line,
-		"One pick at a time, best rated right now.",
-	)
+	assert.equal(homeApps(empty, pool)[0].line, "One pick at a time, best rated right now.")
 	assert.deepEqual(artOf(empty, null, "shows"), {
 		kind: "backdrop",
 		path: null,
@@ -246,9 +236,7 @@ test("a guest's own Tonight's pick leads the pool's best, and is not named twice
 		[2, 1, 3],
 	)
 	// It is there before the pool is, and the machine's Tonight and the tile's picture follow it.
-	assert.deepEqual(tonightPicks(guest, null, wished), [
-		{ card: wished, href: null, wished: true },
-	])
+	assert.deepEqual(tonightPicks(guest, null, wished), [{ card: wished, href: null, wished: true }])
 	assert.deepEqual(tvContextOf(guest, best, wished).tonight[0], {
 		title: "movie-9",
 		href: null,
@@ -271,10 +259,8 @@ const NETFLIX = service(8, "Netflix")
 const DISNEY = service(337, "Disney Plus")
 const PRIME = service(9, "Amazon Prime Video")
 /** A card of the pool with where it streams: a list, none (`[]`), or nobody knows (`null`). */
-const streams = (
-	tmdb_id: number,
-	services: ReturnType<typeof service>[] | null,
-) => ({ ...card("movie", tmdb_id), key: tmdb_id, services }) as TitleCard
+const streams = (tmdb_id: number, services: ReturnType<typeof service>[] | null) =>
+	({ ...card("movie", tmdb_id), key: tmdb_id, services }) as TitleCard
 const titlesOf = (cards: { tmdb_id: number }[]) => cards.map((c) => c.tmdb_id)
 
 test("a title streams on the person's own service, on another one, or nowhere they can tell", () => {
@@ -304,10 +290,7 @@ test("Tonight offers what streams on the person's services first, then what stre
 	}
 	// Inside each group the pool's own order stays, and nothing is left out.
 	assert.deepEqual(titlesOf(tonightOrder(pool)), [3, 5, 2, 4, 1, 6])
-	assert.deepEqual(
-		titlesOf(tonightPicks(guest, pool).map((pick) => pick.card)),
-		[3, 5, 2, 4, 1, 6],
-	)
+	assert.deepEqual(titlesOf(tonightPicks(guest, pool).map((pick) => pick.card)), [3, 5, 2, 4, 1, 6])
 	// The tile on home shows the first pick's picture.
 	assert.deepEqual(homeApps(guest, pool)[0].art, {
 		kind: "backdrop",
@@ -327,10 +310,7 @@ test("when too few titles stream, the picks are filled up with the pool's best o
 		ownServiceIds: [8],
 		suggestions: [streams(1, []), streams(2, []), streams(3, [DISNEY]), streams(4, [])],
 	}
-	assert.deepEqual(
-		titlesOf(tonightPicks(guest, pool).map((pick) => pick.card)),
-		[3, 1, 2, 4],
-	)
+	assert.deepEqual(titlesOf(tonightPicks(guest, pool).map((pick) => pick.card)), [3, 1, 2, 4])
 	// Nothing streams, or nobody knows yet: the pool's own order.
 	for (const services of [[], null])
 		assert.deepEqual(
@@ -376,10 +356,9 @@ test("the machine's context names the person's two services by their ids, in the
 		"bar:menu",
 	])
 	assert.deepEqual(
-		tvItems(
-			{ name: "home" },
-			tvContextOf({ ...member, services: [disney, netflix] }, null),
-		).filter((id) => id.startsWith("service:")),
+		tvItems({ name: "home" }, tvContextOf({ ...member, services: [disney, netflix] }, null)).filter(
+			(id) => id.startsWith("service:"),
+		),
 		[],
 	)
 })

@@ -19,11 +19,11 @@ type Title = Match["both"][number] & { score?: number }
 type Change = (handle: string, state: FollowState) => void
 type PersonProps = { person: Match; change: Change }
 
-export function unratedPicks(m: Match, scores: ReturnType<typeof usePosterScores>) {
+function unratedPicks(m: Match, scores: ReturnType<typeof usePosterScores>) {
 	return m.picks.filter((t) => scores?.[createMediaKey(t.mediaType, t.tmdbId)]?.score == null)
 }
 
-export function MatchPoster({ title: t, handle }: { title: Title; handle: string }) {
+function MatchPoster({ title: t, handle }: { title: Title; handle: string }) {
 	return (
 		<ProfilePoster
 			title={{
@@ -352,10 +352,13 @@ function Surprise({ rows, change }: GroupProps) {
 	)
 }
 
-export function TasteMatches({ matches }: { matches: Match[] }) {
+export function TasteMatches({ matches, onFollow }: { matches: Match[]; onFollow: () => void }) {
 	const [selectedTwin, selectTwin] = useState<string | null>(null)
 	const [states, setStates] = useState<Map<string, FollowState>>(new Map())
-	const change: Change = (handle, state) => setStates((old) => new Map(old).set(handle, state))
+	const change: Change = (handle, state) => {
+		setStates((old) => new Map(old).set(handle, state))
+		onFollow()
+	}
 	const scores = usePosterScores()
 	const rows = matches.map((m) => ({
 		...m,

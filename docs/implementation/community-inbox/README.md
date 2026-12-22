@@ -283,7 +283,7 @@ Today nobody follows anyone much, Talk doesn't exist yet and about 68 members ar
 will hold a badge line and an arrival or two. That is the normal state, not an error:
 
 - Nothing at all: "Nothing here yet. When someone follows you, replies or reacts, it shows here." with **Find people
-  with similar taste** (the member's Taste page, Similar taste section).
+  with similar taste** (Community › Find members, Similar taste section).
 - Only arrivals and badges: the list as it is, with no filler.
 
 ## 5. Weekly email

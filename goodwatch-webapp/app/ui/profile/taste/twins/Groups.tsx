@@ -43,37 +43,27 @@ export function GroupView({
 		both: "Titles you both scored 8 or more, the highest pair first.",
 		only: `Your 8s and up that @${handle} hasn't rated.`,
 	}[id]
-	const wished =
-		id === "only" ? plan.groups.only.filter((t) => t.wished).length : 0
+	const wished = id === "only" ? plan.groups.only.filter((t) => t.wished).length : 0
 
 	return (
 		<div className={`flex flex-col gap-5 ${className}`}>
 			<div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
 				<div className="flex min-w-0 items-center gap-4">
-					<span
-						className={`${DISPLAY} text-5xl leading-none tabular-nums sm:text-6xl ${g.tone}`}
-					>
+					<span className={`${DISPLAY} text-5xl leading-none tabular-nums sm:text-6xl ${g.tone}`}>
 						{total}
 					</span>
 					<span className="min-w-0">
-						<span
-							className={`block text-[11px] font-bold tracking-[0.14em] uppercase ${g.tone}`}
-						>
+						<span className={`block text-[11px] font-bold tracking-[0.14em] uppercase ${g.tone}`}>
 							{g.name}
 						</span>
-						<span className="mt-0.5 block max-w-xl text-sm text-gray-400">
-							{line}
-						</span>
+						<span className="mt-0.5 block max-w-xl text-sm text-gray-400">{line}</span>
 					</span>
 				</div>
 			</div>
 
 			{id === "only" && (
 				<p className="flex items-center gap-2 rounded-xl bg-white/[0.04] px-3.5 py-2.5 text-sm text-gray-300 ring-1 ring-white/[0.07]">
-					<BookmarkIcon
-						className="size-4 shrink-0 text-amber-400"
-						aria-hidden
-					/>
+					<BookmarkIcon className="size-4 shrink-0 text-amber-400" aria-hidden />
 					{wished > 0 ? (
 						<span>
 							<b className="text-white">
@@ -83,8 +73,8 @@ export function GroupView({
 						</span>
 					) : (
 						<span>
-							None of these is on @{handle}'s radar yet.{" "}
-							<b className="text-white">Your 10s</b> are the place to start.
+							None of these is on @{handle}'s radar yet. <b className="text-white">Your 10s</b> are
+							the place to start.
 						</span>
 					)}
 				</p>
@@ -98,21 +88,12 @@ export function GroupView({
 						{id === "picks" && <Rank n={i + 1} />}
 						<ProfileCard title={t} posterSizes={GRID_SIZES} />
 						{id === "picks" && (
-							<PickNote
-								t={t as Ready["overlap"]["onlyThem"][number]}
-								handle={handle}
-							/>
+							<PickNote t={t as Ready["overlap"]["onlyThem"][number]} handle={handle} />
 						)}
 						{id === "both" && (
-							<BothScores
-								theirs={t.score}
-								yours={c.yourScores[t.key] ?? null}
-								handle={handle}
-							/>
+							<BothScores theirs={t.score} yours={c.yourScores[t.key] ?? null} handle={handle} />
 						)}
-						{id === "only" && (
-							<OnlyNote t={t as Ready["overlap"]["onlyYou"][number]} />
-						)}
+						{id === "only" && <OnlyNote t={t as Ready["overlap"]["onlyYou"][number]} />}
 					</li>
 				))}
 			</ul>
@@ -150,10 +131,7 @@ function Rank({ n }: { n: number }) {
 	)
 }
 
-function PickNote({
-	t,
-	handle,
-}: { t: Ready["overlap"]["onlyThem"][number]; handle: string }) {
+function PickNote({ t, handle }: { t: Ready["overlap"]["onlyThem"][number]; handle: string }) {
 	return (
 		<span className="flex min-w-0 flex-col text-[11px] leading-snug">
 			{t.why && (
@@ -173,7 +151,11 @@ function BothScores({
 	theirs,
 	yours,
 	handle,
-}: { theirs: number | null; yours: number | null; handle: string }) {
+}: {
+	theirs: number | null
+	yours: number | null
+	handle: string
+}) {
 	const same = theirs != null && theirs === yours
 	return (
 		<span
@@ -199,11 +181,9 @@ function OnlyNote({ t }: { t: Ready["overlap"]["onlyYou"][number] }) {
 	return t.wished ? (
 		<span className="inline-flex min-w-0 items-center gap-1 text-[11px] font-semibold text-amber-300">
 			<BookmarkIcon className="size-3 shrink-0" aria-hidden />
-			<span className="truncate">On their wishlist</span>
+			<span className="truncate">On their Want to See list</span>
 		</span>
 	) : (
-		<span className="truncate text-[11px] text-gray-500">
-			Not rated by them
-		</span>
+		<span className="truncate text-[11px] text-gray-500">Not rated by them</span>
 	)
 }

@@ -6,13 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { TvScreen } from "./TvScreen"
 import { PHONE_TV_CANVAS, TV_CANVAS } from "./room-layout"
 import type { TvCanvas } from "./room-tv"
-import {
-	type TvHomeData,
-	type TvHomeSide,
-	homeApps,
-	homeServices,
-	tvContextOf,
-} from "./tv-home"
+import { type TvHomeData, type TvHomeSide, homeApps, homeServices, tvContextOf } from "./tv-home"
 import { type TvState, focusedItem, tvItems } from "./tv-machine"
 
 const pick = (id: number) => ({
@@ -22,11 +16,7 @@ const pick = (id: number) => ({
 	backdrop: `/pick-backdrop-${id}.jpg`,
 	facts: "2019 · Movie · 81% match",
 })
-const side = (
-	id: string,
-	picks: number[],
-	words: TvHomeSide["words"] = null,
-): TvHomeSide => ({
+const side = (id: string, picks: number[], words: TvHomeSide["words"] = null): TvHomeSide => ({
 	id,
 	loved: [1, 2, 3].map((n) => ({
 		key: `movie-${id.length * 100 + n}`,
@@ -146,7 +136,7 @@ console.log(
 				tonight: [
 					{
 						card: { ...movie, media_type: "show", runtime: 55 },
-						href: "/watch/shows/not-started",
+						href: "/watch/want-to-see?type=show",
 					},
 				],
 			},
@@ -180,9 +170,7 @@ console.log(
 		noServices: draw(
 			{
 				...ready,
-				tonight: [
-					{ card: { ...movie, match: null, services: [] }, href: "/watch/movies" },
-				],
+				tonight: [{ card: { ...movie, match: null, services: [] }, href: "/watch/movies" }],
 				popular: { ...ready.popular!, scope: "all" },
 			},
 			"phone",

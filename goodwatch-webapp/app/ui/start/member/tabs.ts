@@ -134,7 +134,7 @@ export function tabsOf(data: MemberStartData, viewer: PathViewer = GUEST): Membe
 					? null
 					: {
 							title: "No shows yet",
-							body: "Track a show or add one to your Wishlist, and it waits here.",
+							body: "Track a show or add one to your Want to See list, and it waits here.",
 							ctas: [{ label: "Find a show", href: MEMBER_HREF.findShow }, BRING],
 						},
 			pending: false,
@@ -143,7 +143,7 @@ export function tabsOf(data: MemberStartData, viewer: PathViewer = GUEST): Membe
 		},
 		{
 			key: "wishlist",
-			label: "Wishlist",
+			label: "Want to See",
 			titles: (movies?.titles ?? []).map((card) => ({ card })),
 			total: movies?.total ?? 0,
 			href: MEMBER_HREF.movies,
@@ -154,7 +154,7 @@ export function tabsOf(data: MemberStartData, viewer: PathViewer = GUEST): Membe
 				: movies.titles.length
 					? null
 					: {
-							title: "Your Wishlist is empty",
+							title: "Nothing on Want to See yet",
 							body: "Tap Want to See on any movie and it lands here.",
 							ctas: [
 								{ label: "Browse Discover", href: MEMBER_HREF.discover },

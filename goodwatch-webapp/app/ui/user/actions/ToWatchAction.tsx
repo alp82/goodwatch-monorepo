@@ -6,11 +6,7 @@ import type { UserActionProps } from "~/ui/user/actions/types"
 
 export interface WishListActionProps extends UserActionProps {}
 
-export default function ToWatchAction({
-	children,
-	media,
-	onChange,
-}: WishListActionProps) {
+export default function ToWatchAction({ children, media, onChange }: WishListActionProps) {
 	const { details, mediaType } = media
 	const { tmdb_id } = details
 
@@ -32,7 +28,7 @@ export default function ToWatchAction({
 	return (
 		<UserAction
 			requiresLogin={false}
-			instructions={<>Curate your wishlist to track what you want to watch.</>}
+			instructions={<>Curate your Want to See list to track what you want to watch.</>}
 			onChange={onChange}
 		>
 			{React.cloneElement(children, {

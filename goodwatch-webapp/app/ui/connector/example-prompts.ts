@@ -85,7 +85,7 @@ export const USE_WITH_AI_GROUPS = [
 			{
 				key: "add",
 				ask: "add severance to my list",
-				does: "Puts it on your Wishlist",
+				does: "Puts it on your Want to See list",
 			},
 			{
 				key: "next",

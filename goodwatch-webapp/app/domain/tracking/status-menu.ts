@@ -79,15 +79,10 @@ export interface MenuPress {
 	count: number
 }
 
-const plural = (count: number, word: string) =>
-	`${count} ${word}${count === 1 ? "" : "s"}`
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
 /** The menu's entries, in order. Empty while the show is Not started: the box with the pill is not shown then. */
-export function statusMenu(
-	world: World,
-	press: MenuPress | null,
-	words: DateWords,
-): MenuEntry[] {
+export function statusMenu(world: World, press: MenuPress | null, words: DateWords): MenuEntry[] {
 	const { show, record } = world
 	if (record.state === "not_started") return []
 	const view = derive(world)
@@ -115,9 +110,7 @@ export function statusMenu(
 	}
 	/** The label of the state the show is in afterwards, as the pill would read with nothing new. */
 	const then = (done: Step) =>
-		done.to === "seen"
-			? stateLabel("seen", show.running, 0)
-			: STATE_LABEL[done.to]
+		done.to === "seen" ? stateLabel("seen", show.running, 0) : STATE_LABEL[done.to]
 
 	if (button.event === "pressSeen" && button.newEpisodes > 0)
 		add("markNew", { type: "pressSeen" }, (done) => ({
@@ -130,7 +123,7 @@ export function statusMenu(
 			? null
 			: {
 					label: "Want to see it after all",
-					note: "No longer dropped, and on your Wishlist.",
+					note: "No longer dropped, and on your Want to See list.",
 				},
 	)
 	add("resume", { type: "resume" }, (done) => ({
@@ -168,12 +161,12 @@ export function statusMenu(
 		add("rewatch", { type: "wantToSee", on: !record.wantToSee }, () =>
 			record.wantToSee
 				? {
-						label: "On your Wishlist to rewatch",
+						label: "On Want to See, to rewatch",
 						note: "Take it off. Nothing else changes.",
 					}
 				: {
 						label: "Want to rewatch",
-						note: "Only bookmarks it on your Wishlist. Your episodes stay ticked.",
+						note: "Only bookmarks it on your Want to See list. Your episodes stay ticked.",
 					},
 		)
 	if (press) {

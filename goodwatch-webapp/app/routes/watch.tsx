@@ -1,7 +1,6 @@
 // Watch: what you watch next and what you watched. The layout draws the area's two-line tabs (My shows / Up next,
-// My movies / Ready to watch, Recommendations / Curated For You, and Seen / History at the row's end on desktop), sticky under
-// the header, then the tab's third level, all chosen from the path, then the page:
-// - Ready to watch: SubNav with Next Movie · Want to Watch.
+// My movies / Ready to watch, Recommendations / Curated For You, Want to See / Your whole list, and Seen / History at
+// the row's end on desktop), sticky under the header, then the tab's third level, all chosen from the path, then the page:
 // - Seen: Movies & Shows switch (`?type=` on /watch/seen).
 // - Up next: SubNav with Next episodes | All shows (the status pages, each with a status filter).
 // It has no loader: the counts come from the member data the root loader already read, the new-episodes badge from
@@ -16,14 +15,7 @@ import { SubNav } from "~/ui/navigation/SubNav"
 import { useWatchNews } from "~/ui/navigation/useWhatsNew"
 import { withWatchNews } from "~/ui/navigation/watch-news"
 import { useWatchCounts } from "~/ui/watch/useWatchCounts"
-import {
-	readyViews,
-	seenKinds,
-	seenTab,
-	upNextSplit,
-	upNextViews,
-	watchTabsFor,
-} from "~/ui/watch/watch-views"
+import { seenKinds, seenTab, upNextSplit, upNextViews, watchTabsFor } from "~/ui/watch/watch-views"
 
 export default function WatchLayout() {
 	const { pathname, search } = useLocation()
@@ -32,15 +24,12 @@ export default function WatchLayout() {
 	const tabs = withWatchNews(watchTabsFor(pathname), news)
 	const history = seenTab(pathname)
 	const upNext = upNextViews(pathname, counts, news.shows)
-	const ready = readyViews(pathname, counts, news.movies)
 	const kinds = history.here ? seenKinds(search, counts) : null
-	const sub = ready
-		? { label: "Movies to watch", items: ready }
-		: upNext
-			? { label: "Your shows", items: upNextSplit(upNext) }
-			: null
+	const shows = upNext && upNextSplit(upNext)
 	const here = history.here ? history : tabs.find((tab) => tab.here)
-	const view = (kinds ?? sub?.items)?.find((item) => item.here)?.label
+	const view = (kinds ?? shows)?.find((item) => item.here)?.label
+	// Want to See is Discover's page, which brings its own page heading and the space above it.
+	const ownHeading = here?.key === "want"
 	return (
 		<>
 			<AreaTabs
@@ -50,9 +39,11 @@ export default function WatchLayout() {
 				trailing={[history]}
 				trailingEnd="desktop"
 			/>
-			<h1 className="sr-only">
-				{[here ? `${here.label}: ${here.sub}` : "Watch", view].filter(Boolean).join(", ")}
-			</h1>
+			{!ownHeading && (
+				<h1 className="sr-only">
+					{[here ? `${here.label}: ${here.sub}` : "Watch", view].filter(Boolean).join(", ")}
+				</h1>
+			)}
 			{kinds && (
 				<div className={`lg:sticky ${UNDER_TABS.two} ${STICKY_SUBBAR} ${SUBNAV_BAR}`}>
 					<div className="mx-auto flex h-11 max-w-7xl items-center px-4 sm:px-6 lg:px-8">
@@ -68,15 +59,10 @@ export default function WatchLayout() {
 					</div>
 				</div>
 			)}
-			{!kinds && sub && (
-				<SubNav
-					label={sub.label}
-					items={sub.items}
-					under="two"
-					phoneItems={upNext && !history.here && !ready ? upNext : undefined}
-				/>
+			{!kinds && shows && (
+				<SubNav label="Your shows" items={shows} under="two" phoneItems={upNext} />
 			)}
-			<div className="pt-4" aria-hidden />
+			{!ownHeading && <div className="pt-4" aria-hidden />}
 			<Outlet />
 		</>
 	)

@@ -44,10 +44,7 @@ const R = ({
 	style?: CSSProperties
 	children: ReactNode
 }) => (
-	<div
-		className={`hiw-pic-rise ${className}`}
-		style={{ "--i": i, ...style } as CSSProperties}
-	>
+	<div className={`hiw-pic-rise ${className}`} style={{ "--i": i, ...style } as CSSProperties}>
 		{children}
 	</div>
 )
@@ -152,11 +149,7 @@ function ForYouPicture({ data }: { data: IntroData }) {
 			</R>
 			<div className="hiw-pic-col hiw-pic-pick">
 				<R i={4}>
-					<Poster
-						path={pick.poster_path}
-						size="w500"
-						className="hiw-pic-p-lg hiw-pic-chosen"
-					/>
+					<Poster path={pick.poster_path} size="w500" className="hiw-pic-p-lg hiw-pic-chosen" />
 				</R>
 			</div>
 			{match != null && (
@@ -182,20 +175,8 @@ function SearchPicture({ data }: { data: IntroData }) {
 		<div className="hiw-pic-stack">
 			<R i={0} className="hiw-pic-field">
 				<svg viewBox="0 0 24 24" aria-hidden="true">
-					<circle
-						cx="11"
-						cy="11"
-						r="6.5"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2.2"
-					/>
-					<path
-						d="M16 16l4.5 4.5"
-						stroke="currentColor"
-						strokeWidth="2.2"
-						strokeLinecap="round"
-					/>
+					<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
+					<path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
 				</svg>
 				<span>{s.q}</span>
 			</R>
@@ -211,10 +192,7 @@ function SearchPicture({ data }: { data: IntroData }) {
 					<R key={t.key} i={4 + i * 0.5} className="hiw-pic-scored">
 						<Poster path={t.poster} className="hiw-pic-p-md" />
 						{t.score != null && (
-							<span
-								className="hiw-pic-badge"
-								style={{ background: vibeColor(t.score) }}
-							>
+							<span className="hiw-pic-badge" style={{ background: vibeColor(t.score) }}>
 								{t.score}
 							</span>
 						)}
@@ -246,11 +224,7 @@ function FiltersPicture({ data }: { data: IntroData }) {
 						className="hiw-pic-switch"
 						style={{ "--c": SWITCH_TONES[i] } as CSSProperties}
 					>
-						<span>
-							{s.kind === "score"
-								? `GoodWatch score ${s.score ?? 80}+`
-								: s.label}
-						</span>
+						<span>{s.kind === "score" ? `GoodWatch score ${s.score ?? 80}+` : s.label}</span>
 						<i />
 					</R>
 				))}
@@ -282,9 +256,7 @@ function ExplorerPicture({ data }: { data: IntroData }) {
 	const two = x?.two
 	if (!x || !two) return null
 	const isles = two.of
-		.map((o) =>
-			x.islands.find((i) => i.id === o.id && i.grouping === o.grouping),
-		)
+		.map((o) => x.islands.find((i) => i.id === o.id && i.grouping === o.grouping))
 		.filter(Boolean) as IslandsData["islands"]
 	if (isles.length < 2) return null
 	const [a, b] = isles
@@ -341,14 +313,14 @@ function TrackingPicture({ data }: { data: IntroData }) {
 			card: movie,
 			color: "#fbbf24",
 			label: "Want to See",
-			line: "On your Wishlist",
+			line: "Saved to your list",
 		},
 		movie &&
 			service && {
 				card: movie,
 				color: "#22c55e",
 				label: `Now on ${service.name}`,
-				line: "From your Wishlist",
+				line: "From your list",
 			},
 		shows[0] && {
 			card: shows[0],
@@ -372,11 +344,7 @@ function TrackingPicture({ data }: { data: IntroData }) {
 						className="hiw-pic-moment"
 						style={{ "--c": m.color } as CSSProperties}
 					>
-						<Poster
-							path={m.card.poster_path}
-							size="w185"
-							className="hiw-pic-p-xs"
-						/>
+						<Poster path={m.card.poster_path} size="w185" className="hiw-pic-p-xs" />
 						<div>
 							<b>{m.label}</b>
 							<span>
@@ -394,14 +362,9 @@ function TrackingPicture({ data }: { data: IntroData }) {
 }
 
 function RatingsPicture({ data }: { data: IntroData }) {
-	const sources = [
-		"imdb",
-		"letterboxd",
-		"trakt",
-		"plex",
-		"tmdb",
-		"myanimelist",
-	].flatMap((id) => IMPORT_SOURCE_LIST.find((s) => s.id === id) ?? [])
+	const sources = ["imdb", "letterboxd", "trakt", "plex", "tmdb", "myanimelist"].flatMap(
+		(id) => IMPORT_SOURCE_LIST.find((s) => s.id === id) ?? [],
+	)
 	const posters = data.pool.filter((c) => c.poster_path).slice(2, 8)
 	return (
 		<div className="hiw-pic-row hiw-pic-ratings">
@@ -451,10 +414,7 @@ const PICTURES: Record<PictureId, (p: { data: IntroData }) => ReactNode> = {
 }
 
 /** One feature's picture on a stage like the intro's: a size container, so its parts are sized in cqw. */
-export default function Picture({
-	id,
-	data,
-}: { id: PictureId; data: IntroData }) {
+export default function Picture({ id, data }: { id: PictureId; data: IntroData }) {
 	const P = PICTURES[id]
 	return (
 		<Stage k={1}>

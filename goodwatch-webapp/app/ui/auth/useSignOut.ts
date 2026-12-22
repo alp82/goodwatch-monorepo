@@ -5,6 +5,7 @@ import { queryKeyUserSettings } from "~/routes/api.user-settings.get"
 import { useAccountSummary } from "~/ui/account/useAccountSummary"
 import { SIGNED_OUT_NAME_KEY } from "~/ui/tv-egg/signed-out-name"
 import { useAuthClient } from "~/utils/auth-client"
+import { MEMBER_LIST_KEY } from "~/utils/query-client"
 
 /**
  * Signs out: forgets the onboarding banner's state, ends the session, drops the member's cached data, and goes to
@@ -23,6 +24,7 @@ export function useSignOut() {
 
 		queryClient.removeQueries({ queryKey: queryKeyUserSettings })
 		queryClient.removeQueries({ queryKey: queryKeyUserData })
+		queryClient.removeQueries({ queryKey: [MEMBER_LIST_KEY] })
 
 		if (!result.ok) return
 		try {

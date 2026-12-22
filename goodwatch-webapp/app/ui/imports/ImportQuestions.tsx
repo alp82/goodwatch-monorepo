@@ -20,12 +20,7 @@ import {
 import { useDecide, useHeldRows } from "./ImportQuestionsData"
 import type { ImportResultApi } from "./ImportResult"
 import { ProgressStrip, type RunSummary } from "./ImportRun"
-import {
-	formatCount,
-	oneOrMany,
-	plural,
-	runProgress,
-} from "./import-flow-model"
+import { formatCount, oneOrMany, plural, runProgress } from "./import-flow-model"
 import {
 	type HeldTitle,
 	type LiveQuestion,
@@ -92,9 +87,7 @@ export function ImportWithQuestions({
 	 * Where focus goes: NEXT moves it to the next screen that comes, once, because the member's own action brought it.
 	 * A screen that comes from the polling (an answer from another tab) leaves focus where it is.
 	 */
-	const [focusFor, setFocusFor] = useState<string | null>(
-		focus || startedHere ? NEXT : null,
-	)
+	const [focusFor, setFocusFor] = useState<string | null>(focus || startedHere ? NEXT : null)
 	/** Topic the member chose to decide from Done. Its first screen comes first. */
 	const [target, setTarget] = useState<ImportQuestion | null>(null)
 	/** Screens answered on this visit, in order, for the counter. */
@@ -107,9 +100,7 @@ export function ImportWithQuestions({
 	/** The screen whose "Same answer for all" is ticked: another screen never inherits it. */
 	const [sameForAllOn, setSameForAllOn] = useState<string | null>(null)
 	/** Conflict rows answered on this visit. */
-	const [answeredRows, setAnsweredRows] = useState<ReadonlySet<number>>(
-		() => new Set(),
-	)
+	const [answeredRows, setAnsweredRows] = useState<ReadonlySet<number>>(() => new Set())
 	const [error, setError] = useState<string | null>(null)
 	/** The saved answer Finish is sending again, and why the last one didn't go in. */
 	const [finishing, setFinishing] = useState<ImportQuestion | null>(null)
@@ -119,8 +110,7 @@ export function ImportWithQuestions({
 	const decide = useDecide(api, id)
 
 	const waiting = (kind: ImportQuestion) =>
-		questions.find((question) => question.kind === kind && !question.answer)
-			?.waiting ?? 0
+		questions.find((question) => question.kind === kind && !question.answer)?.waiting ?? 0
 	const conflictRows = useHeldRows(api, id, "conflict", waiting("conflict"))
 	const rewatchRows = useHeldRows(api, id, "rewatch", waiting("rewatch"))
 	const showRows = useHeldRows(api, id, "wholeShow", waiting("wholeShow"))
@@ -148,16 +138,14 @@ export function ImportWithQuestions({
 		const first =
 			screens.find((screen) => screen.q === target) ??
 			(unloadedConflicts(input) > 0 &&
-			(target === "conflict" ||
-				!screens.some((screen) => screen.q === "conflict"))
+			(target === "conflict" || !screens.some((screen) => screen.q === "conflict"))
 				? null
 				: screens[0]) ??
 			null
 		if (first) return first
 		// Rows held for a question are still on their way: the question waits on screen rather than leaving it.
 		const expecting =
-			(asked && questions.length === 0 && summary.status !== "done") ||
-			unloadedConflicts(input) > 0
+			(asked && questions.length === 0 && summary.status !== "done") || unloadedConflicts(input) > 0
 		return expecting ? "loading" : null
 	}
 	const shown = pickScreen()
@@ -194,13 +182,8 @@ export function ImportWithQuestions({
 		})
 		const conflictKeys = all
 			? [
-					...screens
-						.filter((item) => item.q === "conflict")
-						.map((item) => item.key),
-					...Array.from(
-						{ length: unloadedConflicts(input) },
-						(_, at) => `conflict:+${at}`,
-					),
+					...screens.filter((item) => item.q === "conflict").map((item) => item.key),
+					...Array.from({ length: unloadedConflicts(input) }, (_, at) => `conflict:+${at}`),
 				]
 			: []
 		const perTitle = screen.q === "conflict" && !all ? screen.title : null
@@ -210,19 +193,13 @@ export function ImportWithQuestions({
 				answer: value,
 				rows: perTitle?.rows,
 				// Rows of this title beyond the loaded page are read first, so the answer covers all of them.
-				wholeTitle:
-					perTitle && unloadedConflicts(input) > 0 ? perTitle.key : undefined,
+				wholeTitle: perTitle && unloadedConflicts(input) > 0 ? perTitle.key : undefined,
 			},
 			{
 				onSuccess: (response) => {
 					if (perTitle)
-						setAnsweredRows(
-							(before) =>
-								new Set([...before, ...(response.rows ?? perTitle.rows)]),
-						)
-					setOrder((before) => [
-						...new Set([...before, screen.key, ...conflictKeys]),
-					])
+						setAnsweredRows((before) => new Set([...before, ...(response.rows ?? perTitle.rows)]))
+					setOrder((before) => [...new Set([...before, screen.key, ...conflictKeys])])
 					mine.sent = true
 					moveOn()
 				},
@@ -287,13 +264,7 @@ export function ImportWithQuestions({
 				</div>
 				<AskStep
 					notes={notes}
-					third={
-						stopped
-							? "Stopped"
-							: open
-								? `${formatCount(open)} to answer`
-								: `${pct}%`
-					}
+					third={stopped ? "Stopped" : open ? `${formatCount(open)} to answer` : `${pct}%`}
 				/>
 				{shown === "loading" ? (
 					<section
@@ -303,9 +274,7 @@ export function ImportWithQuestions({
 					>
 						{conflictRows.failed ? (
 							<>
-								<p className="text-red-200">
-									GoodWatch couldn't load the titles to ask about.
-								</p>
+								<p className="text-red-200">GoodWatch couldn't load the titles to ask about.</p>
 								<div className="flex flex-wrap gap-x-5 gap-y-2">
 									<button
 										type="button"
@@ -314,11 +283,7 @@ export function ImportWithQuestions({
 									>
 										Try again
 									</button>
-									<button
-										type="button"
-										className={`${textLink} min-h-11`}
-										onClick={later}
-									>
+									<button type="button" className={`${textLink} min-h-11`} onClick={later}>
 										Decide later
 									</button>
 								</div>
@@ -345,11 +310,7 @@ export function ImportWithQuestions({
 							onSameForAll={(on) => setSameForAllOn(on ? shown.key : null)}
 							error={error}
 							onAnswer={(value) =>
-								answer(
-									shown,
-									value,
-									shown.q === "conflict" && sameForAllOn === shown.key,
-								)
+								answer(shown, value, shown.q === "conflict" && sameForAllOn === shown.key)
 							}
 							onLater={later}
 						/>
@@ -435,8 +396,7 @@ function Ask({
 	onLater: () => void
 }) {
 	const { number, of } = questionCounter(input, order, screen.key)
-	const posterOf = (key: string) =>
-		posters.find((poster) => poster.key === key) ?? null
+	const posterOf = (key: string) => posters.find((poster) => poster.key === key) ?? null
 	let title: ReactNode
 	let body: ReactNode = null
 	let answers: ReactNode
@@ -497,9 +457,8 @@ function Ask({
 			const it = oneOrMany(n, "it", "them")
 			title = (
 				<>
-					{plural(n, "title")} in your {source} {thing}{" "}
-					{oneOrMany(n, "is", "are")} already <ListName>Seen</ListName>. Add{" "}
-					{it} to <ListName>Want to rewatch</ListName>?
+					{plural(n, "title")} in your {source} {thing} {oneOrMany(n, "is", "are")} already{" "}
+					<ListName>Seen</ListName>. Add {it} to <ListName>Want to rewatch</ListName>?
 				</>
 			)
 			body = <HeldPosters input={input} kind="rewatch" posterOf={posterOf} />
@@ -533,8 +492,8 @@ function Ask({
 			const shows = oneOrMany(n, "show", "shows")
 			title = (
 				<>
-					Your {source} {thing} lists seasons or episodes of {plural(n, "show")}
-					. Add the whole {shows} to <ListName>Want to See</ListName>?
+					Your {source} {thing} lists seasons or episodes of {plural(n, "show")}. Add the whole{" "}
+					{shows} to <ListName>Want to See</ListName>?
 				</>
 			)
 			body = (
@@ -565,16 +524,11 @@ function Ask({
 			const it = oneOrMany(n, "it", "them")
 			title = (
 				<>
-					{plural(n, "watch", "watches")} in your {source} {thing}{" "}
-					{oneOrMany(n, "has", "have")} no date. Add {it} to{" "}
-					<ListName>Seen</ListName> anyway?
+					{plural(n, "watch", "watches")} in your {source} {thing} {oneOrMany(n, "has", "have")} no
+					date. Add {it} to <ListName>Seen</ListName> anyway?
 				</>
 			)
-			body = (
-				<p className="text-gray-400">
-					Your watches with a date are already going in.
-				</p>
-			)
+			body = <p className="text-gray-400">Your watches with a date are already going in.</p>
 			answers = (
 				<>
 					<Answer
@@ -614,9 +568,7 @@ function Ask({
 						>
 							Decide later
 						</button>
-						<span className="text-gray-400">
-							Nothing here changes until you answer.
-						</span>
+						<span className="text-gray-400">Nothing here changes until you answer.</span>
 					</div>
 					<div aria-live="assertive" data-question-error>
 						{error && <p className={errorBox}>{error}</p>}
@@ -645,22 +597,16 @@ function conflictTitle(t: HeldTitle, source: string) {
 	return `Your ${what} for ${named(t)} in GoodWatch differs from ${source}'s. Keep yours?`
 }
 
-function ConflictBody({
-	title,
-	poster,
-}: { title: HeldTitle; poster: FlowPoster | null }) {
+function ConflictBody({ title, poster }: { title: HeldTitle; poster: FlowPoster | null }) {
 	return (
 		<div className="flex items-end gap-4">
 			<Poster
-				poster={
-					poster ?? { key: title.key, title: title.title, posterPath: null }
-				}
+				poster={poster ?? { key: title.key, title: title.title, posterPath: null }}
 				className="w-24 sm:w-28"
 			/>
 			{title.rows.length > 1 && (
 				<p className="text-sm text-gray-400">
-					{plural(title.rows.length, "entry", "entries")} for this title follow
-					this answer.
+					{plural(title.rows.length, "entry", "entries")} for this title follow this answer.
 				</p>
 			)}
 		</div>
@@ -711,9 +657,7 @@ function HeldPosters({
 							}
 							className="w-full"
 						/>
-						<span className="line-clamp-2 h-8 text-xs text-gray-300">
-							{title?.title}
-						</span>
+						<span className="line-clamp-2 h-8 text-xs text-gray-300">{title?.title}</span>
 					</li>
 				)
 			})}
@@ -751,7 +695,7 @@ function topicLabel(kind: ImportQuestion, input: ScreenInput) {
 		case "undated":
 			return `${plural(n, "watch", "watches")} without a date`
 		case "rewatch":
-			return `${plural(n, "Seen title")} on your wishlist`
+			return `${plural(n, "Seen title")} on your Want to See list`
 		case "wholeShow":
 			return `${plural(n, "show")} listed by season or episode`
 	}
@@ -765,7 +709,7 @@ function answerTopic(kind: ImportQuestion, source: string) {
 		case "undated":
 			return "watches without a date"
 		case "rewatch":
-			return "Seen titles on your wishlist"
+			return "Seen titles on your Want to See list"
 		case "wholeShow":
 			return "shows listed by season or episode"
 	}
@@ -796,26 +740,15 @@ function LeftList({
 }) {
 	const count = kinds.length + finish.length
 	return (
-		<div
-			className="rounded-2xl bg-amber-400/5 p-5 ring-1 ring-amber-400/30"
-			data-left-to-decide
-		>
-			<h3 className="text-lg font-bold text-white">
-				{formatCount(count)} left to decide
-			</h3>
+		<div className="rounded-2xl bg-amber-400/5 p-5 ring-1 ring-amber-400/30" data-left-to-decide>
+			<h3 className="text-lg font-bold text-white">{formatCount(count)} left to decide</h3>
 			<p className="mt-1 text-sm text-gray-400">
 				Nothing from {oneOrMany(count, "this", "these")} changed yet.
 			</p>
 			<ul className="mt-2 divide-y divide-white/10">
 				{kinds.map((kind) => (
-					<li
-						key={kind}
-						className="flex items-center gap-3 py-3"
-						data-left={kind}
-					>
-						<span className="min-w-0 flex-1 text-gray-200">
-							{leftLine(kind, input, source)}
-						</span>
+					<li key={kind} className="flex items-center gap-3 py-3" data-left={kind}>
+						<span className="min-w-0 flex-1 text-gray-200">{leftLine(kind, input, source)}</span>
 						<button
 							type="button"
 							className={`${textLink} min-h-11`}
@@ -834,8 +767,7 @@ function LeftList({
 						data-left-finish
 					>
 						<span className="min-w-0 flex-1 text-gray-200">
-							Your answer for {answerTopic(kind, source)} is still being
-							applied.
+							Your answer for {answerTopic(kind, source)} is still being applied.
 						</span>
 						<button
 							type="button"

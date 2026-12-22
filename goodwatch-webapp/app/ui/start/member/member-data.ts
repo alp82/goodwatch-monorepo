@@ -185,7 +185,7 @@ export function newSinceLastWatch(
 }
 
 /** What a Wishlist show of Your shows says. */
-export const WISHLIST_LINE = "On your Wishlist"
+export const WISHLIST_LINE = "On Want to See"
 
 /**
  * Your shows before the Wishlist part, each once: the shows in progress (Continue's Watching rows, in Continue's

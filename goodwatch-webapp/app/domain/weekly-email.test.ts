@@ -133,7 +133,7 @@ test("lines sort into the email's parts, followers gathered across days, newest 
 	assert.equal(c.memberLines, 6)
 	assert.deepEqual(weeklyHeadline(c), {
 		subject: "GoodWatch Weekly · New on Netflix",
-		preheader: "Wildwood is ready to watch from your Wishlist.",
+		preheader: "Wildwood is ready to watch from your Want to See list.",
 	})
 })
 
@@ -177,7 +177,7 @@ function headline(lines: InboxLineView[], options: Parameters<typeof weeklyHeadl
 test("a playable Wishlist title wins, even before a newer reply, with long names in the preview", () => {
 	assert.deepEqual(headline([reply, { ...arrival, at: inWeek - 1 }, follow]), {
 		subject: "GoodWatch Weekly · Dune is on Max",
-		preheader: "It’s on your Wishlist. Sam also replied to your review of Heat.",
+		preheader: "It’s on your Want to See list. Sam also replied to your review of Heat.",
 	})
 	assert.deepEqual(
 		headline([
@@ -191,7 +191,7 @@ test("a playable Wishlist title wins, even before a newer reply, with long names
 		]),
 		{
 			subject: "GoodWatch Weekly · New on Netflix",
-			preheader: "Everything Everywhere All at Once is ready to watch from your Wishlist.",
+			preheader: "Everything Everywhere All at Once is ready to watch from your Want to See list.",
 		},
 	)
 	assert.equal(
@@ -202,7 +202,7 @@ test("a playable Wishlist title wins, even before a newer reply, with long names
 		headline([
 			{ ...arrival, service: "A very long streaming service", title: title("Dune\r\nTwo") },
 		]).subject,
-		"GoodWatch Weekly · From your Wishlist",
+		"GoodWatch Weekly · From Want to See",
 	)
 })
 test("the newest reply or list comment leads over follows, then reactions", () => {

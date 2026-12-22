@@ -280,10 +280,7 @@ export async function similarTasteLinks(userId: string) {
 	}
 }
 
-export async function getSimilarTaste(
-	userId: string,
-	view: "taste" | "activity" | "find" = "taste",
-) {
+export async function getSimilarTaste(userId: string, view: "taste" | "activity" = "taste") {
 	const data = await ranking(userId)
 	if (!data) return { starter: true, matches: [], faces: [], unmatched: 0 }
 	const { profiles } = data
@@ -295,9 +292,7 @@ export async function getSimilarTaste(
 					.filter((m) => !out.has(m.id))
 					.slice(0, 5)
 					.map((m) => ({ ...m, both: [], picks: [] }))
-			: view === "find"
-				? data.matches.filter((m) => tiers.indexOf(m.tier) < 3).slice(0, 6)
-				: data.matches
+			: data.matches
 	const displayIds = [...matches.map((r) => r.id), ...unmatched.slice(0, 5)]
 	const choices = new Map(
 		displayIds.map((id) => [

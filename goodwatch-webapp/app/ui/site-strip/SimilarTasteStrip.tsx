@@ -58,7 +58,7 @@ export function SimilarTasteStrip({ className }: { className?: string }) {
 					</>
 				}
 			>
-				on their Taste page and in connected AI apps.
+				in Community and in connected AI apps.
 				{state === "error" && (
 					<span role="alert" className="block text-amber-200">
 						Couldn’t save. Try again.

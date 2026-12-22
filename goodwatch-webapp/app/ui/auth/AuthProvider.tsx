@@ -24,6 +24,7 @@ import { createAuthCookieMatcher } from "~/utils/auth-cookie"
 import { keptLoaderData } from "~/utils/loader-request-retry"
 import { clearMediaSession, establishMediaSession } from "~/utils/media-session"
 import { whenInteractive } from "~/utils/page-interactive"
+import { MEMBER_LIST_KEY } from "~/utils/query-client"
 import { requestRootRevalidation, rootRevalidated } from "~/utils/root-revalidation"
 import {
 	isAuthCallbackUrl,
@@ -157,6 +158,7 @@ export function AuthProvider({
 			})
 			queryClient.removeQueries({ queryKey: ["user-data", oldUserId] })
 			queryClient.removeQueries({ queryKey: ["user-settings", oldUserId] })
+			queryClient.removeQueries({ queryKey: [MEMBER_LIST_KEY, oldUserId] })
 		}
 		// The per-tab marker skips repeated hard-load adoption; only actual preference/auth changes reload pages.
 		const reconcile = async () => {

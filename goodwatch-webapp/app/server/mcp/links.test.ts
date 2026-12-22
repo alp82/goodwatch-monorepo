@@ -7,7 +7,7 @@ const origin = "https://goodwatch.app"
 test("page links use existing website filters and encode search text", () => {
 	const data = { items: [] }
 	for (const [filter, path] of [
-		["want_to_see", "/watch/movies/want"],
+		["want_to_see", "/watch/want-to-see"],
 		["seen", "/watch/seen"],
 		["watching", "/watch/shows/watching"],
 		["on_hold", "/watch/shows/on-hold"],
@@ -66,7 +66,7 @@ test("Library links preserve supported UI sorts", () => {
 	)
 	assert.equal(
 		withPageLink(origin, "get_library", { filter: "want_to_see", sort: "title" }, {}).page_url,
-		`${origin}/watch/movies/want?sort=title`,
+		`${origin}/watch/want-to-see?sort=title`,
 	)
 })
 
@@ -131,7 +131,7 @@ test("member page links resolve Taste tabs and Seen by kind without legacy hops"
 	assert.equal(
 		withPageLink(origin, "get_library", { filter: "want_to_see", kind: "show" }, {}, viewer)
 			.page_url,
-		origin + "/watch/shows/not-started",
+		origin + "/watch/want-to-see?type=show",
 	)
 	assert.equal(withPageLink(origin, "get_taste", {}, {}, viewer).page_url, origin + "/u/ana")
 	assert.equal(
@@ -160,10 +160,10 @@ test("member page links resolve Taste tabs and Seen by kind without legacy hops"
 	assert.doesNotMatch(note, /My library is a hub/)
 })
 
-test("Similar taste links open the owner's section with and without a handle", () => {
+test("Similar taste links open Community's Find members, with and without a handle", () => {
 	for (const handle of ["ana", null]) {
 		const data = withPageLink(origin, "get_similar_taste", {}, {}, { kind: "member", handle })
-		assert.equal(data.page_url, origin + (handle ? "/u/ana" : "/taste") + "#similar-taste")
+		assert.equal(data.page_url, origin + "/community/find#similar-taste")
 	}
 })
 

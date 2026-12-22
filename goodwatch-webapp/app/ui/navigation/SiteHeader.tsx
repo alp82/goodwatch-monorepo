@@ -1,11 +1,11 @@
-// The site header. Desktop: the wordmark, the four area keys (Watch · Explore · Community · Profile, which wears the member's
-// avatar), the search field in the middle, and the Menu button that opens the account menu (Sign in and Sign up for
-// guests). Phones: the page's own bar (PhoneBar.tsx: area label, title, the area's pages in a sheet, search); the area
-// keys and the menu's G live in the dock.
+// The site header. Desktop: the wordmark, the area keys (Watch · Explore · Community, and Profile for guests), the search
+// field in the middle, the Inbox bell, and the member's picture, which opens the account menu (Sign in and Sign up for
+// guests). Phones: the page's own bar (PhoneBar.tsx: area label, title, the area's pages in a sheet, the picture); the
+// area keys live in the dock.
 import { Link, useLocation } from "@remix-run/react"
 import { useMemo } from "react"
 import type { SignalWords } from "~/domain/new-episodes-signal"
-import { GuestKeys, HeaderMenuKey, ProfileKeyIcon } from "~/ui/account/AccountKey"
+import { GuestKeys, PictureKey } from "~/ui/account/AccountKey"
 import { SiteWordmark } from "~/ui/brand/SiteArtwork"
 import { GlobalLoading } from "~/ui/nav/GlobalLoading"
 import { useUser } from "~/utils/auth"
@@ -25,7 +25,7 @@ export interface AreaKeyView extends AreaDef {
 	fresh?: SignalWords | null
 }
 
-/** The four area keys for this viewer and page, with the lit one and their marks. Shared with the dock. */
+/** The area keys for this viewer and page, with the lit one and their marks. Shared with the dock. */
 export function useAreaKeys(): AreaKeyView[] {
 	const viewer = usePathViewer()
 	const { pathname } = useLocation()
@@ -50,7 +50,7 @@ function Wordmark({ fontSize }: { fontSize: number }) {
 	)
 }
 
-/** The four area keys in one segmented track, equal weight. */
+/** The area keys in one segmented track, equal weight. */
 function AreaKeys({ areas }: { areas: AreaKeyView[] }) {
 	return (
 		<nav
@@ -70,14 +70,10 @@ function AreaKeys({ areas }: { areas: AreaKeyView[] }) {
 							a.on ? NAV_PILL : "text-gray-300 hover:bg-white/[0.07] hover:text-white"
 						}`}
 					>
-						{a.key === "taste" ? (
-							<ProfileKeyIcon size={22} on={a.on} fallback={Icon} />
-						) : (
-							<Icon
-								className={`h-[18px] w-[18px] ${a.on ? "text-amber-300" : "text-gray-500"}`}
-								aria-hidden
-							/>
-						)}
+						<Icon
+							className={`h-[18px] w-[18px] ${a.on ? "text-amber-300" : "text-gray-500"}`}
+							aria-hidden
+						/>
 						{a.label}
 						<NewEpisodesMark words={a.fresh ?? null} className="absolute -top-2 -right-2" />
 					</Link>
@@ -87,11 +83,11 @@ function AreaKeys({ areas }: { areas: AreaKeyView[] }) {
 	)
 }
 
-/** The right end: nothing while the sign-in check runs, the Menu button for members, Sign in and Sign up for guests. */
+/** The right end: nothing while the sign-in check runs, the picture for members, Sign in and Sign up for guests. */
 function AccountSlot() {
 	const { user, loading } = useUser()
 	if (loading) return <span className="size-10 shrink-0" />
-	if (user) return <HeaderMenuKey />
+	if (user) return <PictureKey />
 	return <GuestKeys />
 }
 

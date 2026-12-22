@@ -197,13 +197,13 @@ test("a member's tabs: Something new is open, then the lists, the ones with titl
 	assert.deepEqual(order("full"), [
 		"Something new",
 		"Your shows",
-		"Wishlist",
+		"Want to See",
 		"For you",
 		"Popular now",
 	])
 	assert.deepEqual(order("noShows"), [
 		"Something new",
-		"Wishlist",
+		"Want to See",
 		"For you",
 		"Popular now",
 		"Your shows",
@@ -213,13 +213,13 @@ test("a member's tabs: Something new is open, then the lists, the ones with titl
 		"Your shows",
 		"For you",
 		"Popular now",
-		"Wishlist",
+		"Want to See",
 	])
 	assert.deepEqual(order("new"), [
 		"Something new",
 		"Popular now",
 		"Your shows",
-		"Wishlist",
+		"Want to See",
 		"For you",
 	])
 	for (const html of [...Object.values(members), rendered.later])

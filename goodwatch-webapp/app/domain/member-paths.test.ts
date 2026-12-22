@@ -6,7 +6,6 @@ import {
 	GUEST,
 	type Move,
 	type PathViewer,
-	WATCH_MOVIE_LISTS,
 	WATCH_PATHS,
 	WATCH_SHOW_LISTS,
 	member,
@@ -16,6 +15,7 @@ import {
 	statusHome,
 	tasteHome,
 	tastePath,
+	wantToSeePath,
 	watchSeenPath,
 } from "./member-paths.ts"
 
@@ -48,31 +48,24 @@ test("Taste paths: profile, tabs, Rate more's query", () => {
 	assert.equal(ratePath(GUEST), "/taste/quiz")
 })
 
-test("Watch paths: Seen per kind, and every list slug names a Watch path", () => {
+test("Watch paths: Seen and Want to See per kind, and every list slug names a Watch path", () => {
 	assert.equal(watchSeenPath("show"), "/watch/seen?type=show")
 	assert.equal(watchSeenPath("movie"), "/watch/seen?type=movie")
 	const paths = new Set<string>(Object.values(WATCH_PATHS))
 	for (const slug of Object.keys(WATCH_SHOW_LISTS))
 		assert.ok(paths.has(`/watch/shows/${slug}`), slug)
-	for (const slug of Object.keys(WATCH_MOVIE_LISTS))
-		assert.ok(paths.has(`/watch/movies/${slug}`), slug)
-	assert.deepEqual(WATCH_SHOW_LISTS["not-started"], {
-		status: "want",
-		kind: "show",
-		sort: null,
-	})
-	assert.equal(WATCH_MOVIE_LISTS.recent, undefined)
-	assert.deepEqual(WATCH_MOVIE_LISTS.want, {
-		status: "want",
-		kind: "movie",
-		sort: null,
-	})
+	assert.equal(WATCH_SHOW_LISTS["not-started"], undefined)
+	assert.equal(wantToSeePath(), "/watch/want-to-see")
+	assert.equal(
+		wantToSeePath("movie", { sort: "title", find: "dune" }),
+		"/watch/want-to-see?type=movie&sort=title&find=dune",
+	)
 })
 
 test("statusHome: library statuses land on Watch, Not rated on Taste", () => {
-	assert.equal(statusHome("want", "all", ANA), "/watch/movies/want")
-	assert.equal(statusHome("want", "movie", ANA), "/watch/movies/want")
-	assert.equal(statusHome("want", "show", ANA), "/watch/shows/not-started")
+	assert.equal(statusHome("want", "all", ANA), "/watch/want-to-see")
+	assert.equal(statusHome("want", "movie", ANA), "/watch/want-to-see?type=movie")
+	assert.equal(statusHome("want", "show", ANA), "/watch/want-to-see?type=show")
 	assert.equal(statusHome("seen", "show", ANA), "/watch/seen")
 	assert.equal(statusHome("seen", "all", ANA), "/watch/seen")
 	assert.equal(statusHome("on_hold", "all", GUEST), "/watch/shows/on-hold")
@@ -93,8 +86,11 @@ const SHARED_ROWS: [string, string, string][] = [
 	["/my-movies", "", "/watch/movies"],
 	["/for-you", "?mood=cozy", "/watch/for-you?mood=cozy"],
 	["/for-you/tropes", "?trope=AntiHero", "/watch/for-you/tropes?trope=AntiHero"],
-	["/my-library/want", "?sort=title&type=show", "/watch/shows/not-started?sort=title"],
-	["/my-library/want", "?type=movie", "/watch/movies/want"],
+	["/my-library/want", "?sort=title&type=show", "/watch/want-to-see?type=show&sort=title"],
+	["/my-library/want", "?type=movie", "/watch/want-to-see?type=movie"],
+	["/watch/movies/want", "", "/watch/want-to-see?type=movie"],
+	["/watch/movies/want", "?sort=added&q=dune", "/watch/want-to-see?type=movie&find=dune"],
+	["/watch/shows/not-started", "?sort=title", "/watch/want-to-see?type=show&sort=title"],
 	["/my-library/seen", "?type=show&sort=score", "/watch/seen?type=show&sort=score"],
 	["/my-library/seen", "?type=movie", "/watch/seen?type=movie"],
 	["/my-library/seen", "?q=alien", "/watch/seen?q=alien"],
@@ -106,8 +102,8 @@ const SHARED_ROWS: [string, string, string][] = [
 	["/watch-next", "?sort=top", "/watch/movies?sort=top"],
 	["/my-library", "?status=watching", "/watch/shows/watching"],
 	["/my-library", "?status=seen&type=show&sort=score", "/watch/seen?type=show&sort=score"],
-	["/my-library", "?status=want&q=dune", "/watch/movies/want?q=dune"],
-	["/my-library", "?status=nonsense", "/watch/movies/want"],
+	["/my-library", "?status=want&q=dune", "/watch/want-to-see?find=dune"],
+	["/my-library", "?status=nonsense", "/watch/want-to-see"],
 ]
 
 for (const [from, search, to] of SHARED_ROWS)
@@ -144,8 +140,8 @@ const PERSONAL_ROWS: [string, string, string | null, string | null, string | nul
 		"/wishlist",
 		"?sortBy=highest_score",
 		"/watch/movies",
-		"/watch/movies/want",
-		"/watch/movies/want",
+		"/watch/want-to-see",
+		"/watch/want-to-see",
 	],
 ]
 
@@ -162,7 +158,7 @@ test("the owner's /u/:h/seen, /wishlist and /shows go to Watch; visitors and ?as
 	assert.deepEqual(oldToNew("/u/ana/seen", "?type=show", ANA), personal("/watch/seen?type=show"))
 	assert.deepEqual(
 		oldToNew("/u/Ana/wishlist", "?type=show", ANA),
-		personal("/watch/shows/not-started"),
+		personal("/watch/want-to-see?type=show"),
 	)
 	assert.deepEqual(oldToNew("/u/ana/shows", "", ANA), personal("/watch/shows/watching"))
 	assert.equal(oldToNew("/u/ana/seen", "?as=visitor", ANA), null)
@@ -175,6 +171,7 @@ test("new addresses and pages that stay answer null", () => {
 	for (const path of [
 		"/watch/shows",
 		"/watch/movies",
+		"/watch/want-to-see",
 		"/u/ana",
 		"/u/ana/scores",
 		"/settings/imports",
@@ -247,13 +244,12 @@ test("branch-only addresses have no compatibility redirects", () => {
 			assert.equal(oldToNew(address, "", viewer), null)
 })
 
-test("wishlist legacy sort maps only Recently added", () => {
-	for (const [, viewer] of VIEWERS) {
-		const move = oldToNew("/wishlist", "?sortBy=most_recently_added&q=dune", viewer)!
-		assert.equal(new URL(move.to, "https://goodwatch.app").search, "?q=dune&sort=added")
-		assert.equal(move.status, 302)
-		assert.equal(move.private, true)
-	}
+test("/wishlist keeps its search: `find` on Want to See, `q` on My movies for a guest", () => {
+	const to = (viewer: PathViewer) =>
+		oldToNew("/wishlist", "?sortBy=most_recently_added&q=dune", viewer)
+	assert.deepEqual(to(ANA), personal("/watch/want-to-see?find=dune"))
+	assert.deepEqual(to(NO_HANDLE), personal("/watch/want-to-see?find=dune"))
+	assert.deepEqual(to(GUEST), personal("/watch/movies?q=dune"))
 })
 
 test("the old Activity addresses (filtered /community) move to /community/activity with their query", () => {

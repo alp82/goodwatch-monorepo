@@ -1,9 +1,8 @@
-// Watch's tabs and views: the Seen tab, Up next's and Ready to watch's views, All shows, the
+// Watch's tabs and views: the Seen tab, Want to See, Up next's views, All shows, the
 // Seen tab's kinds, and the redirect of /watch/seen.
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import {
-	readyViews,
 	seenKinds,
 	seenTab,
 	statusViews,
@@ -15,11 +14,9 @@ import {
 
 const counts = {
 	chips: {
-		"not-started": 3,
 		watching: 2,
 		"on-hold": 1,
 		dropped: 0,
-		wishlist: 9,
 	},
 	seenShows: 4,
 	seenMovies: 7,
@@ -29,30 +26,27 @@ test("Up next's views: Next episodes, then the statuses, with the page's view cu
 	const views = upNextViews("/watch/shows/watching/", counts)
 	assert.deepEqual(
 		views?.map((c) => c.key),
-		["next-episodes", "watching", "not-started", "on-hold", "dropped"],
+		["next-episodes", "watching", "on-hold", "dropped"],
 	)
 	assert.deepEqual(
 		views?.filter((c) => c.here).map((c) => c.key),
 		["watching"],
 	)
-	assert.equal(views?.[2].count, 3)
-	assert.equal(views?.[2].label, "Start")
+	assert.equal(views?.[2].count, 1)
+	assert.equal(views?.[2].label, "On hold")
 	assert.equal(upNextViews("/watch/movies", counts), null)
 	assert.equal(upNextViews("/watch/seen", counts), null)
 })
 
-test("Ready to watch's views, and guests get no counts", () => {
-	const views = readyViews("/watch/movies/want", null)
+test("Want to See is a tab without views of its own", () => {
+	assert.equal(watchTabOf("/watch/want-to-see/"), "want")
+	assert.equal(upNextViews("/watch/want-to-see", counts), null)
 	assert.deepEqual(
-		views?.map((c) => [c.key, c.label, c.here, c.count]),
-		[
-			["tonight", "Next Movie", false, undefined],
-			["wishlist", "Want to Watch", true, undefined],
-		],
+		watchTabsFor("/watch/want-to-see")
+			.filter((t) => t.here)
+			.map((t) => t.key),
+		["want"],
 	)
-	assert.equal(readyViews("/watch/movies/recent", counts), null)
-	assert.equal(readyViews("/watch/shows", counts), null)
-	assert.equal(readyViews("/watch/for-you", counts), null)
 })
 
 test("Next episodes | All shows, All shows current on each status page", () => {
@@ -61,21 +55,16 @@ test("Next episodes | All shows, All shows current on each status page", () => {
 		onNext.map((c) => [c.key, c.here, c.href, c.count]),
 		[
 			["next-episodes", true, "/watch/shows", undefined],
-			["all-shows", false, "/watch/shows/watching", 6],
+			["all-shows", false, "/watch/shows/watching", 3],
 		],
 	)
-	const onDropped = upNextSplit(
-		upNextViews("/watch/shows/dropped", counts) ?? [],
-	)
+	const onDropped = upNextSplit(upNextViews("/watch/shows/dropped", counts) ?? [])
 	assert.equal(onDropped[1].here, true)
-	assert.equal(
-		upNextSplit(upNextViews("/watch/shows", null) ?? [])[1].count,
-		undefined,
-	)
-	assert.equal(statusViews(upNextViews("/watch/shows", counts) ?? []).length, 4)
+	assert.equal(upNextSplit(upNextViews("/watch/shows", null) ?? [])[1].count, undefined)
+	assert.equal(statusViews(upNextViews("/watch/shows", counts) ?? []).length, 3)
 })
 
-test("/watch/seen is the Seen tab, and none of the three is current", () => {
+test("/watch/seen is the Seen tab, and none of the others is current", () => {
 	assert.equal(watchTabOf("/watch/seen"), "seen")
 	assert.equal(watchTabOf("/watch/shows/on-hold"), "up-next")
 	assert.equal(seenTab("/watch/seen/").here, true)
@@ -101,20 +90,14 @@ test("the Seen tab's kinds keep the rest of the query", () => {
 
 test("episode news follows My shows into Next episodes, including from another show view", () => {
 	const news = { badge: "2", label: "2 shows have new episodes" }
-	for (const path of [
-		"/watch/shows",
-		"/watch/shows/watching",
-		"/watch/shows/dropped",
-	]) {
+	for (const path of ["/watch/shows", "/watch/shows/watching", "/watch/shows/dropped"]) {
 		const views = upNextViews(path, counts, news) ?? []
 		const split = upNextSplit(views)
 		assert.deepEqual(split[0].news, news)
 		assert.equal(split[1].news, undefined)
 		assert.ok(statusViews(views).every((view) => view.news === undefined))
-		assert.equal(split[1].count, 6)
+		assert.equal(split[1].count, 3)
 	}
-	assert.ok(
-		(upNextViews("/watch/shows", counts) ?? []).every((view) => !view.news),
-	)
+	assert.ok((upNextViews("/watch/shows", counts) ?? []).every((view) => !view.news))
 	assert.equal(upNextViews("/watch/movies", counts, news), null)
 })

@@ -1,7 +1,10 @@
-// The four areas of the site navigation (Watch · Explore · Community · Profile): which area a page belongs to, each area's tabs, the
-// views under Watch's tabs and on Scores (drawn by SubNav.tsx), and PLACES, the account menu's rows, built from the
-// same Place lists as the Settings column (SETTINGS_COLUMN). Pure: the header, the dock, the area layouts and
-// the account menu read from here; AreaTabs.tsx draws the rows.
+// The areas of the site navigation (Watch · Explore · Community, and Profile): which area a page belongs to, each area's
+// tabs, the views under Watch's tabs and on Scores (drawn by SubNav.tsx), and the places of the account menu and the
+// Settings column (SETTINGS_COLUMN). Pure: the header, the dock, the area layouts and the account menu read from here;
+// AreaTabs.tsx draws the rows.
+//
+// Members reach Profile and Settings through their picture (ui/account), so their header and dock have three area keys;
+// guests, whose taste lives in the browser, keep Profile as a fourth.
 //
 // The Profile area keeps the key "taste" in code (route ids, tests and the other modules name it so); only what people
 // see says Profile. Someone else's profile: a member on /u/:other gets the Profile area's chrome (the key lit, the tab
@@ -34,6 +37,7 @@ import {
 	MapIcon,
 	NoSymbolIcon,
 	PencilSquareIcon,
+	PlayCircleIcon,
 	PlayIcon,
 	PuzzlePieceIcon,
 	QuestionMarkCircleIcon,
@@ -52,7 +56,7 @@ import {
 	UserGroupIcon as UserGroupSolid,
 	UserCircleIcon as UserCircleSolid,
 } from "@heroicons/react/24/solid"
-import { type ComponentType, type SVGProps, createElement } from "react"
+import type { ComponentType, SVGProps } from "react"
 import {
 	type PathViewer,
 	COMMUNITY_PATHS,
@@ -84,39 +88,41 @@ export interface AreaDef {
 	iconOn: NavIcon
 }
 
-/** The four area keys, in order, for this viewer (Profile: the profile, or /taste without a handle). */
-export function areaKeys(viewer: PathViewer): AreaDef[] {
-	return [
-		{
-			key: "watch",
-			label: "Watch",
-			href: WATCH_PATHS.nextEpisodes,
-			icon: PlayIcon,
-			iconOn: PlaySolid,
-		},
-		{
-			key: "explore",
-			label: "Explore",
-			href: "/all",
-			icon: GlobeAltIcon,
-			iconOn: GlobeAltSolid,
-		},
-		{
-			key: "community",
-			label: "Community",
-			href: COMMUNITY_PATHS.overview,
-			icon: UserGroupIcon,
-			iconOn: UserGroupSolid,
-		},
-		{
-			key: "taste",
-			label: "Profile",
-			href: tasteHome(viewer),
-			icon: UserCircleIcon,
-			iconOn: UserCircleSolid,
-		},
-	]
-}
+/** Every area's key, in order, for this viewer (Profile: the profile, or /taste without a handle). */
+const allAreaKeys = (viewer: PathViewer): AreaDef[] => [
+	{
+		key: "watch",
+		label: "Watch",
+		href: WATCH_PATHS.nextEpisodes,
+		icon: PlayIcon,
+		iconOn: PlaySolid,
+	},
+	{
+		key: "explore",
+		label: "Explore",
+		href: "/all",
+		icon: GlobeAltIcon,
+		iconOn: GlobeAltSolid,
+	},
+	{
+		key: "community",
+		label: "Community",
+		href: COMMUNITY_PATHS.overview,
+		icon: UserGroupIcon,
+		iconOn: UserGroupSolid,
+	},
+	{
+		key: "taste",
+		label: "Profile",
+		href: tasteHome(viewer),
+		icon: UserCircleIcon,
+		iconOn: UserCircleSolid,
+	},
+]
+
+/** The area keys the header and the dock show: a member's Profile is behind their picture. */
+export const areaKeys = (viewer: PathViewer): AreaDef[] =>
+	allAreaKeys(viewer).filter((area) => area.key !== "taste" || viewer.kind === "guest")
 
 const under = (pathname: string, prefix: string) =>
 	pathname === prefix || pathname.startsWith(`${prefix}/`)
@@ -194,17 +200,10 @@ export interface NavChoices {
 
 // Watch ----------------------------------------------------------------------------------------------------
 
-export type WatchTabKey = "up-next" | "ready" | "for-you"
-export type WatchChipKey =
-	| "next-episodes"
-	| "not-started"
-	| "watching"
-	| "on-hold"
-	| "dropped"
-	| "tonight"
-	| "wishlist"
+export type WatchTabKey = "up-next" | "ready" | "for-you" | "want"
+export type WatchChipKey = "next-episodes" | "watching" | "on-hold" | "dropped"
 
-/** Where a Watch page sits: its tab, the To watch | Seen side (null on For you), its chip (null on Seen and For you). */
+/** Where a Watch page sits: its tab, My shows' To watch | Seen side (null on the others), and the chip under To watch. */
 export interface WatchPlace {
 	tab: WatchTabKey
 	side: "to-watch" | "seen" | null
@@ -214,13 +213,8 @@ export interface WatchPlace {
 const UP_NEXT_CHIPS: [WatchChipKey, string, string][] = [
 	["next-episodes", "Next episodes", WATCH_PATHS.nextEpisodes],
 	["watching", "Watching", WATCH_PATHS.watching],
-	["not-started", "Start", WATCH_PATHS.notStarted],
 	["on-hold", "On hold", WATCH_PATHS.onHold],
 	["dropped", "Dropped", WATCH_PATHS.dropped],
-]
-const READY_CHIPS: [WatchChipKey, string, string][] = [
-	["tonight", "Next Movie", WATCH_PATHS.tonight],
-	["wishlist", "Want to Watch", WATCH_PATHS.wishlist],
 ]
 
 const trim = (pathname: string) =>
@@ -231,15 +225,15 @@ export function watchPlaceOf(pathname: string): WatchPlace | null {
 	const path = trim(pathname)
 	if (path === WATCH_PATHS.forYou || path === WATCH_PATHS.forYouTropes)
 		return { tab: "for-you", side: null, chip: null }
+	if (path === WATCH_PATHS.wantToSee) return { tab: "want", side: null, chip: null }
 	if (path === WATCH_PATHS.showsSeen) return { tab: "up-next", side: "seen", chip: null }
 	const show = UP_NEXT_CHIPS.find(([, , href]) => href === path)
 	if (show) return { tab: "up-next", side: "to-watch", chip: show[0] }
-	const movie = READY_CHIPS.find(([, , href]) => href === path)
-	if (movie) return { tab: "ready", side: "to-watch", chip: movie[0] }
+	if (path === WATCH_PATHS.tonight) return { tab: "ready", side: null, chip: null }
 	return null
 }
 
-/** Watch's three two-line tabs. */
+/** Watch's two-line tabs (Seen comes after them: ui/watch/watch-views.ts). */
 export function watchTabs(pathname: string): AreaTab[] {
 	const tab = watchPlaceOf(pathname)?.tab
 	return [
@@ -268,20 +262,27 @@ export function watchTabs(pathname: string): AreaTab[] {
 			href: WATCH_PATHS.forYou,
 			here: tab === "for-you",
 		},
+		{
+			key: "want",
+			label: "Want to See",
+			sub: "Your whole list",
+			icon: BookmarkIcon,
+			href: WATCH_PATHS.wantToSee,
+			here: tab === "want",
+		},
 	]
 }
 
-/** The chips under To watch; null on Seen, For you and outside Watch. Leave counts out for guests. */
+/** The chips under My shows' To watch; null elsewhere. Leave counts out for guests. */
 export function watchChips(
 	pathname: string,
 	counts: Partial<Record<WatchChipKey, number>> = {},
 ): NavChoices | null {
 	const place = watchPlaceOf(pathname)
 	if (!place || place.side !== "to-watch") return null
-	const shows = place.tab === "up-next"
 	return {
-		label: shows ? "Shows to watch" : "Movies to watch",
-		choices: (shows ? UP_NEXT_CHIPS : READY_CHIPS).map(([key, label, href]) => ({
+		label: "Shows to watch",
+		choices: UP_NEXT_CHIPS.map(([key, label, href]) => ({
 			key,
 			label,
 			href,
@@ -438,7 +439,7 @@ export const OWNER_TASTE_TABS: TasteTabDef[] = [
 /** Tabs only visitors get, set apart at the row's end: the owner keeps these in Watch. */
 export const VISITOR_TASTE_TABS: TasteTabDef[] = [
 	{ key: "seen", label: "Seen", icon: EyeIcon },
-	{ key: "wishlist", label: "Wishlist", icon: BookmarkIcon },
+	{ key: "wishlist", label: "Want to See", icon: BookmarkIcon },
 	{ key: "shows", label: "Shows", icon: TvIcon },
 ]
 
@@ -448,15 +449,13 @@ export interface TasteRow {
 	label: string
 	/** False for a guest on a profile: no area icon, no lit key. */
 	areaIcon: boolean
-	/** The profile the row belongs to; null on the rows without one (/taste, /taste/quiz, Settings without a handle). */
+	/** The profile the row belongs to; null on the rows without one (/taste, /taste/quiz, the list pages). */
 	handle: string | null
 	/** True when the viewer sees their own profile as visitors do (?as=visitor). */
 	asVisitor: boolean
 	tabs: AreaTab[]
-	/** The visitors-only tabs (Seen · Wishlist · Shows), after a thin divider. */
+	/** The visitors-only tabs (Seen · Want to See · Shows), after a thin divider. */
 	trailing: AreaTab[]
-	/** The Settings gear at the row's end: members only, never in a visitor's view. */
-	gear: { href: string; here: boolean } | null
 }
 
 const PROFILE_PATH = /^\/u\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?/
@@ -465,20 +464,11 @@ const PROFILE_PATH = /^\/u\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?/
 function profileTabOf(rest: string | undefined): TasteTabKey | null {
 	if (!rest) return "profile"
 	if (rest === "taste") return "stats"
+	if (rest === "want") return "wishlist"
 	return (
-		(
-			[
-				"badges",
-				"tropes",
-				"scores",
-				"reviews",
-				"stats",
-				"lists",
-				"seen",
-				"wishlist",
-				"shows",
-			] as const
-		).find((t) => t === rest) ?? null
+		(["badges", "tropes", "scores", "reviews", "stats", "lists", "seen", "shows"] as const).find(
+			(t) => t === rest,
+		) ?? null
 	)
 }
 
@@ -486,7 +476,7 @@ export interface TasteRowOptions {
 	pathname: string
 	search?: string | URLSearchParams
 	viewer: PathViewer
-	/** Counts after the tab labels (Scores, Lists, Seen, Wishlist, Shows). */
+	/** Counts after the tab labels (Scores, Lists, Seen, Want to See, Shows). */
 	counts?: Partial<Record<TasteTabKey, number>>
 	/** Leave a tab out (a part this viewer may not see). Default: all shown. */
 	visible?: (tab: TasteTabKey) => boolean
@@ -495,11 +485,10 @@ export interface TasteRowOptions {
 }
 
 /**
- * The Profile row for a page in the Profile area, or null outside it. On a profile: the owner's tabs and the gear;
- * visitors (and the owner with ?as=visitor) get the same tabs plus Seen · Wishlist · Shows and no gear, every link keeping
- * ?as=visitor. Without a profile (/taste, /taste/quiz, list pages and Settings for guests and members without a
- * handle): Taste → /taste, Rate more → /taste/quiz and Lists (/lists/mine for members, /lists/new for guests), plus the
- * gear for members.
+ * The Profile row for a page in the Profile area, or null outside it and on Settings, which has its own column. On a
+ * profile: the owner's tabs; visitors (and the owner with ?as=visitor) get the same tabs plus Seen · Want to See ·
+ * Shows, every link keeping ?as=visitor. Without a profile (/taste, /taste/quiz and list pages for guests and members
+ * without a handle): Taste → /taste, Rate more → /taste/quiz and Lists (/lists/mine for members, /lists/new for guests).
  */
 export function tasteRow({
 	pathname,
@@ -510,12 +499,9 @@ export function tasteRow({
 	mark,
 }: TasteRowOptions): TasteRow | null {
 	const path = trim(pathname)
-	if (areaOf(path) !== "taste") return null
+	if (areaOf(path) !== "taste" || under(path, SETTINGS_PATHS.home)) return null
 	const own = handleOf(viewer)
 	const member = viewer.kind === "member"
-	const inSettings = under(path, SETTINGS_PATHS.home)
-	const gearOf = (show: boolean) =>
-		show && member ? { href: SETTINGS_PATHS.home, here: inSettings } : null
 
 	const profile = PROFILE_PATH.exec(path)
 	const handle = profile ? decodeURIComponent(profile[1]) : own
@@ -560,7 +546,6 @@ export function tasteRow({
 			asVisitor: false,
 			tabs,
 			trailing: [],
-			gear: gearOf(true),
 		}
 	}
 
@@ -573,7 +558,7 @@ export function tasteRow({
 		label: t.label,
 		icon: t.icon,
 		href: tastePath(handle, t.key, query),
-		here: !inSettings && here === t.key,
+		here: here === t.key,
 		count: counts[t.key],
 		mark: isOwner ? mark?.(t.key) : undefined,
 	})
@@ -586,7 +571,6 @@ export function tasteRow({
 			asVisitor: false,
 			tabs,
 			trailing: [],
-			gear: gearOf(true),
 		}
 	return {
 		// The owner's own row keeps its name in the visitor's view: the view is a preview, not what visitors see.
@@ -596,7 +580,6 @@ export function tasteRow({
 		asVisitor,
 		tabs,
 		trailing: VISITOR_TASTE_TABS.filter((t) => visible(t.key)).map(tab),
-		gear: null,
 	}
 }
 
@@ -651,21 +634,6 @@ export function scoresSwitch(
 // ---------------------------------------------------------------------------------------------------------
 // Places: the account menu and the Settings column
 
-/** Discord's mark (the footer's, drawn here without JSX so this module stays plain TypeScript). */
-export const DiscordMark: NavIcon = ({ className, ...props }) =>
-	createElement(
-		"svg",
-		{
-			"aria-hidden": "true",
-			viewBox: "0 0 127.14 96.36",
-			className: `fill-current ${className ?? ""}`,
-			...props,
-		},
-		createElement("path", {
-			d: "M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.11,77.11,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.89,105.89,0,0,0,126.6,80.22c1.24-23.28-3.28-47.54-18.9-72.15ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.25-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z",
-		}),
-	)
-
 export interface Place {
 	id: string
 	label: string
@@ -678,8 +646,8 @@ export interface Place {
 	tag?: string
 	/** The count after the label, read by the caller: Not interested's number of titles. */
 	count?: "not-interested"
-	/** The mark after the label, read by the caller: My shows' new-episodes number (NewEpisodesMark). */
-	badge?: "new-episodes"
+	/** What is new behind the place, read by the caller: the shows' number or the movies' (useWatchNews). */
+	news?: "shows" | "movies"
 }
 
 /** Settings rows, most used first. */
@@ -766,62 +734,52 @@ export const DATA_PLACES: Place[] = [
 ]
 
 export const MENU_START: Place = { id: "start", label: "Start", icon: HomeIcon, href: "/" }
-/** The account menu's Watch group: the Watch pages, then what just arrived on the member's services. */
-export const MENU_WATCH: Place[] = [
-	{
-		id: "my-shows",
-		label: "My shows",
-		icon: TvIcon,
-		href: WATCH_PATHS.nextEpisodes,
-		badge: "new-episodes",
-	},
-	{
-		id: "my-movies",
-		label: "My movies",
-		icon: FilmIcon,
-		href: WATCH_PATHS.tonight,
-	},
-	{
-		id: "new-on-services",
-		label: "New on my services",
-		icon: CalendarDaysIcon,
-		href: "/new",
-	},
-	{
-		id: "recommendations",
-		label: "Recommendations",
-		icon: SparklesIcon,
-		href: WATCH_PATHS.forYou,
-	},
-]
+/** The account menu's tiles: the member's own pages worth one tap from everywhere. */
+export const menuTiles = (viewer: PathViewer): Place[] => {
+	const handle = handleOf(viewer)
+	return [
+		{
+			id: "next-episodes",
+			label: "Next episodes",
+			icon: TvIcon,
+			href: WATCH_PATHS.nextEpisodes,
+			news: "shows",
+		},
+		{
+			id: "next-movie",
+			label: "Next movie",
+			icon: FilmIcon,
+			href: WATCH_PATHS.tonight,
+			news: "movies",
+		},
+		{ id: "for-you", label: "For you", icon: SparklesIcon, href: WATCH_PATHS.forYou },
+		{
+			id: "new-on-services",
+			label: "New on my services",
+			icon: CalendarDaysIcon,
+			href: "/new",
+		},
+		{
+			id: "my-reviews",
+			label: "My reviews",
+			icon: ChatBubbleLeftEllipsisIcon,
+			// Reviews live on the profile; without a handle, Edit profile is where one is picked.
+			href: handle ? tastePath(handle, "reviews") : SETTINGS_PATHS.profile,
+		},
+		{
+			id: "my-services",
+			label: "My services",
+			icon: PlayCircleIcon,
+			href: SETTINGS_PATHS.services,
+		},
+	]
+}
 
-/** The account menu's Set up group: Settings, Import, and GoodWatch in other apps. */
+/** The account menu's rows under the tiles: Settings, Import, and GoodWatch in AI apps. */
 export const MENU_SETUP: Place[] = [
-	{
-		id: "settings",
-		label: "Settings",
-		icon: Cog6ToothIcon,
-		href: SETTINGS_PATHS.home,
-	},
-	{
-		id: "imports",
-		label: "Import",
-		icon: ArrowDownTrayIcon,
-		href: SETTINGS_PATHS.imports,
-	},
-	{
-		id: "use-with-ai",
-		label: "Use with AI",
-		icon: SparklesIcon,
-		href: "/use-with-ai",
-	},
-	// DISCORD_BOT_PATH (ui/discord-bot/links.ts).
-	{
-		id: "discord-bot",
-		label: "Discord bot",
-		icon: DiscordMark,
-		href: "/discord",
-	},
+	{ id: "settings", label: "Settings", icon: Cog6ToothIcon, href: SETTINGS_PATHS.home },
+	{ id: "imports", label: "Import", icon: ArrowDownTrayIcon, href: SETTINGS_PATHS.imports },
+	{ id: "use-with-ai", label: "Use with AI", icon: SparklesIcon, href: "/use-with-ai" },
 ]
 
 /** The account menu's footer links, before Sign out. Feedback opens the Feedback tab. */

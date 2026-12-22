@@ -10,6 +10,8 @@ stubModules({
 		export const discoverFilterDefaults = () => ({onMyServices: false, notSeenYet: false});
 		export const getDiscoverResults = async (ctx, input) => ({input, guest: ctx.guest});`,
 	"~/server/media-payload.server": "export const presentCatalogLoader = load => load",
+	"~/server/want-to-see-list.server": `export const isWantList = params => params.get("list") === "want";
+		export const wantToSeeList = async (ctx, params, sort) => ({ranked: [40, 20], sort: sort === "waiting" ? "relevance" : sort});`,
 	"~/server/viewer.server":
 		"export const getViewerContext = async (request, guest) => ({guest: guest ?? null})",
 })
@@ -52,6 +54,29 @@ test("GET and guest POST opt into exact comma-list count groups, including combi
 				assert.equal(Boolean(input[flag]), counts?.split(",").includes(group) ?? false)
 		}
 	}
+})
+
+test("list=want ranks the member's own list, in its own order unless a sort is asked for", async () => {
+	const inputOf = async (query: string) => {
+		const response = await loader(
+			args(new Request(`https://goodwatch.test/api/discover/results?${query}`)),
+		)
+		return JSON.parse(await response.text()).input
+	}
+	for (const [query, sort] of [
+		["list=want", "relevance"],
+		["list=want&sort=waiting", "relevance"],
+		["list=want&sort=top", "top"],
+	]) {
+		const input = await inputOf(query)
+		assert.deepEqual([input.list, input.ranked, input.sort], [true, [40, 20], sort], query)
+	}
+	const plain = await inputOf("sort=waiting&from=38")
+	assert.deepEqual([plain.list, plain.ranked, plain.sort], [false, undefined, "popular"])
+	assert.equal(plain.from, undefined)
+	assert.equal((await inputOf("list=want&page=2&from=38")).from, 38)
+	assert.equal((await inputOf("list=want&page=2&from=-4")).from, 0)
+	assert.equal((await inputOf("list=want")).from, undefined)
 })
 
 test("member and guest results fetches consume the query abort signal", async () => {

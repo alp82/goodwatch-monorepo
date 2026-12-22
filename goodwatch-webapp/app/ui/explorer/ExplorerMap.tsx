@@ -94,8 +94,8 @@ const effectTitle = (t: ExplorerTitle): EffectTitle => ({
 })
 
 const CHANGE_WORDS: Record<TitleChange, string> = {
-	want: "Added to Wishlist",
-	unwant: "Removed from Wishlist",
+	want: "Added to Want to See",
+	unwant: "Removed from Want to See",
 	seen: "Marked as seen",
 	unseen: "Unmarked as seen",
 	scored: "Score saved",

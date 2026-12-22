@@ -1,10 +1,10 @@
 // Watch's tabs and the views under them. Pure: app/routes/watch.tsx and the components in this
 // folder read from here.
 //
-// Four tabs: Up next, Ready to watch, Recommendations, and Seen (/watch/seen, every title you watched, set at the row's
-// end on desktop). Ready to watch's views (Next Movie · Want to Watch) and Seen's kinds (All · Movies · Shows) are
-// SubNav rows. Up next's SubNav is Next episodes | All shows; All shows is the status pages (Watching · Start ·
-// On hold · Dropped, /watch/shows/watching first), each with a status filter in the list's controls.
+// Five tabs: Up next, Ready to watch, Recommendations, Want to See, and Seen (/watch/seen, every title you watched, set
+// at the row's end on desktop). Seen's kinds (All · Movies · Shows) are a SubNav row. Up next's SubNav is Next episodes |
+// All shows; All shows is the status pages (Watching · On hold · Dropped, /watch/shows/watching first), each with a
+// status filter in the list's controls.
 import { ClockIcon } from "@heroicons/react/24/outline"
 import { WATCH_PATHS } from "../../domain/member-paths.ts"
 import {
@@ -36,7 +36,7 @@ export function watchTabOf(pathname: string): WatchTabKey | "seen" | null {
 	return watchPlaceOf(pathname)?.tab ?? null
 }
 
-/** The fourth tab: "Seen" over "History", with a clock, every title you watched. */
+/** The last tab: "Seen" over "History", with a clock, every title you watched. */
 export function seenTab(pathname: string): AreaTab {
 	return {
 		key: "seen",
@@ -48,13 +48,13 @@ export function seenTab(pathname: string): AreaTab {
 	}
 }
 
-/** Watch's first three tabs: on the Seen tab's page, none of them is current. */
+/** Watch's tabs before Seen: on the Seen tab's page, none of them is current. */
 export function watchTabsFor(pathname: string): AreaTab[] {
 	const tabs = watchTabs(pathname)
 	return onSeenTab(pathname) ? tabs.map((tab) => ({ ...tab, here: false })) : tabs
 }
 
-/** Up next's views: Next episodes, then the four statuses, with the page's view current. Null off Up next. */
+/** Up next's views: Next episodes, then the three statuses, with the page's view current. Null off Up next. */
 export function upNextViews(
 	pathname: string,
 	counts?: WatchViewCounts | null,
@@ -65,20 +65,6 @@ export function upNextViews(
 		...choice,
 		here: choice.href === trim(pathname),
 		...(choice.key === "next-episodes" && news ? { news } : {}),
-	}))
-}
-
-/** Ready to watch's views (Next Movie · Want to Watch). Null off Ready to watch. */
-export function readyViews(
-	pathname: string,
-	counts?: WatchViewCounts | null,
-	news?: AreaTab["news"],
-): NavChoice[] | null {
-	if (watchTabOf(pathname) !== "ready") return null
-	return (watchChips(WATCH_PATHS.tonight, counts?.chips)?.choices ?? []).map((choice) => ({
-		...choice,
-		here: choice.href === trim(pathname),
-		...(choice.key === "tonight" && news ? { news } : {}),
 	}))
 }
 

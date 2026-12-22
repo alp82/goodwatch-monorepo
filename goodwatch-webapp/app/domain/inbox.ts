@@ -59,7 +59,7 @@ export const INBOX_SWITCHES: { key: InboxSettingKey; label: string; hint: string
 	{ key: "inbox_badge", label: "Badges", hint: "When you reach a badge step." },
 	{
 		key: "inbox_available",
-		label: "Your Wishlist on your services",
+		label: "Want to See titles on your services",
 		hint: "When a title you want to see lands on one of your services. These never add to the bell's number.",
 	},
 ]
@@ -81,7 +81,7 @@ export const KIND_FILTERS: { key: KindGroup; label: string }[] = [
 	{ key: "people", label: "People" },
 	{ key: "talk", label: "Talk" },
 	{ key: "badges", label: "Badges" },
-	{ key: "wishlist", label: "Wishlist" },
+	{ key: "wishlist", label: "Want to See" },
 ]
 export const groupOf = (kind: InboxKind): KindGroup =>
 	(Object.keys(KIND_GROUPS) as KindGroup[]).find((g) =>

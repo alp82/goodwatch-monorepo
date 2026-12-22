@@ -1,5 +1,6 @@
 // /twins: a random Taste twin and one of their 9–10 favorites the member hasn't scored, private until explicitly shared.
 // Spec: docs/implementation/discord-bot/README.md (K · /twins). Pure.
+import { SIMILAR_TASTE_PATH } from "../../domain/member-paths.ts"
 import type { TasteTwins } from "../community/similar-taste.server.ts"
 import {
 	AMBER,
@@ -224,7 +225,7 @@ export function noTwinsCard(starter: boolean, origin = "https://goodwatch.app") 
 				text(
 					starter
 						? "### No Taste twins yet\nScore a few more titles you love, and GoodWatch can find members with taste like yours."
-						: "### No Taste twin picks right now\nYour Taste twins’ favorites are all scored already, or you have no Taste twins yet. Similar taste on your Taste page shows everyone close to you.",
+						: "### No Taste twin picks right now\nYour Taste twins’ favorites are all scored already, or you have no Taste twins yet. Similar taste in Community shows everyone close to you.",
 				),
 				{
 					type: 1,
@@ -233,7 +234,7 @@ export function noTwinsCard(starter: boolean, origin = "https://goodwatch.app") 
 							type: 2,
 							style: 5,
 							label: "Open Similar taste",
-							url: `${origin}/taste#similar-taste`,
+							url: `${origin}${SIMILAR_TASTE_PATH}`,
 						},
 					],
 				},

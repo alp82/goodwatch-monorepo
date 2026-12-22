@@ -4,13 +4,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { test } from "node:test"
 import { build } from "esbuild"
-import {
-	GUEST,
-	member,
-	oldToNew,
-	moveResponse,
-	type PathViewer,
-} from "../domain/member-paths.ts"
+import { GUEST, member, oldToNew, moveResponse, type PathViewer } from "../domain/member-paths.ts"
 
 async function routeLoader(route: string, viewer: PathViewer) {
 	const app = path.resolve("app")
@@ -18,29 +12,23 @@ async function routeLoader(route: string, viewer: PathViewer) {
 	const modules: Record<string, string> = {
 		"~/utils/auth": `export const getUserIdFromRequest = async () => ${JSON.stringify(user?.id)}; export const getUserFromRequest = async () => (${JSON.stringify(user)}); export const useUser = () => ({})`,
 		"~/server/share-lists/view.server": `export const getCachedProfileByUserId = async id => { if (id !== 'session-member') throw Error('wrong user'); return ${JSON.stringify(viewer.kind === "member" ? { handle: viewer.handle } : null)} }`,
-		"~/server/media-payload.server":
-			"export const presentCatalogLoader = load => load",
+		"~/server/media-payload.server": "export const presentCatalogLoader = load => load",
 		"~/server/taste-portrait/page.server": `export const tastePageViewer = async () => ({userId: ${JSON.stringify(user?.id ?? null)}}); export const loadTastePage = async () => new Response('taste page')`,
-		"~/server/cache-identity.server":
-			"export const getLocaleFromRequest = () => ({locale: {}})",
+		"~/server/cache-identity.server": "export const getLocaleFromRequest = () => ({locale: {}})",
 		"~/server/smart-titles.server":
 			"export const getSmartTitlesForGuest = async () => []; export const getSmartTitlesForUser = async () => []",
-		"~/server/user-settings.server":
-			"export const prefetchUserSettings = async () => {}",
-		"@tanstack/react-query":
-			"export class QueryClient {}; export const dehydrate = () => ({})",
+		"~/server/user-settings.server": "export const prefetchUserSettings = async () => {}",
+		"@tanstack/react-query": "export class QueryClient {}; export const dehydrate = () => ({})",
 		// The list editor's loader (lists.new.tsx): what it reads after the redirect check.
 		"~/server/share-lists/prefill.server":
 			"export const prefillTitles = async t => t; export const topRatedEntries = async () => []",
-		"~/server/share-lists/remix.server":
-			"export const getRemixSource = async () => null",
+		"~/server/share-lists/remix.server": "export const getRemixSource = async () => null",
 		"~/server/share-lists/titles.server":
 			"export const getQuickPicks = async () => []; export const parseTitleKey = () => null; export const resolveCardTitles = async () => []",
-		// Watch's movie lists (watch.movies.$list.tsx): the list itself never loads here.
+		// Watch's show lists (watch.shows.$list.tsx): the list itself never loads here.
 		"~/server/library-list-route.server":
 			"export const libraryListLoader = async () => new Response('list')",
-		"~/ui/my-library/MyLibraryPage":
-			"export const LibraryListBody = () => null",
+		"~/ui/my-library/MyLibraryPage": "export const LibraryListBody = () => null",
 		"~/ui/share-card/model":
 			"export const LIST_PROMPTS = [{ title: 'Top 5' }]; export const DEFAULT_PROMPT_ID = 'top'; export const DEFAULT_THEME = 'amber'; export const GUEST_BYLINE = 'you'; export const cardDate = () => 'today'; export const listByline = h => '@' + h",
 	}
@@ -62,8 +50,7 @@ async function routeLoader(route: string, viewer: PathViewer) {
 				name: "isolated-redirects",
 				setup(builder) {
 					builder.onResolve({ filter: /.*/ }, (args) => {
-						if (args.path in modules)
-							return { path: args.path, namespace: "fixture" }
+						if (args.path in modules) return { path: args.path, namespace: "fixture" }
 						// UI imports are discarded with the component; no browser or database code runs.
 						if (args.path === "~/ui/settings/paths") return
 						if (
@@ -92,11 +79,8 @@ async function routeLoader(route: string, viewer: PathViewer) {
 			/from "@remix-run\/node"/g,
 			`from ${JSON.stringify(import.meta.resolve("@remix-run/node"))}`,
 		)
-	return (
-		await import(
-			`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
-		)
-	).loader
+	return (await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`))
+		.loader
 }
 
 const viewers: [string, PathViewer][] = [
@@ -125,23 +109,10 @@ const rows: [string, string][] = [
 	["taste._index.tsx", "/taste"],
 	["taste.quiz.tsx", "/taste/quiz"],
 	...["want", "seen", "watching", "on-hold", "dropped", "not-rated"].map(
-		(slug) =>
-			["my-library.$list.tsx", `/my-library/${slug}`] as [string, string],
+		(slug) => ["my-library.$list.tsx", `/my-library/${slug}`] as [string, string],
 	),
-	...[
-		"want",
-		"seen",
-		"watching",
-		"on_hold",
-		"dropped",
-		"unrated",
-		"invalid",
-	].map(
-		(status) =>
-			["my-library._index.tsx", `/my-library?status=${status}`] as [
-				string,
-				string,
-			],
+	...["want", "seen", "watching", "on_hold", "dropped", "unrated", "invalid"].map(
+		(status) => ["my-library._index.tsx", `/my-library?status=${status}`] as [string, string],
 	),
 ]
 
@@ -161,28 +132,16 @@ for (const [name, viewer] of viewers) {
 			})
 			const move = oldToNew(url.pathname, url.search, viewer)
 			if (!move) {
-				assert.equal(
-					response.status,
-					200,
-					"guest and handle-less Taste pages stay real pages",
-				)
+				assert.equal(response.status, 200, "guest and handle-less Taste pages stay real pages")
 				assert.equal(response.headers.get("Location"), null)
 				return
 			}
 			const target = new URL(move.to, url)
-			assert.equal(
-				oldToNew(target.pathname, target.search, viewer),
-				null,
-				"one hop",
-			)
+			assert.equal(oldToNew(target.pathname, target.search, viewer), null, "one hop")
 			const expected = moveResponse(move)
 			assert.equal(response.status, expected.status)
 			for (const header of ["Location", "Cache-Control", "Vary"])
-				assert.equal(
-					response.headers.get(header),
-					expected.headers.get(header),
-					header,
-				)
+				assert.equal(response.headers.get(header), expected.headers.get(header), header)
 		})
 	}
 }
@@ -195,9 +154,7 @@ test("Seen kind and old status parameters are carried according to the map", asy
 	]) {
 		const url = new URL(address, "https://goodwatch.app")
 		const loader = await routeLoader(
-			url.pathname === "/my-library"
-				? "my-library._index.tsx"
-				: "my-library.$list.tsx",
+			url.pathname === "/my-library" ? "my-library._index.tsx" : "my-library.$list.tsx",
 			GUEST,
 		)
 		const response = await loader({
@@ -206,10 +163,7 @@ test("Seen kind and old status parameters are carried according to the map", asy
 			context: {},
 		})
 		assert.equal(response.status, 301)
-		assert.equal(
-			response.headers.get("Location"),
-			oldToNew(url.pathname, url.search, GUEST)?.to,
-		)
+		assert.equal(response.headers.get("Location"), oldToNew(url.pathname, url.search, GUEST)?.to)
 		assert.equal(response.headers.get("Cache-Control"), null)
 	}
 })
@@ -225,10 +179,7 @@ test("unknown library slugs stay 404", async () => {
 // Canonical profile tabs must use the request-aware owner move (preserves ?type and sorting).
 for (const tab of ["seen", "want", "shows"]) {
 	test(`profile ${tab} uses the shared owner move`, () => {
-		const source = readFileSync(
-			new URL(`./u.$handle.${tab}.tsx`, import.meta.url),
-			"utf8",
-		)
+		const source = readFileSync(new URL(`./u.$handle.${tab}.tsx`, import.meta.url), "utf8")
 		assert.match(source, /ownerKeepsInWatch\(shell, args.request\)/)
 	})
 }
@@ -256,12 +207,7 @@ test("the new-list editor lives in the owner's profile; guests and members witho
 			member("ana"),
 			"/u/ana/lists/new?remix=x",
 		],
-		[
-			"u.$handle.lists.new.tsx",
-			"/u/ana/lists/new?remix=x",
-			member(null),
-			"/lists/new?remix=x",
-		],
+		["u.$handle.lists.new.tsx", "/u/ana/lists/new?remix=x", member(null), "/lists/new?remix=x"],
 		["u.$handle.lists.new.tsx", "/u/ana/lists/new", GUEST, "/lists/new"],
 	]
 	for (const [route, address, viewer, to] of cases) {
@@ -285,16 +231,24 @@ test("the new-list editor lives in the owner's profile; guests and members witho
 	}
 })
 
-test("interim movie list slugs are 404, with no redirects", async () => {
-	for (const slug of ["recent", "seen", "wishlist"]) {
-		const loader = await routeLoader("watch.movies.$list.tsx", GUEST)
-		await assert.rejects(
-			loader({
-				request: new Request(`https://goodwatch.app/watch/movies/${slug}`),
-				params: { list: slug },
-				context: {},
-			}),
-			(error: unknown) => error instanceof Response && error.status === 404,
-		)
+test("the want lists under My movies and My shows moved to Want to See for everyone, in one hop", async () => {
+	for (const [route, address, to] of [
+		[
+			"watch.movies.want.tsx",
+			"/watch/movies/want?q=dune",
+			"/watch/want-to-see?type=movie&find=dune",
+		],
+		["watch.shows.$list.tsx", "/watch/shows/not-started", "/watch/want-to-see?type=show"],
+	]) {
+		const loader = await routeLoader(route, GUEST)
+		const url = new URL(address, "https://goodwatch.app")
+		const response: Response = await loader({
+			request: new Request(url),
+			params: { list: url.pathname.split("/")[3] },
+			context: {},
+		})
+		assert.equal(response.status, 301)
+		assert.equal(response.headers.get("Location"), to)
+		assert.equal(response.headers.get("Cache-Control"), null)
 	}
 })

@@ -137,7 +137,7 @@ function Words({ line }: { line: InboxLineView }) {
 			return (
 				<>
 					<span className={STRONG}>{line.title?.name}</span> is on {line.service} now. It's on your
-					Wishlist.
+					Want to See list.
 				</>
 			)
 		case "reply":

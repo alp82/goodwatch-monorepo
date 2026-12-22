@@ -7,10 +7,7 @@ interface UserDataOverlayProps {
 	onWishList: boolean
 }
 
-export default function UserDataOverlay({
-	score,
-	onWishList,
-}: UserDataOverlayProps) {
+export default function UserDataOverlay({ score, onWishList }: UserDataOverlayProps) {
 	const hasScore = typeof score === "number"
 	const vibeColorIndex = hasScore ? Math.floor(score * 10) : null
 
@@ -31,7 +28,7 @@ export default function UserDataOverlay({
 			)}
 			{onWishList && (
 				<div className="bg-gray-700/90 rounded-lg flex items-center justify-center w-10 h-10">
-					<BookmarkIcon className="h-6 w-6 text-amber-500" title="On Wishlist" />
+					<BookmarkIcon className="h-6 w-6 text-amber-500" title="On Want to See" />
 				</div>
 			)}
 		</div>

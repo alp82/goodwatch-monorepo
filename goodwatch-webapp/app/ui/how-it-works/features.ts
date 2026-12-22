@@ -103,7 +103,7 @@ export const HOW_IT_WORKS_FEATURES: Feature[] = [
 		phone: "square",
 		kicker: "Tracking",
 		title: "It keeps track for you",
-		line: "Your Wishlist and your shows in one place, and a heads-up when a title lands on your service.",
+		line: "Your Want to See list and your shows in one place, and a heads-up when a title lands on your service.",
 		link: { to: WATCH_PATHS.tonight, label: "See Watch next" },
 	},
 	{

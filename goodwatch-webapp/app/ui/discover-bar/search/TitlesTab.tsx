@@ -143,7 +143,7 @@ export function TitlesTab({ view }: { view: SubTabView }) {
 				...personList.map((p) => ({ kind: "person" as const, p })),
 			]
 		: [
-				...TRY_PROMPTS.map((text) => ({ kind: "prompt" as const, text })),
+				...(view.page.list ? [] : TRY_PROMPTS).map((text) => ({ kind: "prompt" as const, text })),
 				...starters.cards
 					.slice(0, startCount)
 					.map((card) => ({ kind: "title" as const, t: cardItem(card) })),
@@ -206,7 +206,7 @@ export function TitlesTab({ view }: { view: SubTabView }) {
 			>
 				<div className="flex min-w-0 flex-col gap-1">
 					{typeBlock(phone ? "pb-1" : "px-3 pb-1")}
-					<GroupHead icon={<MagnifyingGlassIcon />}>Try</GroupHead>
+					{!view.page.list && <GroupHead icon={<MagnifyingGlassIcon />}>Try</GroupHead>}
 					{ofKind("prompt").map((item) => (
 						<Row
 							key={item.text}

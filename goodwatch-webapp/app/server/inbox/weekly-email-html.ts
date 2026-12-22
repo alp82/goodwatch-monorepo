@@ -191,7 +191,7 @@ function arrivalsPart(site: string, c: WeeklyContent) {
 						) +
 							(l.onWishlist === false
 								? ""
-								: P("It's on your Wishlist.", `${type(14, 20)}`, "gw-muted", C.muted)),
+								: P("It's on your Want to See list.", `${type(14, 20)}`, "gw-muted", C.muted)),
 						14,
 						16,
 					),
@@ -379,7 +379,7 @@ function plain(site: string, c: WeeklyContent, offUrl: string, picks: readonly W
 		const shown = visibleArrivals(c)
 		for (const l of shown)
 			out.push(
-				`- ${l.title?.name} is on ${l.service ?? "your services"} now.${l.onWishlist === false ? "" : " It's on your Wishlist."} ${absolute(site, l.href)}`,
+				`- ${l.title?.name} is on ${l.service ?? "your services"} now.${l.onWishlist === false ? "" : " It's on your Want to See list."} ${absolute(site, l.href)}`,
 			)
 		const rest = c.arrivals.length - shown.length
 		if (rest) out.push(`And ${rest} more ${arrivalNoun(rest)} in your Inbox.`)

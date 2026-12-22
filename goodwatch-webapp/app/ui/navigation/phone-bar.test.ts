@@ -15,10 +15,10 @@ test("area pages: area label over the current tab, siblings in the sheet", () =>
 	assert.equal(shows.title, "My shows")
 	assert.deepEqual(
 		shows.siblings.map((t) => t.key),
-		["up-next", "ready", "for-you", "seen"],
+		["up-next", "ready", "for-you", "want", "seen"],
 	)
 	assert.equal(bar("/watch/shows/on-hold").title, "My shows")
-	assert.equal(bar("/watch/movies/want").title, "My movies")
+	assert.equal(bar("/watch/want-to-see").title, "Want to See")
 	assert.equal(bar("/watch/seen").title, "Seen")
 	assert.equal(bar("/hot").title, "Hot")
 	assert.equal(bar("/movies/top").title, "Top")

@@ -2,27 +2,12 @@
 // picture, then shrinks into the chat as the user's bubble, followed by the GoodWatch call and its answer card.
 // Headline "Use with AI" on top; at the end it moves to the middle over a lone "Ask anything" composer. A flying ask
 // measures where its bubble sits (layout offsets, so running transforms don't disturb it) and flies there exactly.
-import {
-	type CSSProperties,
-	type ReactNode,
-	type RefObject,
-	useEffect,
-	useRef,
-} from "react"
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from "react"
 import { useFilmPhone } from "~/ui/living-room/intro/parts/film-phone"
 import type { IntroData } from "~/ui/living-room/intro/scene"
 import { goodwatchScoreDisplay, scoreLabels } from "~/utils/ratings"
 import { PENGUIN } from "./examples"
-import {
-	AppCall,
-	Banner,
-	Chips,
-	GptWindow,
-	Page,
-	SourceRow,
-	WatchButton,
-	fromIntro,
-} from "./gpt"
+import { AppCall, Banner, Chips, GptWindow, Page, SourceRow, WatchButton, fromIntro } from "./gpt"
 import { Typed, at, titleOf, typedEnd } from "./kit"
 import "./story.css"
 
@@ -94,10 +79,7 @@ function useFlyTargets(ref: RefObject<HTMLDivElement | null>) {
 }
 
 /** The chapter's root (black stage) that also aims the flying asks. */
-export function StoryRoot({
-	children,
-	label,
-}: { children: ReactNode; label: string }) {
+export function StoryRoot({ children, label }: { children: ReactNode; label: string }) {
 	const ref = useRef<HTMLDivElement>(null)
 	useFlyTargets(ref)
 	return (
@@ -130,11 +112,7 @@ function BigAsk({
 	return (
 		<div className="intro-ai-mid" aria-hidden="true">
 			<span className="intro-ai-ask-in" style={at(appear - 120, 140)}>
-				<span
-					className="intro-ai-ask"
-					data-fly={id}
-					style={{ ...at(fly, dfly), fontSize: size }}
-				>
+				<span className="intro-ai-ask" data-fly={id} style={{ ...at(fly, dfly), fontSize: size }}>
 					<Typed text={text} start={appear} per={per} />
 				</span>
 			</span>
@@ -166,10 +144,7 @@ function Ghost({ id, text }: { id: string; text: string }) {
 }
 
 /** The pill composer, idle ("Ask anything"), pressing send at each `presses` time. */
-function IdleComposer({
-	presses = [],
-	caretAt,
-}: { presses?: number[]; caretAt?: number }) {
+function IdleComposer({ presses = [], caretAt }: { presses?: number[]; caretAt?: number }) {
 	return (
 		<div className="intro-ai-chat-comp">
 			<span className="intro-ai-chat-plus" aria-hidden="true">
@@ -177,9 +152,7 @@ function IdleComposer({
 			</span>
 			<span className="intro-ai-chat-field">
 				<span className="intro-ai-chat-ph">
-					{caretAt != null && (
-						<i className="intro-ai-comp-caret" style={at(caretAt)} />
-					)}
+					{caretAt != null && <i className="intro-ai-comp-caret" style={at(caretAt)} />}
 					Ask anything
 				</span>
 			</span>
@@ -216,10 +189,7 @@ function IdleComposer({
 /** "Use with AI" on top; at `fin` it moves to the middle and grows. */
 export function Headline({ fin }: { fin: number }) {
 	return (
-		<h2
-			className="intro-ai-head intro-ai-top intro-ai-to intro-ai-head-move"
-			style={at(fin, 850)}
-		>
+		<h2 className="intro-ai-head intro-ai-top intro-ai-to intro-ai-head-move" style={at(fin, 850)}>
 			<span className="intro-ai-rise" style={at(100)}>
 				Use with
 			</span>{" "}
@@ -245,7 +215,12 @@ function StoryExchange({
 	tool,
 	card,
 	answer,
-}: { b: AskBeat; tool: string; card: ReactNode; answer: ReactNode }) {
+}: {
+	b: AskBeat
+	tool: string
+	card: ReactNode
+	answer: ReactNode
+}) {
 	return (
 		<div className="intro-ai-chat-ex">
 			<p
@@ -256,10 +231,7 @@ function StoryExchange({
 			</p>
 			<AppCall from={b.call} done={b.done} tool={tool} />
 			{card}
-			<p
-				className="intro-ai-chat-answer intro-ai-rise"
-				style={at(b.answer, 600)}
-			>
+			<p className="intro-ai-chat-answer intro-ai-rise" style={at(b.answer, 600)}>
 				{answer}
 			</p>
 		</div>
@@ -323,11 +295,9 @@ export function StoryWindow({
 										<Banner
 											card={penguin}
 											from={PICK.card}
-											eyebrow="From your Wishlist · on your services"
+											eyebrow="From your list · on your services"
 										>
-											<p className="intro-ai-meta">
-												2024 · Show · {penguin.match}% taste match
-											</p>
+											<p className="intro-ai-meta">2024 · Show · {penguin.match}% taste match</p>
 											<WatchButton
 												logo={stream.logo}
 												service={stream.service}
@@ -337,8 +307,8 @@ export function StoryWindow({
 									}
 									answer={
 										<>
-											Start <b>The Penguin</b>. It&apos;s on your Wishlist and
-											on your HBO Max.
+											Start <b>The Penguin</b>. It&apos;s on your Want to See list and on your HBO
+											Max.
 										</>
 									}
 								/>
@@ -348,11 +318,7 @@ export function StoryWindow({
 									b={TRUST}
 									tool="title details, scores"
 									card={
-										<Banner
-											card={penguin}
-											from={TRUST.card}
-											eyebrow="One score from all of them"
-										>
+										<Banner card={penguin} from={TRUST.card} eyebrow="One score from all of them">
 											<SourceRow
 												s={PENGUIN.sources}
 												score={penguin.score}
@@ -362,8 +328,7 @@ export function StoryWindow({
 									}
 									answer={
 										<>
-											Yes: 95% with critics, and{" "}
-											<b>{goodwatchScoreDisplay(penguin.score)}</b> on
+											Yes: 95% with critics, and <b>{goodwatchScoreDisplay(penguin.score)}</b> on
 											GoodWatch.
 										</>
 									}

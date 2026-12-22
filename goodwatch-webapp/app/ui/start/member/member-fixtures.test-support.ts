@@ -42,7 +42,7 @@ const shows = (n: number): YourShow[] =>
 				}
 			: id === 3
 				? { card: card("show", id), part: "new", line: "New season · S2 E1" }
-				: { card: card("show", id), part: "wishlist", line: "On your Wishlist" },
+				: { card: card("show", id), part: "wishlist", line: "On Want to See" },
 	)
 const movies = (n: number) => range(101, n).map((id) => card("movie", id))
 const forYou = (n: number) =>

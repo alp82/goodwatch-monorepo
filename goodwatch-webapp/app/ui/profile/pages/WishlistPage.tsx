@@ -127,7 +127,9 @@ export function WishlistPage({
 				</section>
 			) : (
 				<p className={`${TILE} px-6 py-14 text-center text-gray-400`}>
-					{owner ? "Your Wishlist is empty." : `@${shell.handle}'s Wishlist is empty.`}
+					{owner
+						? "Your Want to See list is empty."
+						: `@${shell.handle}'s Want to See list is empty.`}
 				</p>
 			)}
 		</>

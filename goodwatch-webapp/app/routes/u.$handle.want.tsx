@@ -24,18 +24,28 @@ const load = (args: LoaderFunctionArgs) =>
 	profileLoader(args, async ({ ownerId, viewerId, shell }) => {
 		ownerKeepsInWatch(shell, args.request)
 		const page = await loadProfileWishlist(ownerId, shell)
-		const you = await visitorScores(viewerId, shell, page.titles.map((t) => t.key))
+		const you = await visitorScores(
+			viewerId,
+			shell,
+			page.titles.map((t) => t.key),
+		)
 		return { page, you }
 	})
 
 export const loader = presentCatalogLoader(load, { live: true })
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => profileMeta((data as Partial<Data> | undefined)?.shell, "wishlist")
+export const meta: MetaFunction<typeof loader> = ({ data }) =>
+	profileMeta((data as Partial<Data> | undefined)?.shell, "wishlist")
 
 export default function ProfileWishlist() {
 	const { shell, page, you } = useLoaderData() as Data
 	return (
-		<ProfileTabPage shell={shell} part="wishlist" title="Wishlist" line={`${count(shell.counts.wishlist)} titles to see.`}>
+		<ProfileTabPage
+			shell={shell}
+			part="wishlist"
+			title="Want to See"
+			line={`${count(shell.counts.wishlist)} titles to see.`}
+		>
 			<Body>
 				<WishlistPage shell={shell} page={page} you={you} />
 			</Body>

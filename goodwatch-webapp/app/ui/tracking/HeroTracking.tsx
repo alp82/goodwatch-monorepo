@@ -52,19 +52,13 @@ export default function HeroTracking({
 	// A show without an episode list is tracked as today: Seen for the whole show, and the status.
 	// Once read, a show without an episode list (or one whose tracking failed) keeps today's actions without the room
 	// the first paint kept for the status line.
-	if (!tracking.ready || !view || !page)
-		return <>{page || tracking.failed ? bare : first}</>
+	if (!tracking.ready || !view || !page) return <>{page || tracking.failed ? bare : first}</>
 	return (
 		<div data-tracking-hero={view.derived.state} className={HERO_ACTIONS}>
 			{view.derived.state !== "not_started" ? (
 				<div className="flex min-w-0 items-center gap-2">
 					{view.derived.state === "seen" && <WantButton media={media} rewatch />}
-					<StatusLine
-						media={media}
-						tracking={tracking}
-						view={view}
-						actions={actions}
-					/>
+					<StatusLine media={media} tracking={tracking} view={view} actions={actions} />
 				</div>
 			) : (
 				<div className="flex min-w-0 items-center gap-2">
@@ -87,12 +81,7 @@ export default function HeroTracking({
 const icon = (paths: string[]) =>
 	function TrackingIcon({ className }: { className?: string }) {
 		return (
-			<svg
-				viewBox="0 0 24 24"
-				fill="currentColor"
-				aria-hidden="true"
-				className={className}
-			>
+			<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
 				{paths.map((d) => (
 					<path key={d} fillRule="evenodd" clipRule="evenodd" d={d} />
 				))}
@@ -150,9 +139,7 @@ function withNotStarted(menu: MenuEntry[], view: ShowView): Entry[] {
 		row: null,
 	}
 	const drop = menu.findIndex((each) => each.id === "drop")
-	return drop < 0
-		? [...menu, entry]
-		: [...menu.slice(0, drop), entry, ...menu.slice(drop)]
+	return drop < 0 ? [...menu, entry] : [...menu.slice(0, drop), entry, ...menu.slice(drop)]
 }
 
 /**
@@ -245,9 +232,7 @@ export function StatusMenu({
 	const menuBox = useRef<HTMLDivElement>(null)
 	useEffect(() => {
 		if (!confirming)
-			menuBox.current
-				?.querySelector<HTMLElement>("[role=menuitem]")
-				?.focus({ preventScroll: true })
+			menuBox.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true })
 	}, [confirming])
 	const { derived, press } = view
 	const menu = withNotStarted(view.menu, view)
@@ -282,9 +267,7 @@ export function StatusMenu({
 		const by = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0
 		if (!by) return
 		event.preventDefault()
-		const items = [
-			...event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]"),
-		]
+		const items = [...event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]")]
 		const at = items.indexOf(document.activeElement as HTMLElement)
 		items[(at + by + items.length) % items.length]?.focus()
 	}
@@ -391,28 +374,16 @@ function WideProgress({ watched, aired }: { watched: number; aired: number }) {
 	)
 }
 
-function StartLine({
-	tracking,
-	view,
-}: {
-	tracking: ShowTracking
-	view: ShowView
-}) {
+function StartLine({ tracking, view }: { tracking: ShowTracking; view: ShowView }) {
 	const aired = (tracking.page?.episodes ?? []).filter(
 		(episode) =>
-			episode.season > 0 &&
-			episode.airDate !== null &&
-			episode.airDate <= tracking.airedThrough,
+			episode.season > 0 && episode.airDate !== null && episode.airDate <= tracking.airedThrough,
 	)
 	if (!aired.length) return null
 	const first = aired.reduce((a, b) =>
-		a.season < b.season || (a.season === b.season && a.number <= b.number)
-			? a
-			: b,
+		a.season < b.season || (a.season === b.season && a.number <= b.number) ? a : b,
 	)
-	const seasons = new Set(
-		aired.map((episode) => episode.displaySeason ?? episode.season),
-	).size
+	const seasons = new Set(aired.map((episode) => episode.displaySeason ?? episode.season)).size
 	// An empty progress bar: the way to the episode list, where the episodes already seen are marked.
 	const words = `Already watching? ${plural(seasons, "season")} · ${plural(view.derived.aired, "episode")}. Mark what you've seen in the episode list.`
 	return (
@@ -446,22 +417,17 @@ function StatusLine({
 }) {
 	const { derived } = view
 	const next =
-		derived.next &&
-		tracking.page?.episodes.find((episode) => episode.id === derived.next?.id)
+		derived.next && tracking.page?.episodes.find((episode) => episode.id === derived.next?.id)
 	const upcoming = tracking.page?.episodes
 		.filter(
 			(episode) =>
-				episode.season > 0 &&
-				episode.airDate !== null &&
-				episode.airDate > tracking.airedThrough,
+				episode.season > 0 && episode.airDate !== null && episode.airDate > tracking.airedThrough,
 		)
 		.sort((a, b) => (a.airDate ?? "").localeCompare(b.airDate ?? ""))[0]
 	const extras = [
 		`${derived.pass > 1 ? `Pass ${derived.pass} · ` : ""}${derived.watched} of ${derived.aired} episodes`,
 		view.unaired ? `${view.unaired} not aired yet` : "",
-		view.specialsWatched
-			? `${plural(view.specialsWatched, "special")} watched, not counted`
-			: "",
+		view.specialsWatched ? `${plural(view.specialsWatched, "special")} watched, not counted` : "",
 	].filter(Boolean)
 	// With new episodes the pill says how many, and a phone has no room for the bar and the word beside it.
 	const narrow = derived.newEpisodes > 0 ? "@max-sm:hidden" : ""
@@ -474,9 +440,7 @@ function StatusLine({
 				: derived.watched < derived.aired
 					? `${plural(derived.aired - derived.watched, "episode")} left.`
 					: `You've watched every episode.${
-							upcoming?.airDate
-								? ` ${episodeLabel(upcoming)} airs ${upcoming.airDate}.`
-								: ""
+							upcoming?.airDate ? ` ${episodeLabel(upcoming)} airs ${upcoming.airDate}.` : ""
 						}`
 	const progress = (
 		<p
@@ -486,9 +450,7 @@ function StatusLine({
 			className="flex shrink-0 items-center gap-2 text-xs font-semibold tabular-nums text-white"
 		>
 			{derived.pass > 1 && (
-				<span className="font-normal text-gray-400 @max-sm:hidden">
-					Pass {derived.pass}
-				</span>
+				<span className="font-normal text-gray-400 @max-sm:hidden">Pass {derived.pass}</span>
 			)}
 			<span>
 				{derived.watched}/{derived.aired}
@@ -528,28 +490,28 @@ function StatusLine({
 		<div data-tracking-box className={`${STATUS_LINE} flex-1`}>
 			{progress}
 			{/* Navigation, not an action: the chip leads to the episode's row, where it is marked. */}
-				<a
-					href={`#${EPISODE_GRID_ANCHOR}`}
-					data-next-episode
-					aria-label={`${derived.newEpisodes ? "New since you saw it" : "Next episode"}: ${episodeLabel(next)}${next.name ? `, ${next.name}` : ""}. Go to it in the episode list`}
-					title={`${derived.newEpisodes ? "New since you saw it" : "Next episode"}: ${episodeLabel(next)}${next.name ? ` · ${next.name}` : ""}`}
-					onClick={(event) => {
-						event.preventDefault()
-						tracking.store.openEpisode(next.id)
-					}}
-					className={`group ml-auto flex min-w-0 items-center gap-2 rounded-lg ${FOCUS}`}
-				>
-					<span className={`shrink-0 text-xs text-gray-400 ${narrow}`}>
-						{derived.newEpisodes ? "New" : "Next"}
-						<span className={derived.newEpisodes ? "hidden" : "@max-sm:hidden"}>
-							{derived.newEpisodes ? " since you saw it" : " episode"}
-						</span>
+			<a
+				href={`#${EPISODE_GRID_ANCHOR}`}
+				data-next-episode
+				aria-label={`${derived.newEpisodes ? "New since you saw it" : "Next episode"}: ${episodeLabel(next)}${next.name ? `, ${next.name}` : ""}. Go to it in the episode list`}
+				title={`${derived.newEpisodes ? "New since you saw it" : "Next episode"}: ${episodeLabel(next)}${next.name ? ` · ${next.name}` : ""}`}
+				onClick={(event) => {
+					event.preventDefault()
+					tracking.store.openEpisode(next.id)
+				}}
+				className={`group ml-auto flex min-w-0 items-center gap-2 rounded-lg ${FOCUS}`}
+			>
+				<span className={`shrink-0 text-xs text-gray-400 ${narrow}`}>
+					{derived.newEpisodes ? "New" : "Next"}
+					<span className={derived.newEpisodes ? "hidden" : "@max-sm:hidden"}>
+						{derived.newEpisodes ? " since you saw it" : " episode"}
 					</span>
-					<span data-go-episodes className={GO}>
-						{episodeLabel(next)}
-						<ArrowDownIcon className="h-3.5 w-3.5" />
-					</span>
-				</a>
+				</span>
+				<span data-go-episodes className={GO}>
+					{episodeLabel(next)}
+					<ArrowDownIcon className="h-3.5 w-3.5" />
+				</span>
+			</a>
 		</div>
 	)
 }
@@ -579,22 +541,14 @@ function Prompts({
 		window.dispatchEvent(new CustomEvent(RATE_DUE_EVENT, { detail: due }))
 	}, [due])
 	useEffect(
-		() => () =>
-			void window.dispatchEvent(
-				new CustomEvent(RATE_DUE_EVENT, { detail: null }),
-			),
+		() => () => void window.dispatchEvent(new CustomEvent(RATE_DUE_EVENT, { detail: null })),
 		[],
 	)
 	return (
 		<>
 			{view.derived.seenQuestion && (
-				<div
-					data-seen-question
-					className="rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/10"
-				>
-					<p className="text-sm font-semibold text-white">
-						Have you seen all of it?
-					</p>
+				<div data-seen-question className="rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/10">
+					<p className="text-sm font-semibold text-white">Have you seen all of it?</p>
 					<div className="mt-2 flex flex-wrap gap-2">
 						{(
 							[
@@ -607,11 +561,7 @@ function Prompts({
 										tracking.store.openEpisode(null)
 									},
 								],
-								[
-									"just_rating",
-									"Just rating",
-									() => actions.answerSeenQuestion("just_rating"),
-								],
+								["just_rating", "Just rating", () => actions.answerSeenQuestion("just_rating")],
 							] as const
 						).map(([key, label, run]) => (
 							<button
@@ -639,10 +589,7 @@ function Prompts({
  * Want to See, beside "Already watching?" on a show that isn't started, and Rewatch beside the progress of a Seen
  * show. Everything else is in the status menus.
  */
-function WantButton({
-	media,
-	rewatch = false,
-}: { media: TrackedMedia; rewatch?: boolean }) {
+function WantButton({ media, rewatch = false }: { media: TrackedMedia; rewatch?: boolean }) {
 	const a = useTitleActions(media)
 	return (
 		<ActionButton
@@ -653,8 +600,8 @@ function WantButton({
 			title={
 				rewatch
 					? a.want
-						? "On your Wishlist to watch again. Press to take it off."
-						: "Puts it on your Wishlist to watch again some day. Your episodes stay ticked; Watch again, in the status menu, starts a new pass now."
+						? "On Want to See, to watch again. Press to take it off."
+						: "Puts it on your Want to See list to watch again some day. Your episodes stay ticked; Watch again, in the status menu, starts a new pass now."
 					: undefined
 			}
 			className="!w-auto shrink-0 px-3"
