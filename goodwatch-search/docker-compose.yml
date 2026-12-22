@@ -36,9 +36,10 @@ x-search-role: &search-role
     HOST: 0.0.0.0
     PORT: "3000"
     METRICS_PORT: "9464"
-  # The benchmark's caps. A full role used 2.2 to 2.6 cores and peaked at 2.1 to 3.1 GB.
+  # A full role uses 2.2 to 2.6 cores and 2.8 to 3.4 GB. It loads a new index build before it drops the old one, so
+  # it holds both while it swaps; at 4 GB the morning swap got the role OOM-killed every two days or so.
   cpus: 4
-  mem_limit: 4g
+  mem_limit: 6g
   # On SIGTERM the app serves for 8 more seconds, drains, and exits by itself within 25 seconds
   # (lifecycle.server.ts). Coolify gives the page instances the same 30 seconds.
   stop_grace_period: 30s
