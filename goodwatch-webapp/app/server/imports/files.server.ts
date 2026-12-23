@@ -266,6 +266,11 @@ const moment = (value: unknown): string | null => {
 		return null
 	return value
 }
+/** Trakt exports a watch without a known date as 1 January 1970, 00:00 UTC. */
+const traktWatchMoment = (value: unknown): string | null => {
+	const at = moment(value)
+	return at && Date.parse(at) !== 0 ? at : null
+}
 const clipped = (value: unknown, max = 300) =>
 	typeof value === "string" ? value.trim().slice(0, max) : ""
 
@@ -558,7 +563,7 @@ function trakt(entries: ArchiveEntry[]): ParsedImport {
 				})
 			} else if (isHistory) {
 				const historyId = String(item.id ?? "")
-				const watchedAt = moment(item.watched_at)
+				const watchedAt = traktWatchMoment(item.watched_at)
 				if (historyId && usedHistoryIds.has(historyId))
 					fail("That Trakt export contains a duplicate history ID.")
 				if (historyId) usedHistoryIds.add(historyId)

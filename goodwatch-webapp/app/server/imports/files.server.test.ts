@@ -315,6 +315,26 @@ describe("native import files", () => {
 		])
 	})
 
+	it("reads a Trakt watch dated 1 January 1970 as a watch without a date", async () => {
+		const movie = { title: "A Movie", year: 1965, ids: { trakt: 5, tmdb: 55 } }
+		const parsed = await parseImportFile(
+			"trakt",
+			zipFixture({
+				"watched-history-1.json": JSON.stringify([
+					{ id: 1, type: "movie", watched_at: "1970-01-01T00:00:00.000Z", movie },
+					{ id: 2, type: "movie", watched_at: "1970-01-02T20:15:00.000Z", movie },
+				]),
+			}),
+		)
+		assert.deepEqual(
+			parsed.observations.map((o) => [o.key, o.watchedAt, o.precision]),
+			[
+				["trakt:watch:1", null, "unknown"],
+				["trakt:watch:2", "1970-01-02T20:15:00.000Z", "moment"],
+			],
+		)
+	})
+
 	it("reads Trakt season and episode ratings as season and episode scores, never as show ratings", async () => {
 		const show = {
 			title: "A Show",
