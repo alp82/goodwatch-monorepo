@@ -91,7 +91,7 @@ export function headerFacts(shell: ProfileShell, query: { as: string } | undefin
 	return ORDER.flatMap((key) => all.find((f) => f.key === key) ?? []).slice(0, 3)
 }
 
-/** The join date's month, "October 2026", for "On GoodWatch since October 2026"; null when the viewer may not see it. */
+/** The join date's month, "October 2026", for "On GoodWatch since October 2026"; null when it can't be read. */
 export const joinedMonth = (shell: ProfileShell) => (shell.since ? monthYear(shell.since) : null)
 
 // ---------- The fingerprint's key facts ----------

@@ -1,4 +1,5 @@
 import { scoreSpread } from "~/domain/my-scores"
+import { accountById } from "~/server/auth/account.server"
 import { titleDisplays } from "~/server/taste-portrait/display.server"
 import { getUserData, readLibraryData } from "~/server/userData.server"
 import { type MediaKey, parseMediaKey } from "~/types/user-data"
@@ -9,7 +10,21 @@ import { HEADER_LIBRARY_CACHE } from "./header-cache.server"
 import { buildLibrary } from "./library.server"
 import { round1 } from "./taste-stats-model"
 
-/** Only the aggregates and default cover cross workers. No title list, viewer or visibility policy is cached here. */
+/** "2026-10": the month the account was created; null when it can't be read, so the header leaves the line out. */
+async function accountMonth(userId: string): Promise<string | null> {
+	try {
+		const account = await accountById(userId)
+		return account ? new Date(account.createdAt).toISOString().slice(0, 7) : null
+	} catch (error) {
+		console.warn("[profile] join date read failed", error)
+		return null
+	}
+}
+
+/**
+ * Only the aggregates, the join month and the default cover cross workers. No title list, viewer or visibility policy
+ * is cached here.
+ */
 export function getHeaderLibrary(userId: string, request: Request) {
 	return cached({
 		...HEADER_LIBRARY_CACHE,
@@ -17,10 +32,13 @@ export function getHeaderLibrary(userId: string, request: Request) {
 		target: () =>
 			timeRequestWork(request, "profile_library_build", async () => {
 				// A fill after a reset must see edits to individual watch dates, even when counts stay the same.
-				const library = await buildLibrary(
-					userId,
-					timeRequestWork(request, "profile_library_input", () => readLibraryData(userId)),
-				)
+				const [library, since] = await Promise.all([
+					buildLibrary(
+						userId,
+						timeRequestWork(request, "profile_library_input", () => readLibraryData(userId)),
+					),
+					accountMonth(userId),
+				])
 				const scored = [...library.scored.values()]
 				const scores = scored.map((title) => title.score as number)
 				const favorite = scored
@@ -29,7 +47,7 @@ export function getHeaderLibrary(userId: string, request: Request) {
 						(a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.date ?? "").localeCompare(a.date ?? ""),
 					)[0]
 				return {
-					since: library.since,
+					since,
 					seen: library.seenKeys.length,
 					seenMovies: library.seenMovies,
 					rated: scores.length,

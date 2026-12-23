@@ -30,8 +30,6 @@ export interface ProfileLibrary<Data extends LibraryData = UserData> {
 	seenMovies: number
 	hours: number
 	episodes: number
-	/** "2019-03": the month of the earliest score or watch; null for an empty library. */
-	since: string | null
 }
 
 const kept = new Map<string, { at: number; library: Promise<ProfileLibrary> }>()
@@ -101,15 +99,12 @@ export async function buildLibrary<Data extends LibraryData>(
 	userId: string,
 	input: Data | Promise<Data>,
 ): Promise<ProfileLibrary<Data>> {
-	// Earliest activity is independent of the member tables. Start it alongside a cold header's input read.
-	const firsts = firstDates(userId)
 	const data = await input
 	const seenKeys = libraryKeys(data, "seen")
 	// These reads are independent. Fetch backdrops with scores instead of reading every scored title twice.
-	const [scoredTitles, { hours, episodes }, dates] = await Promise.all([
+	const [scoredTitles, { hours, episodes }] = await Promise.all([
 		getMyScores(userId, { backdrops: true, data }),
 		watchTime(data, seenKeys),
-		firsts,
 	])
 	const scored = new Map<MediaKey, ProfileTitle & { genres: string[] }>()
 	for (const t of scoredTitles) {
@@ -135,61 +130,7 @@ export async function buildLibrary<Data extends LibraryData>(
 		seenMovies: seenKeys.filter((key) => key.startsWith("movie-")).length,
 		hours,
 		episodes,
-		since: sinceOf(data, dates),
 	}
-}
-
-/** When the member first rated a title and first logged a dated watch, from Crate; nulls when unknown or unreadable. */
-async function firstDates(
-	userId: string,
-): Promise<{ rated: number | null; watched: number | null }> {
-	const first = async (sql: string) => {
-		try {
-			const [row] = await query<{ earliest_date: number | string | null }>(sql, [userId])
-			const t = row?.earliest_date == null ? 0 : new Date(row.earliest_date).getTime()
-			return t > 0 ? t : null
-		} catch (error) {
-			console.warn("[profile] first date read failed", error)
-			return null
-		}
-	}
-	const [rated, watched] = await Promise.all([
-		first(
-			"SELECT MIN(created_at) AS earliest_date FROM user_score WHERE user_id = ? AND score IS NOT NULL",
-		),
-		first(
-			"SELECT MIN(watched_at) AS earliest_date FROM user_watch_log WHERE user_id = ? AND watched_at IS NOT NULL AND watched_at_precision <> 'unknown'",
-		),
-	])
-	return { rated, watched }
-}
-
-/**
- * The month the member's own record starts: the earliest of when they first rated a title, their first dated watch,
- * and (when those can't be read) the dates the member data map carries — a score's last change, a title's latest watch.
- */
-export function sinceOf(
-	data: Pick<UserData, "scores" | "watchState">,
-	firsts: { rated: number | null; watched: number | null } = {
-		rated: null,
-		watched: null,
-	},
-): string | null {
-	let earliest = Math.min(
-		firsts.rated ?? Number.POSITIVE_INFINITY,
-		firsts.watched ?? Number.POSITIVE_INFINITY,
-	)
-	if (firsts.rated == null)
-		for (const entry of Object.values(data.scores)) {
-			const t = new Date(entry.updatedAt).getTime()
-			if (t > 0) earliest = Math.min(earliest, t)
-		}
-	if (firsts.watched == null)
-		for (const entry of Object.values(data.watchState)) {
-			const t = entry.watchedAt ? new Date(entry.watchedAt).getTime() : 0
-			if (t > 0) earliest = Math.min(earliest, t)
-		}
-	return Number.isFinite(earliest) ? new Date(earliest).toISOString().slice(0, 7) : null
 }
 
 // Shows' usual episode length, kept 6 hours: public, rarely changes.

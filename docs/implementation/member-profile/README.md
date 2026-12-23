@@ -20,7 +20,7 @@ only because its fixture holds the owner's ratings).
 | Q10, Q17 | Match tiers: 90+ Taste twins, 75+ Like-minded, 60+ Common ground, 45+ Some overlap, below Different worlds. |
 | Q11 | No prototype code, routes or names on main. |
 | Q12 | Members without a handle: the menu's identity row leads to `/settings/profile` ("Pick a handle to get your profile"). |
-| Q13 | "On GoodWatch since <month year>": the earliest rating or watch date in the member's own library. |
+| Q13 | "On GoodWatch since <month year>": the month the account was created. Until December 23, 2026 it was the earliest rating or watch date, which imported and backdated watches moved years before the member joined. |
 | Q14, Q18 | Person-to-person match on 1 to 99: a blend (taste vectors alone below 5 shared rated titles; 70 % vectors and 30 % score agreement from 5 on), ranked against a nightly sample of member pairs (50 = a typical pair). Either side below 5 liked titles: no number, "Rate 5 titles you love to see your match". |
 | Q15 | Fix the empty-profile `name` ReferenceError on `u.$handle._index.tsx`. |
 | Q16 | A one-time in-app banner for existing members with a handle: "Your profile is public now. Choose what's shown." |

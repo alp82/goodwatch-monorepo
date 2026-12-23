@@ -154,7 +154,6 @@ async function readProfileShell(
 			cover,
 			bio: settings.bio,
 			links: settings.links,
-			// When their record starts says something about their library, which their scores always show (Q97).
 			since: library.since,
 			counts: {
 				seen: see("seen") ? library.seen : 0,

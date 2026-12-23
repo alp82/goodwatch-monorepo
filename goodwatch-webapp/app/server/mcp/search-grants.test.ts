@@ -46,6 +46,11 @@ const NOT_RUN_BY_MCP: Record<string, string> = {
 	talk_hidden: "Hide for me on the site and account deletion; no MCP community writes (T15)",
 	talk_first_review:
 		"first review chips, claimed where talk_review goes live: the site, imports on the page role, a staff Release; no MCP community writes (T15)",
+	auth_user: "sign-in tables; the profile header reads the join date on the page role only",
+	auth_user_email: "sign-in tables; the profile header reads the join date on the page role only",
+	auth_oauth_client: "sign-in tables; the profile header reads the join date on the page role only",
+	auth_capacity: "sign-in tables; the profile header reads the join date on the page role only",
+	user_share_visit: "share visits, linked at sign-up on the page role",
 }
 // The badge journal is installed by the server entry, not imported by the MCP modules.
 const STARTS = [

@@ -199,7 +199,7 @@ export interface ProfileShell {
 	cover: { backdrop: string; title: string } | null
 	bio: string
 	links: ProfileLink[]
-	/** "2019-03" from the earliest rating or watch; null when the library is empty. */
+	/** "2026-10": the month the account was created; null when it can't be read. */
 	since: string | null
 	counts: {
 		seen: number

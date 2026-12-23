@@ -1,6 +1,7 @@
 import { installVisits, visitStore } from "./visits"
 import { RARITIES, badges, ladder, measuredTier } from "~/domain/badges"
 import { badgeObject } from "~/domain/inbox"
+import { type Account, accountById } from "~/server/auth/account.server"
 import { addLine } from "~/server/inbox/lines.server"
 import { captureProductEvent } from "~/telemetry/product-analytics.server"
 import { getRedisCluster } from "~/utils/cache"
@@ -14,16 +15,6 @@ import { purgeEvents, recordEvent } from "~/server/community/activity-store.serv
 const visitWrite = (sql: string, args: unknown[]) =>
 	execute(sql, args as (string | number | Date)[])
 
-type Account = { id: string; createdAt: Date; emailVerified?: boolean }
-async function accountById(id: string) {
-	const { getBetterAuth } = await import("~/server/auth/runtime.server")
-	const { adapter } = await (await getBetterAuth()).$context
-	return adapter.findOne<Account>({
-		model: "user",
-		where: [{ field: "id", value: id }],
-		select: ["id", "createdAt", "emailVerified"],
-	})
-}
 type Generation = { cohort: string; launched_at: Date }
 /** The launch row's cohort: `{"through": <ISO time>}`, the creation cutoff of the first 1,000 accounts. */
 const through = (launch: Generation) => Date.parse(JSON.parse(launch.cohort).through)

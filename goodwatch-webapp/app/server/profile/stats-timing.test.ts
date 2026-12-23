@@ -282,24 +282,41 @@ test("readSummary requires a computation after touched plus the settle window", 
 	delete (globalThis as unknown as { summaryFreshness?: typeof state }).summaryFreshness
 })
 
-test("header fills use current library dates and share one owner's aggregates across requests", async () => {
+test("header fills use current library data and share one owner's aggregates across requests", async () => {
 	const mod = await fixture(
 		"server/profile/header-library.server.ts",
 		{
 			"server/profile/header-cache.server": `export const HEADER_LIBRARY_CACHE = {name:"header"}`,
 			"utils/cache": `const values = new Map(); export async function cached({params, target}) { if (!values.has(params.user_id)) values.set(params.user_id, await target()); return values.get(params.user_id) }; export const invalidate = () => values.clear()`,
-			"server/userData.server": `let since = "2024-06"; export const editDate = () => { since = "2023-02" }; export const readLibraryData = async () => ({since, wishlist:{}}); export const getUserData = async () => { throw Error("cached input") }`,
-			"server/profile/library.server": `export const getProfileLibrary = () => { throw Error("old process snapshot") }; export const buildLibrary = async (_, input) => {const data=await input;return {data, since:data.since, scored:new Map(), seenKeys:[], seenMovies:0,hours:0,episodes:0}}`,
+			"server/auth/account.server": `export const accountById = async () => null`,
+			"server/userData.server": `let episodes = 3; export const editLibrary = () => { episodes = 4 }; export const readLibraryData = async () => ({episodes, wishlist:{}}); export const getUserData = async () => { throw Error("cached input") }`,
+			"server/profile/library.server": `export const getProfileLibrary = () => { throw Error("old process snapshot") }; export const buildLibrary = async (_, input) => {const data=await input;return {data, scored:new Map(), seenKeys:[], seenMovies:0,hours:0,episodes:data.episodes}}`,
 			"server/taste-portrait/display.server": `export const titleDisplays = () => new Map()`,
 		},
-		`export { editDate } from "~/server/userData.server"; export { invalidate } from "~/utils/cache"`,
+		`export { editLibrary } from "~/server/userData.server"; export { invalidate } from "~/utils/cache"`,
 	)
 	const read = () => mod.getHeaderLibrary("owner", new Request("http://localhost"))
-	assert.equal((await read()).since, "2024-06")
-	mod.editDate()
-	assert.equal((await read()).since, "2024-06")
+	assert.equal((await read()).episodes, 3)
+	mod.editLibrary()
+	assert.equal((await read()).episodes, 3)
 	mod.invalidate()
-	assert.equal((await read()).since, "2023-02")
+	assert.equal((await read()).episodes, 4)
+})
+
+test("the header's since is the month the account was created, whatever its watches are dated", async () => {
+	const mod = await fixture("server/profile/header-library.server.ts", {
+		"server/profile/header-cache.server": `export const HEADER_LIBRARY_CACHE = {name:"header"}`,
+		"utils/cache": `export const cached = ({target}) => target()`,
+		"server/auth/account.server": `export const accountById = async (id) => { if (id === "unreadable") throw Error("auth down"); return id === "member" ? {id, createdAt: new Date("2026-12-22T14:47:17Z")} : null }`,
+		"server/userData.server": `export const readLibraryData = async () => ({wishlist:{}, watchState:{"movie-1":{watchedAt:new Date("1991-01-05")}}}); export const getUserData = async () => {}`,
+		"server/profile/library.server": `export const buildLibrary = async (_, input) => ({data: await input, scored:new Map(), seenKeys:["movie-1"], seenMovies:1,hours:2,episodes:0})`,
+		"server/taste-portrait/display.server": `export const titleDisplays = () => new Map()`,
+	})
+	const since = async (id: string) =>
+		(await mod.getHeaderLibrary(id, new Request("http://localhost"))).since
+	assert.equal(await since("member"), "2026-12")
+	assert.equal(await since("gone"), null)
+	assert.equal(await since("unreadable"), null)
 })
 
 test("list row scores read only the requested movie and show IDs (scores always show, Q97)", async () => {
