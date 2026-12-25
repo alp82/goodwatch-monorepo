@@ -40,7 +40,7 @@ export interface HintClaim {
 	countries: string[]
 	/** The premiere (ms at midnight UTC): the later of the source's day and ours. */
 	premiere: number
-	/** The first day the service had an offer to stream the title in any country (ms at midnight UTC). */
+	/** The first day, from the premiere on, that the service had an offer in any country (ms at midnight UTC). */
 	firstOffer?: number | null
 }
 

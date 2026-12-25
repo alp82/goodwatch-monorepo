@@ -101,16 +101,17 @@ test("a service reads as the offers write it, its main entry before the tier wit
 })
 
 test("the first offer is the service's earliest in any country, and not its Amazon channel's", () => {
-	const day = (date: string) => Date.parse(date)
-	const first = (offers: [service: number, on: string, title?: number][]) =>
+	const day = (date: string | null) => (date ? Date.parse(date) : null)
+	const first = (stays: [service: number, on: string, dropped?: string | null, title?: number][]) =>
 		claimsByTitle(
 			[rows[0]],
 			[{ tmdb_id: 1899, name: "HBO Max", logo: "/h" }],
-			offers.map(([streaming_service_id, on, media_tmdb_id = 224377]) => ({
+			stays.map(([streaming_service_id, on, dropped = null, media_tmdb_id = 224377]) => ({
 				media_type: "show" as const,
 				media_tmdb_id,
 				streaming_service_id,
-				first_on: day(on),
+				appeared_on: Date.parse(on),
+				dropped_on: day(dropped),
 			})),
 		).get(titleKey("show", 224377))?.[0].firstOffer
 	assert.equal(
@@ -127,5 +128,11 @@ test("the first offer is the service's earliest in any country, and not its Amaz
 		]),
 		null,
 	)
-	assert.equal(first([[1899, "2026-12-26", 5]]), null)
+	assert.equal(first([[1899, "2026-12-26", null, 5]]), null)
+	// An offer that has ended since still tells that the service had the show.
+	assert.equal(first([[1899, "2026-12-26", "2026-12-28"]]), day("2026-12-26"))
+	// Withdrawn by the premiere: a mistake. Still standing at the premiere: counts from that day.
+	assert.equal(first([[1899, "2026-12-16", "2026-12-18"]]), null)
+	assert.equal(first([[1899, "2026-12-16", "2026-12-25"]]), null)
+	assert.equal(first([[1899, "2026-12-16"]]), day("2026-12-25"))
 })

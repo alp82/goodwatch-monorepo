@@ -19,8 +19,10 @@ hint in a country. Every page asks it; `withStreamingHint` in `app/server/stream
   country isn't enough.
 - **End.** A hint ends in a country when the same service has an offer to stream there, or 30 days after the premiere.
   Once the service has an offer in any country, the hint ends in the others 4 days after that first offer: a service
-  that starts a show in one country often doesn't have it in all. Other services' offers stand beside it. An Amazon channel of the service is another service, and keeps its full name
-  beside the hint.
+  that starts a show in one country often doesn't have it in all. An offer that was withdrawn by the premiere doesn't
+  count, and one listed ahead of the premiere counts from the premiere on.
+- **Other services.** Their offers stand beside the hint. An Amazon channel of the service is another service, and keeps
+  its full name beside it.
 - **Day.** Our premiere day and the source's can differ. The later one counts, so a page never promises a show that
   isn't there yet. Until that day a hint names it and has no link.
 - **Link.** `app/domain/service-sites.json` holds the front pages by service id. A service that isn't in it gets no link.
