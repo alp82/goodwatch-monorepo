@@ -18,7 +18,9 @@ import { MediaFact } from "./MediaFact"
 // Several chunks share this file. It draws with kit.tsx, which is the TV's and on no other page, so the build keeps
 // it out of every page's shell (vite.config.js, rule 3).
 import { type ReactNode, useRef } from "react"
+import { PremiereTag } from "~/ui/streaming-hint/PremiereTag"
 import { tmdbImageUrl } from "~/utils/tmdb-image"
+import { TvPremiereTag } from "./HintParts"
 import {
 	Expand,
 	Frame,
@@ -51,6 +53,8 @@ export type TvListTitle = PresentedMedia & {
 	label?: string
 	/** A mark in the poster's corner, in the New episodes signal's sky blue: "New". My shows'. */
 	mark?: string
+	/** The Premiere tag in that corner. */
+	premiere?: true
 	/** For a screen reader, where the title alone does not say it all ("Slow Horses, new, S2 E4 · 50 min"). */
 	says?: string
 }
@@ -67,8 +71,7 @@ export type TvListAction = {
 }
 
 /** A long name is set smaller, so it stays on two lines. */
-const nameSize = (name: string) =>
-	name.length > 28 ? 38 : name.length > 16 ? 46 : 62
+const nameSize = (name: string) => (name.length > 28 ? 38 : name.length > 16 ? 46 : 62)
 
 export function TitleList({
 	name,
@@ -115,7 +118,10 @@ export function TitleList({
 	// key or the bar, the one that had it last.
 	// A list drawn anew (Back from a title's details, from a real page) starts from the one it had last on this
 	// history entry (`useListAnchor`), so its picture, its words and its page come back with it.
-	const anchor = useListAnchor("titles", on.map((title) => `title:${title.key}`))
+	const anchor = useListAnchor(
+		"titles",
+		on.map((title) => `title:${title.key}`),
+	)
 	const last = useRef<string | null>(null)
 	const at = on.find((title) => `title:${title.key}` === focused)
 	if (at) last.current = at.key
@@ -154,6 +160,11 @@ export function TitleList({
 					className={`absolute left-0 top-0 z-[1] rounded-br-[12px] bg-sky-300 text-[20px] font-bold uppercase leading-none tracking-[0.08em] text-black ${P ? "px-2 py-1.5" : "px-3 py-2"}`}
 				>
 					{title.mark}
+				</span>
+			)}
+			{title.premiere && (
+				<span className="absolute top-2 left-2 z-[1]">
+					<TvPremiereTag />
 				</span>
 			)}
 			{/* On the phone a poster is too small for words: the focused title's line says them. */}
@@ -298,7 +309,10 @@ function PhoneList({
 				<div className="flex h-[44px] shrink-0 items-start gap-3">
 					{shown ? (
 						// The name and its facts run on as one paragraph of two lines: a long name keeps all its words.
-						<p key={shown.key} className="tvc-fade line-clamp-2 min-w-0 flex-1 text-[17px] leading-[21px] text-white/75">
+						<p
+							key={shown.key}
+							className="tvc-fade line-clamp-2 min-w-0 flex-1 text-[17px] leading-[21px] text-white/75"
+						>
 							<span
 								{...mediaTextAttributes(mediaFieldLanguage(shown))}
 								className="mr-2 text-[20px] font-bold tracking-tight text-white"
@@ -312,7 +326,9 @@ function PhoneList({
 					)}
 					{(note || page.pages > 1) && (
 						<div className="flex shrink-0 flex-col items-end pt-[2px] text-right">
-							{note && <span className="text-[17px] font-bold leading-[21px] text-sky-300">{note}</span>}
+							{note && (
+								<span className="text-[17px] font-bold leading-[21px] text-sky-300">{note}</span>
+							)}
 							<PageCount page={page.page} pages={page.pages} />
 						</div>
 					)}
@@ -338,6 +354,7 @@ function PhoneList({
 										{title.mark}
 									</span>
 								)}
+								{title.premiere && <PremiereTag size="S" className="absolute top-1 left-1 z-[1]" />}
 							</Item>
 						))}
 					</div>

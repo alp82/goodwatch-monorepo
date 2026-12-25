@@ -9,16 +9,9 @@ import { copyMediaPresentation } from "../../../utils/media-presentation.ts"
 // new on every page (`useWhatsNew`); use-tv-shows.ts hands it over as `TvShowsSignal`.
 //
 // With the My shows screen's chunk: nothing here is in the start page's first view.
-import {
-	brandName,
-	getShorterProviderLabel,
-} from "../../../utils/streaming-links.ts"
-import type {
-	TvHomeData,
-	TvShowNext,
-	TvShowStart,
-	TvTileSignal,
-} from "./tv-home.ts"
+import { hintWords } from "../../../domain/streaming-hint.ts"
+import { brandName, getShorterProviderLabel } from "../../../utils/streaming-links.ts"
+import type { TvHomeData, TvShowNext, TvShowStart, TvTileSignal } from "./tv-home.ts"
 import { SHOWS_PER_GROUP } from "./tv-machine.ts"
 
 export type TvShows = NonNullable<TvHomeData["shows"]>
@@ -52,12 +45,12 @@ export type TvShowRow = PresentedMedia & {
 	facts: string
 	/** The New episodes signal counts it: its Next episode is new, or it is newly on one of the member's services. */
 	fresh: boolean
+	/** A streaming hint says where it streams. */
+	premiere?: true
 }
 
-const plural = (count: number, word: string) =>
-	`${count} ${word}${count === 1 ? "" : "s"}`
-const line = (parts: (string | null | false | undefined)[]) =>
-	parts.filter(Boolean).join(" · ")
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
+const line = (parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(" · ")
 
 function nextRow(show: TvShowNext, signal: TvShowsSignal): TvShowRow {
 	const { episode } = show
@@ -79,12 +72,7 @@ function nextRow(show: TvShowNext, signal: TvShowsSignal): TvShowRow {
 		// Without the show's episode list nobody knows which episode is next.
 		label: episode ? line([episode.code, length]) : "Continue",
 		facts: episode
-			? line([
-					`${aired ? "New" : "Next"}: ${episode.code}`,
-					episode.name,
-					length,
-					left,
-				])
+			? line([`${aired ? "New" : "Next"}: ${episode.code}`, episode.name, length, left])
 			: line(["Continue", left]),
 		...(episode?.name
 			? {
@@ -101,8 +89,7 @@ function nextRow(show: TvShowNext, signal: TvShowsSignal): TvShowRow {
 
 function startRow(show: TvShowStart, signal: TvShowsSignal): TvShowRow {
 	const landed = signal.landed.includes(show.id)
-	const service =
-		show.service && brandName(getShorterProviderLabel(show.service))
+	const service = show.service && brandName(getShorterProviderLabel(show.service))
 	return {
 		key: `show-${show.id}`,
 		item: `title:show-${show.id}`,
@@ -118,9 +105,10 @@ function startRow(show: TvShowStart, signal: TvShowsSignal): TvShowRow {
 			"To start",
 			show.seasons ? plural(show.seasons, "season") : null,
 			show.match != null && `${show.match}% match`,
-			!landed && service && `On ${service}`,
+			!landed && (service ? `On ${service}` : show.hint && hintWords(show.hint)),
 		]),
 		fresh: landed,
+		...(show.hint && !landed && { premiere: true as const }),
 	}
 }
 
@@ -128,22 +116,13 @@ function startRow(show: TvShowStart, signal: TvShowsSignal): TvShowRow {
  * My shows' rows in the machine's order (`tvItems`): up to three shows with a Next episode, then up to three to
  * start. A show is listed once, should the loader ever name it in both groups.
  */
-export function showRows(
-	shows: TvShows | null,
-	signal: TvShowsSignal = NO_SIGNAL,
-): TvShowRow[] {
+export function showRows(shows: TvShows | null, signal: TvShowsSignal = NO_SIGNAL): TvShowRow[] {
 	if (!shows) return []
 	const rows = [
-		...shows.next
-			.slice(0, SHOWS_PER_GROUP)
-			.map((show) => nextRow(show, signal)),
-		...shows.start
-			.slice(0, SHOWS_PER_GROUP)
-			.map((show) => startRow(show, signal)),
+		...shows.next.slice(0, SHOWS_PER_GROUP).map((show) => nextRow(show, signal)),
+		...shows.start.slice(0, SHOWS_PER_GROUP).map((show) => startRow(show, signal)),
 	]
-	return rows.filter(
-		(row, at) => rows.findIndex((one) => one.key === row.key) === at,
-	)
+	return rows.filter((row, at) => rows.findIndex((one) => one.key === row.key) === at)
 }
 
 /**
@@ -164,8 +143,8 @@ export const SHOWS_EMPTY =
 	"No show to watch next. Want to See on a show puts it here to start. Once you mark an episode watched, its next episode leads this list."
 
 /** What a screen reader hears for a show's poster: the show, that it is new, and where a press leads. */
-export const showSays = (row: Pick<TvShowRow, "title" | "fresh" | "label">) =>
-	`${row.title}, ${row.fresh ? "new, " : ""}${row.label}`
+export const showSays = (row: Pick<TvShowRow, "title" | "fresh" | "premiere" | "label">) =>
+	`${row.title}, ${row.fresh ? "new, " : row.premiere ? "premiere, " : ""}${row.label}`
 
 // ---------------------------------------------------------------------------------------------------------
 // Seen it on a show the member is midway through.
@@ -183,8 +162,7 @@ export function episodeToMark<E>(show: {
 	newEpisodes: number
 	next: E | null
 }): E | null {
-	const midway =
-		show.state === "watching" || (show.state === "seen" && show.newEpisodes > 0)
+	const midway = show.state === "watching" || (show.state === "seen" && show.newEpisodes > 0)
 	return midway ? show.next : null
 }
 

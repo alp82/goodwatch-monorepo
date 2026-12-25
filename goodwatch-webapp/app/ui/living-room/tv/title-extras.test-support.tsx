@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { matrix } from "~/ui/details/fingerprint/titles.test-support"
 import { composeHeadline, segmentText } from "~/ui/details/fingerprint/headline"
 import { SCALE_GROUPS, readScale } from "~/ui/details/fingerprint/scales"
-import { directOffers, primaryOffer, sourceScores, whereRows } from "./title-extras"
+import { HintLine, OfferEnd } from "./HintParts"
+import { directOffers, primaryOffer, sourceScores, watchWords, whereRows } from "./title-extras"
 import { TvViewProvider } from "./kit"
 import TitlePanel from "./screens/TitlePanel"
 import Title from "./screens/Title"
@@ -101,6 +102,53 @@ assert.deepEqual(whereRows(four, [{ id: 4 }]), {
 })
 assert.deepEqual(whereRows(four.slice(0, 3), []).more, false)
 
+// A streaming hint is a row among the offers. What it opens is the service's front page, and the key says so; the
+// offer of the service's channel inside another one keeps its full name beside it.
+const premiere = (from: number, site: string | null = "https://www.hbomax.com") => ({
+	service: { id: 1899, ids: [384, 1899], name: "HBO Max", logo: "/h.png", site },
+	type: "flatrate" as const,
+	from,
+})
+const OUT = Date.UTC(2026, 11, 1)
+const LATER = Date.UTC(2099, 11, 25)
+const channel = {
+	streaming_services: [
+		{ tmdb_id: 1825, name: "HBO Max Amazon Channel", logo: "", order_default: 0 },
+	],
+	streaming_availabilities: [
+		{ ...details.streaming_availabilities[3], streaming_service_id: 1825 },
+	],
+}
+const hinted = directOffers({ ...channel, streaming_hint: premiere(OUT) })
+assert.deepEqual(
+	hinted.map((row) => [row.name, row.url, Boolean(row.hint)]),
+	[
+		["HBO Max Amazon Channel", offer.url, false],
+		["HBO Max", "https://www.hbomax.com", true],
+	],
+)
+// The person has the service under its older id: the hint leads their list and their Watch key.
+assert.equal(whereRows(hinted, [{ id: 384 }]).rows[0].name, "HBO Max")
+const [ownKey, plainKey] = [[{ id: 384 }], []].map((mine) => primaryOffer(hinted, mine))
+assert.equal(ownKey && watchWords(ownKey), "Watch on hbomax.com")
+assert.equal(plainKey && watchWords(plainKey), "Watch on HBO Max Amazon Channel")
+// Before the premiere, or without a site, a hint opens nothing and no key claims to.
+const nothing = { streaming_services: [], streaming_availabilities: [] }
+const [before] = directOffers({ ...nothing, streaming_hint: premiere(LATER) })
+const [siteless] = directOffers({ ...nothing, streaming_hint: premiere(OUT, null) })
+for (const row of [before, siteless]) {
+	assert.equal(row.url, null)
+	assert.equal(primaryOffer([row], [{ id: 1899 }]), null)
+	assert.equal(whereRows([row], []).rows.length, 1)
+}
+const end = (row: typeof before) =>
+	renderToStaticMarkup(<OfferEnd offer={row} kind="Subscription" />)
+assert.deepEqual([hinted[0], hinted[1], before, siteless].map(end), [
+	"Subscription",
+	"hbomax.com ↗",
+	"from December 25",
+	"Subscription",
+])
 // The source scores, written as the title page's chips write them. A 0 is a real score (Princess in Love's
 // Popcornmeter is 0% from 500+ ratings); only a missing score has no chip.
 assert.deepEqual(
@@ -164,6 +212,36 @@ assert.match(
 	/<a href="https:\/\/www.netflix.com\/title\/60004480" target="_blank" rel="noreferrer"/,
 )
 assert.match(html, /data-product-event="streaming service clicked"/)
+const line = (from: number) =>
+	wrap(<HintLine hint={premiere(from)} size={30} />)
+		.replace(/<[^>]*>/g, " ")
+		.replace(/\s+/g, " ")
+		.trim()
+assert.equal(line(OUT), "HBO Max Premiere")
+assert.equal(line(LATER), "HBO Max from December 25 Premiere")
+// On the title's screen the key and the row open the front page, and are counted apart from offers.
+const hintedTitle = { ...title, mine: [{ id: 1899, name: "HBO Max", logo_path: null }] }
+const premiered = wrap(
+	<Title
+		title={{ ...hintedTitle, extras: { ...title.extras, offers: hinted } } as never}
+		items={tvItems(state.screen, { ...ctx, titleOffers: 2 })}
+	/>,
+)
+assert.match(
+	premiered,
+	/<a href="https:\/\/www.hbomax.com"[^>]*aria-label="Watch on hbomax.com \(opens in a new tab\)"/,
+)
+assert.match(premiered, /aria-label="HBO Max: Premiere, hbomax.com \(opens in a new tab\)"/)
+assert.match(premiered, />hbomax.com ↗<\/a>/)
+assert.match(premiered, /data-offer-type="premiere"/)
+const upcoming = wrap(
+	<Title
+		title={{ ...hintedTitle, extras: { ...title.extras, offers: [before] } } as never}
+		items={tvItems(state.screen, { ...ctx, titleOffers: 1 })}
+	/>,
+)
+assert.doesNotMatch(upcoming, /hbomax.com|opens the service/)
+assert.match(upcoming, /aria-label="HBO Max: Premiere, from December 25"/)
 assert.match(html, /data-country="DE"/)
 assert.match(html, /data-offer-type="flatrate"/)
 assert.match(html, /Watch on Netflix/)

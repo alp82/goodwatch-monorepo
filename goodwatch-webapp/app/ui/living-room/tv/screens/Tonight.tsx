@@ -15,6 +15,7 @@
 //
 // A chunk the TV asks for on first use (screen-code.tsx).
 import { type ReactNode, useEffect, useRef, useState } from "react"
+import { isOwnedHint } from "~/domain/streaming-hint"
 import ScoreRing from "~/ui/details/hero/ScoreRing"
 import { tmdbImageUrl } from "~/utils/tmdb-image"
 import {
@@ -40,7 +41,8 @@ import {
 	WatchNextVariantSwitcher,
 	useWatchNextVariant,
 } from "../prototype/watch-next-variant"
-import { primaryOffer } from "../title-extras"
+import { HintLine } from "../HintParts"
+import { primaryOffer, watchKeyWords, watchWords } from "../title-extras"
 import type { TvTonightPick } from "../tv-home"
 import { pickFacts, tonightWords } from "../tv-title"
 import { useTvTitleExtras } from "../use-tv-extras"
@@ -51,12 +53,19 @@ const RING = 12
 
 /** Where a pick streams, in one quiet line: the person's own service first. */
 export function StreamLine({
-	services,
+	card,
 	size,
-}: { services: TvTonightPick["card"]["services"]; size: number }) {
+	mine = [],
+}: {
+	card: Pick<TvTonightPick["card"], "services" | "streaming_hint">
+	size: number
+	mine?: readonly number[]
+}) {
+	const { services, streaming_hint: hint } = card
 	const first = services?.[0]
-	if (services === null)
-		return <span className="text-white/55">Checking where it streams</span>
+	if (hint && (!first || (isOwnedHint(hint, mine) && !mine.includes(first.id))))
+		return <HintLine hint={hint} size={size} />
+	if (services === null) return <span className="text-white/55">Checking where it streams</span>
 	if (!first) return <span className="text-white/60">Not streaming here</span>
 	return (
 		<span className="flex min-w-0 items-center gap-2.5">
@@ -81,9 +90,7 @@ export function StreamLine({
 function roomScrolls(screen: HTMLElement, dy: number) {
 	const room = screen.closest<HTMLElement>(".tvr-scroll")
 	if (!room || !dy) return false
-	return dy > 0
-		? room.scrollTop + room.clientHeight < room.scrollHeight - 1
-		: room.scrollTop > 0
+	return dy > 0 ? room.scrollTop + room.clientHeight < room.scrollHeight - 1 : room.scrollTop > 0
 }
 
 /**
@@ -99,12 +106,7 @@ export function useWheelSteps(onStep: (by: 1 | -1) => void) {
 		if (!el) return
 		const w = { acc: 0, last: 0, at: 0 }
 		const onWheel = (e: WheelEvent) => {
-			const dy =
-				e.deltaMode === 1
-					? e.deltaY * 40
-					: e.deltaMode === 2
-						? e.deltaY * 600
-						: e.deltaY
+			const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * 600 : e.deltaY
 			if (roomScrolls(el, dy)) return
 			e.preventDefault()
 			const now = performance.now()
@@ -163,9 +165,7 @@ export default function Tonight({
 
 	// The stack's first card in view. The keys keep a card of lookahead; a pointer points at a card in view, so the
 	// stack holds still under it.
-	const [first, setFirst] = useState(() =>
-		Math.max(0, Math.min(at - 1, count - VISIBLE)),
-	)
+	const [first, setFirst] = useState(() => Math.max(0, Math.min(at - 1, count - VISIBLE)))
 	useEffect(() => {
 		const lead = byPointer ? 0 : 1
 		setFirst((f) => {
@@ -207,7 +207,7 @@ export default function Tonight({
 	const watch = items.includes("watch") && (
 		<Item
 			id="watch"
-			href={offer?.url}
+			href={offer?.url ?? undefined}
 			linkData={
 				offer && extras.data
 					? {
@@ -216,24 +216,18 @@ export default function Tonight({
 							"data-tmdb-id": card.tmdb_id,
 							"data-media-type": card.media_type,
 							"data-country": extras.data.country,
-							"data-offer-type": offer.type,
+							"data-offer-type": offer.hint ? "premiere" : offer.type,
 						}
 					: undefined
 			}
 			label={
-				offer
-					? `Watch on ${offer.name} (opens in a new tab)`
-					: "Watch: where it streams, on its page"
+				offer ? `${watchWords(offer)} (opens in a new tab)` : "Watch: where it streams, on its page"
 			}
 			className={`tvc-btn tvc-watch flex shrink-0 items-center gap-2.5 whitespace-nowrap ${P ? "px-4 text-[19px]" : "px-7 text-[24px]"}`}
 			style={{ height: h }}
 		>
 			{/* The compact phone TV says "Watch" (2026-10-22); its name says where it leads to a screen reader. */}
-			{offer && !P
-				? `Watch on ${offer.name}`
-				: offer || P
-					? "Watch"
-					: "Where to watch"}
+			{offer && !P ? watchKeyWords(offer) : offer || P ? "Watch" : "Where to watch"}
 		</Item>
 	)
 	const keyClass = `tvc-btn flex shrink-0 items-center justify-center gap-2 whitespace-nowrap ${P ? "px-3.5 text-[19px]" : "px-7 text-[24px]"}`
@@ -251,12 +245,7 @@ export default function Tonight({
 		</Item>
 	)
 	const another = items.includes("another") && (
-		<Item
-			id="another"
-			label="Not now"
-			className={keyClass}
-			style={{ height: h }}
-		>
+		<Item id="another" label="Not now" className={keyClass} style={{ height: h }}>
 			Not now
 		</Item>
 	)
@@ -288,9 +277,7 @@ export default function Tonight({
 			/>
 			<div className="absolute left-14 top-[100px] w-[640px]">
 				<div className="flex h-[176px] flex-col justify-end">
-					<div className="mb-2 text-[21px] font-semibold text-amber-300">
-						{words.crumb}
-					</div>
+					<div className="mb-2 text-[21px] font-semibold text-amber-300">{words.crumb}</div>
 					<div className="line-clamp-2 text-[64px] font-extrabold leading-[1.04] tracking-tight [text-wrap:balance]">
 						{card.title}
 					</div>
@@ -298,7 +285,7 @@ export default function Tonight({
 				<div className="mt-3 text-[22px] text-white/80">{pickFacts(shown)}</div>
 				<div className="mt-5 flex h-[62px] items-center gap-7 text-[19px]">
 					<ScoreRing {...ring} size={56} />
-					<StreamLine services={card.services} size={30} />
+					<StreamLine card={card} size={30} mine={mine} />
 				</div>
 				<div className="mt-7 flex items-center gap-3.5">
 					{watch}
@@ -326,10 +313,7 @@ export default function Tonight({
 						padding: `${RING}px ${RING}px 0`,
 					}}
 				>
-					<div
-						className="tvc-stack"
-						style={{ transform: `translateY(${-first * CARD}px)` }}
-					>
+					<div className="tvc-stack" style={{ transform: `translateY(${-first * CARD}px)` }}>
 						{picks.map((p, i) => {
 							const away = i < first || i >= first + VISIBLE
 							return (
@@ -384,7 +368,12 @@ function PhoneTitle({
 	at,
 	count,
 	short = false,
-}: { pick: TvTonightPick; at: number; count: number; short?: boolean }) {
+}: {
+	pick: TvTonightPick
+	at: number
+	count: number
+	short?: boolean
+}) {
 	const card = pick.card
 	const facts = short
 		? [card.release_year, card.media_type === "show" ? "Show" : "Movie", pick.episode?.code]
@@ -472,7 +461,16 @@ function PhoneTonight({
 				className="tvc-btn tvc-arrow flex shrink-0 items-center justify-center"
 				style={{ width: key, height: key }}
 			>
-				<svg viewBox="0 0 24 24" aria-hidden="true" className="h-[26px] w-[26px]" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+				<svg
+					viewBox="0 0 24 24"
+					aria-hidden="true"
+					className="h-[26px] w-[26px]"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="2.8"
+					strokeLinecap="round"
+					strokeLinejoin="round"
+				>
 					<path d={id === "next-pick" ? "M9 5l7 7-7 7" : "M15 5l-7 7 7 7"} />
 				</svg>
 			</Item>
@@ -511,7 +509,10 @@ function PhoneTonight({
 									style={{ width: Math.round((posterH * 2) / 3), height: posterH }}
 								>
 									{p.card.poster_path && (
-										<Img src={tmdbImageUrl(p.card.poster_path, "w154")} className="absolute inset-0 h-full w-full" />
+										<Img
+											src={tmdbImageUrl(p.card.poster_path, "w154")}
+											className="absolute inset-0 h-full w-full"
+										/>
 									)}
 								</Item>
 							)
@@ -567,7 +568,12 @@ function PhoneTonight({
 			<div
 				data-watch-next-variant={variant}
 				className="absolute inset-x-0 bottom-0 flex flex-col justify-end"
-				style={{ top: PHONE_HEAD, paddingLeft: PHONE_SIDE, paddingRight: PHONE_SIDE, paddingBottom: PHONE_FOOT }}
+				style={{
+					top: PHONE_HEAD,
+					paddingLeft: PHONE_SIDE,
+					paddingRight: PHONE_SIDE,
+					paddingBottom: PHONE_FOOT,
+				}}
 			>
 				{body}
 			</div>

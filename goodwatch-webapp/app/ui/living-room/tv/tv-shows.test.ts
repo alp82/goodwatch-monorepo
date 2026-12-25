@@ -14,6 +14,7 @@ import {
 	episodeToMark,
 	mayHaveNext,
 	showRows,
+	showSays,
 	showsCrumb,
 } from "./tv-shows.ts"
 import { seenLabel } from "./tv-title.ts"
@@ -126,6 +127,31 @@ test("the line of a show says its Next episode, what is left, and what starting 
 	)
 })
 
+test("a show to start with a streaming hint says so, and is marked as a premiere", () => {
+	const hint = {
+		service: { id: 1899, ids: [1899], name: "HBO Max", logo: "/h", site: null },
+		type: "flatrate" as const,
+		from: Date.UTC(2026, 11, 1),
+	}
+	const [out, before] = showRows({
+		next: [],
+		start: [
+			{ ...show(30, "Harry Potter"), match: 90, service: null, seasons: 1, hint },
+			{ ...show(31), match: null, service: null, hint: { ...hint, from: Date.UTC(2099, 11, 25) } },
+		],
+	})
+	assert.deepEqual(
+		[out.facts, out.premiere],
+		["To start · 1 season · 90% match · On HBO Max", true],
+	)
+	assert.equal(showSays(out), `Harry Potter, premiere, ${out.label}`)
+	assert.equal(before.facts, "To start · On HBO Max from December 25")
+	assert.equal(
+		showRows(shows).some((row) => "premiere" in row),
+		false,
+	)
+})
+
 test("a show the New episodes signal counts is marked, and its line says what is new", () => {
 	const news = signal({
 		words: { badge: "2", tile: "New in 2 shows", door: "2 shows have something new" },
@@ -166,9 +192,7 @@ test("under the screen's name: the signal while something is new, else what the 
 
 test("home's My shows tile carries the New episodes signal", () => {
 	const tile = (fresh: Parameters<typeof homeApps>[4]) =>
-		homeApps(member, null, false, null, fresh).find(
-			(app) => app.app === "shows",
-		)
+		homeApps(member, null, false, null, fresh).find((app) => app.app === "shows")
 	assert.equal(tile(null)?.line, "Your next episodes.")
 	assert.equal(tile(null)?.signal, undefined)
 	const several = tile({
@@ -286,10 +310,7 @@ test("the Seen it key names the episode it marks, before the score and the tick"
 
 test("the TV says which episode was marked", () => {
 	assert.equal(episodeSeenToast("S2 E4", false), "S2 E4 seen")
-	assert.equal(
-		episodeSeenToast("S2 E8", true),
-		"S2 E8 seen, every episode watched",
-	)
+	assert.equal(episodeSeenToast("S2 E8", true), "S2 E8 seen, every episode watched")
 })
 
 test("the tracking store names the show page's event as its gate does, without importing the gate", () => {

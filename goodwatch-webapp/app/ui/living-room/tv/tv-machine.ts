@@ -1628,7 +1628,9 @@ function choose(state: TvState, item: string, ctx: TvContext): TvTransition {
 		}
 		case "want-to-see":
 			return s.name === "title" ? none(state, [{ type: kind, title: s.title }]) : none(state)
-		// Where to watch's row to all the services: the title's page, where it streams (the Watch key's way there).
+		// Where to watch's row to all the services: the title's page, where it streams (the Watch key's way there). A
+		// service's row is a link of its own, except a premiere's that has no page to open yet.
+		case "offer":
 		case "where":
 			return s.name === "title" ? none(state, [{ type: "watch", title: s.title }]) : none(state)
 		case "your-taste":

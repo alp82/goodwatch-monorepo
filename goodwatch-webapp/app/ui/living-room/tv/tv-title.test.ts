@@ -90,6 +90,17 @@ test("a title that streams nowhere has a key that does nothing", () => {
 	assert.equal(whereLine(card({ services: [] }), []), "Not streaming")
 })
 
+test("a streaming hint says where a title streams while no service has it", () => {
+	const streaming_hint = {
+		service: { id: 1899, ids: [1899], name: "HBO Max", logo: "/h", site: null },
+		type: "flatrate" as const,
+		from: Date.UTC(2099, 11, 25),
+	}
+	assert.equal(whereLine(card({ services: [], streaming_hint }), []), "On HBO Max from December 25")
+	assert.equal(whereLine(card({ services: [netflix], streaming_hint }), []), "On Netflix")
+	assert.equal(whereLine(card({ services: null, streaming_hint }), []), null)
+})
+
 test("while nobody knows where a title streams, the key says where it leads", () => {
 	// Its card is on its way, or the country's availability is still loading.
 	for (const title of [null, card(), card({ services: null })]) {

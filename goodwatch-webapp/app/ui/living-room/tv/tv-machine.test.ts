@@ -1573,6 +1573,12 @@ describe("a title's where to watch", () => {
 		assert.equal(t.history, "none")
 		assert.deepEqual(t.effects, [{ type: "watch", title: "movie-1" }])
 	})
+
+	it("so does a premiere's row that has no page to open yet", () => {
+		const t = choose("tv=title&title=show-1", "offer:0", { ...guest, titleOffers: 1 })
+		assert.equal(t.history, "none")
+		assert.deepEqual(t.effects, [{ type: "watch", title: "show-1" }])
+	})
 })
 
 describe("search", () => {

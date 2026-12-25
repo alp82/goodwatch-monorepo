@@ -105,13 +105,7 @@ const SCREEN_NAME: Record<Screen["name"], string> = {
 export type TvScreenProps = {
 	tv: Pick<
 		Tv,
-		| "state"
-		| "focused"
-		| "screenFocus"
-		| "dispatch"
-		| "ringOff"
-		| "byPointer"
-		| "unpoint"
+		"state" | "focused" | "screenFocus" | "dispatch" | "ringOff" | "byPointer" | "unpoint"
 	>
 	canvas: TvCanvas
 	ctx: TvContext
@@ -189,8 +183,7 @@ export function TvScreen({
 	search,
 	shows,
 }: TvScreenProps) {
-	const { state, focused, screenFocus, dispatch, ringOff, byPointer, unpoint } =
-		tv
+	const { state, focused, screenFocus, dispatch, ringOff, byPointer, unpoint } = tv
 	const { screen } = state
 	// The menu's items have the focus while it is open; the screen under it keeps showing its own.
 	// The Expand key says where it leads.
@@ -204,9 +197,7 @@ export function TvScreen({
 		if (url) prefetchPage(url, "focus")
 	}, [focused, expandHref])
 	// The navigation marks the screen on show; a member's home is Start.
-	const here = hasNav(screen, ctx)
-		? `nav:${screen.name === "home" ? "home" : screen.name}`
-		: null
+	const here = hasNav(screen, ctx) ? `nav:${screen.name === "home" ? "home" : screen.name}` : null
 	const { member } = ctx
 	// Rate titles reached a milestone Your taste hasn't shown yet: the menu says so (screens/Menu.tsx).
 	const tasteLit = taste?.tasteLit ?? null
@@ -217,8 +208,8 @@ export function TvScreen({
 				? "Start"
 				: "Home"
 			: screen.name === "service"
-				? (services?.tiles.find((tile) => tile.service.id === screen.service)
-						?.service.name ?? SCREEN_NAME.service)
+				? (services?.tiles.find((tile) => tile.service.id === screen.service)?.service.name ??
+					SCREEN_NAME.service)
 				: SCREEN_NAME[screen.name]
 	const under = useMemo<TvView>(
 		() => ({
@@ -289,8 +280,7 @@ export function TvScreen({
 	// One of the person's own services is read out by its name when its screen opens.
 	const onService =
 		screen.name === "service"
-			? services?.tiles.find((tile) => tile.service.id === screen.service)
-					?.service
+			? services?.tiles.find((tile) => tile.service.id === screen.service)?.service
 			: undefined
 	// The toast stands in the top bar's row, at the left, where a screen's name is: no screen has a focus target
 	// there, so it never covers a key, least of all the one it is about. The name steps back while it shows
@@ -299,10 +289,7 @@ export function TvScreen({
 	const says = state.power === "on" && !state.menuOpen ? toast : null
 	const toastWidth = phone ? canvas.w - 40 - 2 * keySize(canvas, 54) : 640
 	return (
-		<div
-			className="tvc absolute inset-0 overflow-hidden"
-			data-tv-toast={says ? "" : undefined}
-		>
+		<div className="tvc absolute inset-0 overflow-hidden" data-tv-toast={says ? "" : undefined}>
 			{state.power === "booting" ? (
 				<TvViewProvider value={under}>
 					<Boot />
@@ -352,11 +339,7 @@ export function TvScreen({
 			)}
 			{/* The screen's name is read out when the screen changes. */}
 			<div aria-live="polite" className="sr-only">
-				{state.power !== "on"
-					? ""
-					: onService
-						? `On ${onService.name}`
-						: SCREEN_NAME[screen.name]}
+				{state.power !== "on" ? "" : onService ? `On ${onService.name}` : SCREEN_NAME[screen.name]}
 			</div>
 			{says && (
 				<div
@@ -456,6 +439,7 @@ function ScreenOf({
 					items={items}
 					popular={home?.popular}
 					pick={screen.pick}
+					mine={ownedServices(home, member)}
 					first={first}
 				/>
 			)
@@ -477,22 +461,11 @@ function ScreenOf({
 			)
 		// The mini Explorer (slice 7): the map without an island, an island's titles with one.
 		case "explorer":
-			return explorer ? (
-				<ExplorerCode.Screen items={items} view={explorer} first={first} />
-			) : (
-				first
-			)
+			return explorer ? <ExplorerCode.Screen items={items} view={explorer} first={first} /> : first
 		// Slice 8: Taste, a side's screen and the quiz, once their data is there.
 		case "taste":
 			if (!taste) return first
-			return (
-				<TasteCode.Screen
-					items={items}
-					taste={taste.taste}
-					side={screen.side}
-					first={first}
-				/>
-			)
+			return <TasteCode.Screen items={items} taste={taste.taste} side={screen.side} first={first} />
 		case "quiz":
 			if (!taste) return first
 			return <QuizCode.Screen items={items} quiz={taste.quiz} first={first} />

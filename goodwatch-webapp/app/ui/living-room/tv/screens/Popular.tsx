@@ -43,12 +43,15 @@ export default function Popular({
 	items,
 	popular,
 	pick,
+	mine = [],
 }: {
 	/** The screen's items, from `tvItems`. */
 	items: readonly string[]
 	popular?: TvHomeData["popular"]
 	/** The poster named beside the wall, as the URL counts it. */
 	pick: number
+	/** The person's own services, by TMDB provider id. */
+	mine?: readonly number[]
 }) {
 	const { canvas } = useTvView()
 	const P = canvas.edition === "phone"
@@ -98,12 +101,7 @@ export default function Popular({
 		<TrailerKey height={h} says={`Trailer: ${shown.title}`} />
 	)
 	const details = items.includes("details") && (
-		<Item
-			id="details"
-			label={`Details: ${shown.title}`}
-			className={keyClass}
-			style={{ height: h }}
-		>
+		<Item id="details" label={`Details: ${shown.title}`} className={keyClass} style={{ height: h }}>
 			Details
 		</Item>
 	)
@@ -126,13 +124,20 @@ export default function Popular({
 				{shade}
 				<div
 					className="absolute inset-x-0 bottom-0 flex flex-col justify-end gap-1.5"
-					style={{ top: PHONE_HEAD, paddingLeft: PHONE_SIDE, paddingRight: PHONE_SIDE, paddingBottom: PHONE_FOOT }}
+					style={{
+						top: PHONE_HEAD,
+						paddingLeft: PHONE_SIDE,
+						paddingRight: PHONE_SIDE,
+						paddingBottom: PHONE_FOOT,
+					}}
 				>
 					<div className="flex items-end gap-3">
 						<div className="min-w-0 flex-1">
 							<div
 								className="truncate font-extrabold leading-[1.15] tracking-tight"
-								style={{ fontSize: shown.title.length > 30 ? 18 : shown.title.length > 22 ? 21 : 24 }}
+								style={{
+									fontSize: shown.title.length > 30 ? 18 : shown.title.length > 22 ? 21 : 24,
+								}}
 							>
 								{shown.title}
 							</div>
@@ -144,7 +149,12 @@ export default function Popular({
 						<PageCount page={page.page} pages={page.pages} className="pb-0.5" />
 					</div>
 					<div className="flex items-center gap-2" style={{ height: posterH }}>
-						<PageArrow to={page.prev} dir="prev" label="Previous posters" size={Math.min(h, posterH)} />
+						<PageArrow
+							to={page.prev}
+							dir="prev"
+							label="Previous posters"
+							size={Math.min(h, posterH)}
+						/>
 						<div className="flex min-w-0 flex-1 justify-center gap-2">
 							{page.shown.map((id) => posters[Number(id.slice(5))])}
 						</div>
@@ -184,7 +194,7 @@ export default function Popular({
 					<ScoreRing {...ring} size={52} />
 				</div>
 				<div className="mt-4 h-[32px] text-[19px]">
-					<StreamLine services={shown.services} size={30} />
+					<StreamLine card={shown} size={30} mine={mine} />
 				</div>
 				<div className="mt-6 flex items-center gap-3">
 					{trailer}

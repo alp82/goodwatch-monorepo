@@ -13,6 +13,7 @@ import { copyMediaPresentation } from "../../../utils/media-presentation.ts"
 // The person's two streaming services come with the loader too (`TvService`): a member's first two saved ones,
 // filled up with Netflix and Prime Video, which are a guest's. The Remote's two keys and home's two tiles after
 // the apps stand for them.
+import type { StreamingHint } from "../../../domain/streaming-hint.ts"
 import type { TitleCard } from "~/server/title-cards.server"
 import { TASTE_GROUPS_NAME } from "../../taste/taste-groups-name.ts"
 import type { StartTitle } from "../living-room-data"
@@ -60,6 +61,8 @@ export type TvShowStart = PresentedMedia & {
 	backdrop_path: string | null
 	match: number | null
 	service: string | null
+	/** The streaming hint for one of the member's services, while none of them carries it. */
+	hint?: StreamingHint
 	// My shows (slice 9).
 	seasons?: number | null
 }

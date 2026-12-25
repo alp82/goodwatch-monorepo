@@ -15,6 +15,7 @@
 // keys; each is a step of its own, so Back returns to the overview (tv-machine.ts, `section`). Every key is a touch
 // target, 44 px or more on the phone's screen (`keySize` in kit.tsx).
 import { Suspense, lazy } from "react"
+import { siteLabel } from "~/domain/streaming-hint"
 import { useTitleOpened } from "~/hooks/useTitleOpened"
 import { useProductExposure } from "~/telemetry/useProductAnalytics"
 import { AREA_COLOR } from "~/ui/details/fingerprint/areas"
@@ -46,7 +47,15 @@ import {
 	useReport,
 	useTvView,
 } from "../kit"
-import { type TvOffer, primaryOffer, whereRows } from "../title-extras"
+import { OfferEnd, TvPremiereTag } from "../HintParts"
+import {
+	type TvOffer,
+	hintFrom,
+	primaryOffer,
+	watchKeyWords,
+	watchWords,
+	whereRows,
+} from "../title-extras"
 import {
 	type TvTitleOnScreen,
 	parseTvTitleKey,
@@ -86,8 +95,7 @@ export function TitleData({
 }
 
 /** A long name is set smaller, so it stays on two lines. */
-const nameSize = (name: string, large: number, small: number) =>
-	name.length > 18 ? small : large
+const nameSize = (name: string, large: number, small: number) => (name.length > 18 ? small : large)
 
 const OFFER_KIND: Record<string, string> = {
 	flatrate: "Stream",
@@ -109,15 +117,21 @@ function offerData(
 		"data-tmdb-id": title.tmdb_id,
 		"data-media-type": title.media_type,
 		"data-country": on.extras.country,
-		"data-offer-type": offer.type,
+		"data-offer-type": offer.hint ? "premiere" : offer.type,
 	}
 }
 
+/** What a screen reader hears for a service's row. */
+function rowSays(offer: TvOffer) {
+	const { name, hint, url, type } = offer
+	const kind = hint
+		? ["Premiere", url ? siteLabel(url) : hintFrom(hint)].filter(Boolean).join(", ")
+		: (OFFER_KIND[type] ?? type)
+	return `${name}: ${kind}${url ? " (opens in a new tab)" : ""}`
+}
+
 /** The fingerprint in short: its headline in one colour, and two readings as a word on a quiet track. */
-function Preview({
-	fingerprint,
-	P,
-}: { fingerprint: F.TitleInput; P: boolean }) {
+function Preview({ fingerprint, P }: { fingerprint: F.TitleInput; P: boolean }) {
 	const headline = composeHeadline(fingerprint)
 		.map((segment) => segment.text)
 		.join("")
@@ -165,13 +179,7 @@ function Preview({
 	)
 }
 
-function Details({
-	items,
-	on,
-}: {
-	items: readonly string[]
-	on: TvTitleOnScreen
-}) {
+function Details({ items, on }: { items: readonly string[]; on: TvTitleOnScreen }) {
 	const { canvas } = useTvView()
 	const P = canvas.edition === "phone"
 	const title = on.title
@@ -182,9 +190,7 @@ function Details({
 	const facts = extras?.facts
 	const keyH = keySize(canvas, P ? 50 : 54)
 	const rowH = keySize(canvas, 44)
-	const name = on.missing
-		? "GoodWatch doesn't have this title."
-		: (title?.title ?? "")
+	const name = on.missing ? "GoodWatch doesn't have this title." : (title?.title ?? "")
 	const key = (id: string, label: string, extra: string, aria?: string) =>
 		items.includes(id) && (
 			<Item
@@ -203,17 +209,17 @@ function Details({
 				<Item
 					key="watch"
 					id="watch"
-					href={offer?.url}
+					href={offer?.url ?? undefined}
 					linkData={offer ? offerData(offer, on) : undefined}
 					label={
 						offer
-							? `Watch on ${offer.name} (opens in a new tab)`
+							? `${watchWords(offer)} (opens in a new tab)`
 							: "Where to watch, on the title's page"
 					}
 					className={`tvc-btn tvc-watch flex shrink-0 items-center justify-center whitespace-nowrap ${P ? "px-5 text-[20px]" : "px-7 text-[23px]"}`}
 					style={{ height: keyH }}
 				>
-					{offer ? `Watch on ${offer.name}` : "Where to watch"}
+					{offer ? watchKeyWords(offer) : "Where to watch"}
 				</Item>
 			)}
 			{items.includes("trailer") && <TrailerKey height={keyH} />}
@@ -232,17 +238,13 @@ function Details({
 			>
 				<span className="mb-1.5 flex items-center justify-between text-[19px] font-bold">
 					<span>Fingerprint</span>
-					<span className="text-[17px] font-semibold text-white/55">
-						All readings ›
-					</span>
+					<span className="text-[17px] font-semibold text-white/55">All readings ›</span>
 				</span>
 				{extras?.fingerprint ? (
 					<Preview fingerprint={extras.fingerprint} P={P} />
 				) : (
 					<span className="block text-[18px] text-white/60">
-						{extras
-							? "No fingerprint for this title yet."
-							: "Reading its fingerprint."}
+						{extras ? "No fingerprint for this title yet." : "Reading its fingerprint."}
 					</span>
 				)}
 			</span>
@@ -256,7 +258,9 @@ function Details({
 				<span>Where to watch</span>
 				{extras && (
 					<span className="text-[15px] font-semibold text-white/45">
-						{extras.country} · opens the service
+						{[extras.country, where.rows.some((o) => o.url) && "opens the service"]
+							.filter(Boolean)
+							.join(" · ")}
 					</span>
 				)}
 			</div>
@@ -266,9 +270,9 @@ function Details({
 						<Item
 							key={`${o.id}-${o.type}`}
 							id={`offer:${i}`}
-							href={o.url}
+							href={o.url ?? undefined}
 							linkData={offerData(o, on)}
-							label={`${o.name}: ${OFFER_KIND[o.type] ?? o.type} (opens in a new tab)`}
+							label={rowSays(o)}
 							className="tvc-ring flex w-full items-center gap-3 rounded-[10px] bg-white/[.06] pr-3 text-[18px]"
 							style={{ height: rowH }}
 						>
@@ -283,8 +287,9 @@ function Details({
 								<span className="w-2" />
 							)}
 							<span className="truncate font-semibold">{o.name}</span>
-							<span className="ml-auto text-[15px] text-white/55">
-								{OFFER_KIND[o.type] ?? o.type}
+							{o.hint && <TvPremiereTag />}
+							<span className="ml-auto text-[15px] whitespace-nowrap text-white/55">
+								<OfferEnd offer={o} kind={OFFER_KIND[o.type] ?? o.type} />
 							</span>
 						</Item>
 					) : null,
@@ -315,9 +320,7 @@ function Details({
 			<RatingChipRow {...facts.scores} />
 		</span>
 	)
-	const ring = title && (
-		<ScoreRing media={{ details: title }} size={P ? 44 : 54} label={!P} />
-	)
+	const ring = title && <ScoreRing media={{ details: title }} size={P ? 44 : 54} label={!P} />
 	const kind = title ? titleKicker(title) : ""
 	const backdrop = title?.backdrop_path
 		? tmdbImageUrl(title.backdrop_path, backdropSize(canvas))
@@ -333,9 +336,7 @@ function Details({
 			dim={0.55}
 		>
 			{/* The keys first, as in `tvItems`: they stand at the bottom left, under the details. */}
-			<div className="absolute bottom-[40px] left-14 flex items-center gap-3.5">
-				{keys}
-			</div>
+			<div className="absolute bottom-[40px] left-14 flex items-center gap-3.5">{keys}</div>
 			<div className="tvc-rise absolute left-14 top-0 w-[620px]">
 				<div className="flex items-end gap-6">
 					{title?.poster_path && (
@@ -345,9 +346,7 @@ function Details({
 						/>
 					)}
 					<div className="min-w-0 flex-1 pb-1">
-						<div className="text-[19px] font-semibold text-white/70">
-							{kind}
-						</div>
+						<div className="text-[19px] font-semibold text-white/70">{kind}</div>
 						<div
 							{...mediaTextAttributes(lang)}
 							className="mt-1 line-clamp-2 font-extrabold leading-[1.05] tracking-tight [text-wrap:balance]"
@@ -405,10 +404,7 @@ export default function Title({
 		return (
 			<Suspense
 				fallback={
-					<Frame
-						name={on.panel === "trailer" ? "Trailer" : "Fingerprint"}
-						items={items}
-					>
+					<Frame name={on.panel === "trailer" ? "Trailer" : "Fingerprint"} items={items}>
 						<p className="text-[26px]">Loading…</p>
 						<Item id="close" className="tvc-btn px-6 py-3 text-[24px]">
 							Close
@@ -462,10 +458,7 @@ function SectionName({ children, end }: { children: React.ReactNode; end?: React
 	)
 }
 
-function PhoneDetails({
-	items,
-	on,
-}: { items: readonly string[]; on: TvTitleOnScreen }) {
+function PhoneDetails({ items, on }: { items: readonly string[]; on: TvTitleOnScreen }) {
 	const { canvas } = useTvView()
 	const title = on.title
 	const name = on.missing ? "Not on GoodWatch" : (title?.title ?? "")
@@ -473,11 +466,7 @@ function PhoneDetails({
 		? tmdbImageUrl(title.backdrop_path, backdropSize(canvas))
 		: undefined
 	const section =
-		on.panel === "watch"
-			? "watch"
-			: on.panel === "fingerprint"
-				? "fingerprint"
-				: "overview"
+		on.panel === "watch" ? "watch" : on.panel === "fingerprint" ? "fingerprint" : "overview"
 	return (
 		<Frame name={name} items={items} art={backdrop} dim={0.82} inlineExpand>
 			<div className="flex h-full flex-col gap-1.5">
@@ -493,10 +482,7 @@ function PhoneDetails({
 	)
 }
 
-function Overview({
-	items,
-	on,
-}: { items: readonly string[]; on: TvTitleOnScreen }) {
+function Overview({ items, on }: { items: readonly string[]; on: TvTitleOnScreen }) {
 	const { canvas } = useTvView()
 	const title = on.title
 	const extras = on.extras
@@ -517,18 +503,11 @@ function Overview({
 		)
 	return (
 		<>
-			<SectionLinks
-				items={items}
-				end={items.includes("expand") && <Expand compact />}
-			/>
+			<SectionLinks items={items} end={items.includes("expand") && <Expand compact />} />
 			<div className="tvc-rise flex min-h-0 flex-1 flex-col justify-center">
 				<div className="flex h-[20px] items-center gap-2 text-[17px] leading-[20px] text-white/85">
-					{title && (
-						<ScoreRing media={{ details: title }} size={24} label={false} />
-					)}
-					<span className="whitespace-nowrap">
-						{title ? titleKicker(title) : ""}
-					</span>
+					{title && <ScoreRing media={{ details: title }} size={24} label={false} />}
+					<span className="whitespace-nowrap">{title ? titleKicker(title) : ""}</span>
 				</div>
 				{synopsis ? (
 					<p
@@ -540,9 +519,7 @@ function Overview({
 				) : (
 					!extras && (
 						<p className="mt-1 text-[17px] leading-[20px] text-white/60">
-							{on.extrasFailed
-								? "Details aren't available right now."
-								: "Reading the details."}
+							{on.extrasFailed ? "Details aren't available right now." : "Reading the details."}
 						</p>
 					)
 				)}
@@ -552,11 +529,11 @@ function Overview({
 					<Item
 						key="watch"
 						id="watch"
-						href={offer?.url}
+						href={offer?.url ?? undefined}
 						linkData={offer ? offerData(offer, on) : undefined}
 						label={
 							offer
-								? `Watch on ${offer.name} (opens in a new tab)`
+								? `${watchWords(offer)} (opens in a new tab)`
 								: "Watch: where it streams, on the title's page"
 						}
 						className="tvc-btn tvc-watch flex shrink-0 items-center justify-center whitespace-nowrap px-4 text-[17px]"
@@ -566,9 +543,7 @@ function Overview({
 						Watch
 					</Item>
 				)}
-				{items.includes("trailer") && (
-					<TrailerKey height={keyH} className="!pr-3 !text-[17px]" />
-				)}
+				{items.includes("trailer") && <TrailerKey height={keyH} className="!pr-3 !text-[17px]" />}
 				{key("want-to-see", wantLabel(on.want))}
 				{key("seen", seenLabel(on.score, on.seen, on.episode))}
 			</div>
@@ -577,18 +552,13 @@ function Overview({
 }
 
 /** Where to watch: two rows a page, an arrow to either side of the page. */
-function WatchSection({
-	items,
-	on,
-}: { items: readonly string[]; on: TvTitleOnScreen }) {
+function WatchSection({ items, on }: { items: readonly string[]; on: TvTitleOnScreen }) {
 	const { canvas } = useTvView()
 	const extras = on.extras
 	const where = whereRows(extras?.offers ?? [], on.mine)
 	const rowH = keySize(canvas, 44)
 	const ids = [
-		...where.rows
-			.map((_, i) => `offer:${i}`)
-			.filter((id) => items.includes(id)),
+		...where.rows.map((_, i) => `offer:${i}`).filter((id) => items.includes(id)),
 		...(items.includes("where") ? ["where"] : []),
 	]
 	// Two rows a page upright; four in two columns on a phone's wide canvas. The page holds the row shown last.
@@ -597,7 +567,13 @@ function WatchSection({
 	return (
 		<>
 			<SectionName
-				end={<PageCount page={page.page} pages={page.pages} className="ml-auto normal-case tracking-normal" />}
+				end={
+					<PageCount
+						page={page.page}
+						pages={page.pages}
+						className="ml-auto normal-case tracking-normal"
+					/>
+				}
 			>
 				Watch
 			</SectionName>
@@ -629,9 +605,9 @@ function WatchSection({
 							<Item
 								key={id}
 								id={id}
-								href={o.url}
+								href={o.url ?? undefined}
 								linkData={offerData(o, on)}
-								label={`${o.name}: ${OFFER_KIND[o.type] ?? o.type} (opens in a new tab)`}
+								label={rowSays(o)}
 								className="tvc-ring flex w-full items-center gap-3 rounded-[12px] bg-white/[.08] pr-4 text-[18px]"
 								style={{ height: rowH }}
 							>
@@ -645,11 +621,14 @@ function WatchSection({
 								) : (
 									<span className="w-2" />
 								)}
-								<span className="min-w-0 flex-1 truncate font-semibold">
-									{o.name}
+								<span className="flex min-w-0 flex-1 items-center gap-2.5">
+									<span className="truncate font-semibold">{o.name}</span>
+									{o.hint && <TvPremiereTag phone />}
 								</span>
-								<span className="shrink-0 text-[17px] text-white/65">
-									{OFFER_KIND[o.type] ?? o.type}
+								<span
+									className={`shrink-0 text-white/65 ${o.hint ? "text-[15px]" : "text-[17px]"}`}
+								>
+									<OfferEnd offer={o} kind={OFFER_KIND[o.type] ?? o.type} />
 								</span>
 							</Item>
 						)
@@ -669,17 +648,12 @@ function WatchSection({
 const GROUP_KEYS = [{ name: "Summary" }, ...SCALE_GROUPS]
 
 /** The fingerprint: the summary's headline, or one group's readings, a group a key. */
-function FingerprintSection({
-	items,
-	on,
-}: { items: readonly string[]; on: TvTitleOnScreen }) {
+function FingerprintSection({ items, on }: { items: readonly string[]; on: TvTitleOnScreen }) {
 	const { canvas } = useTvView()
 	const t = on.extras?.fingerprint
 	const keyH = keySize(canvas, 54)
 	const group =
-		Number.isInteger(on.group) && SCALE_GROUPS[on.group as number]
-			? (on.group as number)
-			: -1
+		Number.isInteger(on.group) && SCALE_GROUPS[on.group as number] ? (on.group as number) : -1
 	return (
 		<>
 			{/* One quiet row: the section's name, then its parts as secondary tabs. The readings have the rest. */}
@@ -698,10 +672,7 @@ function FingerprintSection({
 					)
 				})}
 			</div>
-			<div
-				className="flex min-h-0 flex-1 flex-col justify-center"
-				data-tv-fingerprint
-			>
+			<div className="flex min-h-0 flex-1 flex-col justify-center" data-tv-fingerprint>
 				{!t ? (
 					<output className="block text-[18px] text-white/70">
 						{!on.extras
@@ -733,19 +704,14 @@ function FingerprintSection({
 						{SCALE_GROUPS[group].scales.map((sc) => {
 							const { word } = readScale(sc, t)
 							return (
-								<div
-									key={sc.name}
-									className="flex items-center gap-2 text-[19px] leading-[23px]"
-								>
+								<div key={sc.name} className="flex items-center gap-2 text-[19px] leading-[23px]">
 									<span
 										aria-hidden
 										className="h-2.5 w-2.5 shrink-0 rounded-full"
 										style={{ background: AREA_COLOR[sc.area] }}
 									/>
 									<dt className="shrink-0 text-white/65">{sc.name}</dt>
-									<dd className="ml-auto whitespace-nowrap text-right font-semibold">
-										{word}
-									</dd>
+									<dd className="ml-auto whitespace-nowrap text-right font-semibold">{word}</dd>
 								</div>
 							)
 						})}

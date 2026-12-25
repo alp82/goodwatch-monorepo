@@ -29,9 +29,7 @@ import { type TvShowsReport, useTvShows } from "../use-tv-shows"
  * gets what it holds through `report`. It is in this chunk, so the signal's words cost nothing in the page's
  * first view.
  */
-export function ShowsData({
-	report,
-}: { report: (signal: TvShowsReport | null) => void }) {
+export function ShowsData({ report }: { report: (signal: TvShowsReport | null) => void }) {
 	useReport(report, useTvShows())
 	return null
 }
@@ -59,6 +57,7 @@ export default function Shows({
 		factMedia: row.factMedia,
 		label: row.label,
 		mark: row.fresh ? "New" : undefined,
+		premiere: row.premiere,
 		says: showSays(row),
 	}))
 	return (

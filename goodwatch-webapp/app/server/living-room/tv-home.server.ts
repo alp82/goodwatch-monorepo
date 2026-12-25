@@ -4,16 +4,8 @@ import { copyMediaPresentation } from "~/utils/media-presentation"
 import { episodeCode, tonightsPickOf } from "~/domain/my-shows"
 import type { TonightParts } from "~/server/home-doors.server"
 import type { TitleCard } from "~/server/title-cards.server"
-import type {
-	TvHomeData,
-	TvService,
-	TvTonightPick,
-} from "~/ui/living-room/tv/tv-home"
-import {
-	DOOR_HREF,
-	SHOWS_PER_GROUP,
-	TONIGHT_PICKS,
-} from "~/ui/living-room/tv/tv-machine"
+import type { TvHomeData, TvService, TvTonightPick } from "~/ui/living-room/tv/tv-home"
+import { DOOR_HREF, SHOWS_PER_GROUP, TONIGHT_PICKS } from "~/ui/living-room/tv/tv-machine"
 import { brandName, getShorterProviderLabel } from "~/utils/streaming-links"
 
 /**
@@ -57,15 +49,11 @@ const brandOf = (name: string) => brandName(getShorterProviderLabel(name))
  * A guest, and a member without saved services, get Netflix and Prime Video: the same keys in every country, so
  * a guest's HTML is the same for every guest.
  */
-export function tvServices(
-	saved: readonly CatalogService[],
-	count = TV_SERVICES,
-): TvService[] {
+export function tvServices(saved: readonly CatalogService[], count = TV_SERVICES): TvService[] {
 	const byBrand = new Map<string, TvService>()
 	for (const { id, name, logo_path } of [...saved, ...DEFAULT_KEYS]) {
 		const brand = brandOf(name)
-		if (!byBrand.has(brand))
-			byBrand.set(brand, { id, name: brand, logo_path: logo_path || null })
+		if (!byBrand.has(brand)) byBrand.set(brand, { id, name: brand, logo_path: logo_path || null })
 	}
 	return [...byBrand.values()].slice(0, count)
 }
@@ -108,7 +96,12 @@ export function memberHome(
 				card,
 				href: DOOR_HREF.continue,
 				...(next && {
-					episode: { code: episodeCode(next), name: next.name, runtime: next.runtime, ...(next.textPresentation ? { language: next.textPresentation.name.language } : {}) },
+					episode: {
+						code: episodeCode(next),
+						name: next.name,
+						runtime: next.runtime,
+						...(next.textPresentation ? { language: next.textPresentation.name.language } : {}),
+					},
 				}),
 			})
 	}
@@ -133,7 +126,9 @@ export function memberHome(
 				episode: row.next && {
 					code: episodeCode(row.next),
 					name: row.next.name,
-					...(row.next.textPresentation ? { language: row.next.textPresentation.name.language } : {}),
+					...(row.next.textPresentation
+						? { language: row.next.textPresentation.name.language }
+						: {}),
 					runtime: row.next.runtime,
 				},
 				// My shows (slice 9).
@@ -148,6 +143,7 @@ export function memberHome(
 				backdrop_path: show.backdrop_path,
 				match: show.match,
 				service: show.service,
+				...(show.hint && { hint: show.hint }),
 				// My shows (slice 9).
 				seasons: show.seasons,
 			})),

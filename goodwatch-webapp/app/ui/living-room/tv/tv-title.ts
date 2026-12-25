@@ -4,6 +4,7 @@
 // A title on the TV is named by its key in the URL (`movie-603`). What a screen shows of it comes in two steps: at
 // once what a list on the page knew (`TvKnownTitle`: Tonight's picks hold whole cards, an island's titles only a
 // name and a poster), then the card `/api/title-cards` answers.
+import { hintWords } from "../../../domain/streaming-hint.ts"
 import type { CardService, TitleCard } from "~/server/title-cards.server"
 import type { MediaType } from "~/types/user-data"
 import { scoreLabels } from "../../../utils/ratings.ts"
@@ -105,13 +106,14 @@ export function watchKey(
 
 /** "On Netflix" in a title's line of facts; nothing while nobody knows, "Not streaming" when it is nowhere. */
 export function whereLine(
-	title: Pick<TvKnownTitle, "services"> | null,
+	title: Pick<TvKnownTitle, "services" | "streaming_hint"> | null,
 	mine: readonly CardService[],
 ): string | null {
 	const services = title?.services
 	if (!services) return null
 	const first = firstOffer(services, mine)
-	return first ? `On ${first.name}` : "Not streaming"
+	if (first) return `On ${first.name}`
+	return title?.streaming_hint ? hintWords(title.streaming_hint) : "Not streaming"
 }
 
 /** The Want to See key: it says what is, and one more press takes it back. */
