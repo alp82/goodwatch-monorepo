@@ -1,6 +1,8 @@
 # extra_requirements:
 # crate==2.3.0
+# mongoengine==0.29.3
 # pydantic==2.13.5
+# pymongo==4.18.1
 # requests==2.34.2
 # wmill==1.817.0
 """Store which service TVmaze says a new show streams on, for shows our offer source lists late (docs/streaming-hints.md).
