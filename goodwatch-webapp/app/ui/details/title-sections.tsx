@@ -148,7 +148,7 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 					rentBuy.map((s) => s.name),
 					3,
 				)}`
-			: awaitsStreamingInfo(media)
+			: awaitsStreamingInfo(media, country)
 				? NO_STREAMING_INFO
 				: `Not available in ${countryName(country)}`
 

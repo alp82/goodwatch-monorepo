@@ -89,15 +89,15 @@ const PREMIERE_LAG_MS = 30 * 24 * 60 * 60 * 1000
 export const NO_STREAMING_INFO = "No streaming info yet"
 
 /**
- * True for a show that is about to premiere or did so in the last 30 days, while no country has any offer. The offer
- * source often lists a show days after its premiere, so "Not streaming" would claim more than is known.
+ * True for a show that is about to premiere or did so in the last 30 days, in a country without any offer. The offer
+ * source often lists a show days after its premiere, and some countries before others, so "Not streaming" would claim
+ * more than is known.
  */
-export function awaitsStreamingInfo(media: Media, now = Date.now()): boolean {
+export function awaitsStreamingInfo(media: Media, country: string, now = Date.now()): boolean {
 	if (media.mediaType !== "show" || !media.details.first_air_date) return false
 	const premiere = new Date(media.details.first_air_date).getTime()
 	if (Number.isNaN(premiere) || now - premiere > PREMIERE_LAG_MS) return false
-	const counts = Object.values(media.streaming_countries?.counts ?? {})
-	return !counts.some((perTab) => perTab.some((count) => count > 0))
+	return !media.streaming_countries?.counts[country]?.some((count) => count > 0)
 }
 
 export const plural = (count: number, word: string, words: string) =>

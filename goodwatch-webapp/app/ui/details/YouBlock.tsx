@@ -57,7 +57,7 @@ function WatchRow({
 					</>
 				) : (
 					<span className="text-gray-300">
-						{awaitsStreamingInfo(media)
+						{awaitsStreamingInfo(media, country)
 							? NO_STREAMING_INFO
 							: `Not streaming in ${countryName(country)}`}
 					</span>

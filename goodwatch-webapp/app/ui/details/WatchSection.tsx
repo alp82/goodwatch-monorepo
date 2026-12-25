@@ -412,18 +412,17 @@ function NotHere({
 }) {
 	const top = topCountries(media, type, country)
 	const others = countriesWithOffers(media, type).filter((c) => c.code !== country)
+	const awaits = type === "flatrate" && awaitsStreamingInfo(media, country)
 	if (!top.length)
 		return (
 			<p className="text-[15px] text-gray-300">
-				{type === "flatrate" && awaitsStreamingInfo(media)
-					? `${NO_STREAMING_INFO}.`
-					: `Not ${verb} in any country yet.`}
+				{awaits ? `${NO_STREAMING_INFO}.` : `Not ${verb} in any country yet.`}
 			</p>
 		)
 	return (
 		<div>
 			<p className="text-[15px] text-gray-300">
-				Not {verb} in {here}. Where it is:
+				{awaits ? `${NO_STREAMING_INFO} for ${here}` : `Not ${verb} in ${here}`}. Where it is:
 			</p>
 			<ul className={`${LIST} mt-3`}>
 				{top.map((c) => (

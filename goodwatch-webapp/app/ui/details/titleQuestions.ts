@@ -12,7 +12,11 @@ import {
 	MAX_FINGERPRINT_QUESTIONS,
 	fingerprintAnswers,
 } from "~/ui/details/fingerprintQuestions"
-import { countriesWithOffers } from "~/ui/details/hero/countryOffers"
+import {
+	NO_STREAMING_INFO,
+	awaitsStreamingInfo,
+	countriesWithOffers,
+} from "~/ui/details/hero/countryOffers"
 import { list } from "~/ui/fingerprint/fingerprintText"
 import { languageName, regionName } from "~/utils/display-names"
 import { titlePath } from "~/utils/helpers"
@@ -72,7 +76,9 @@ const inCountry = (country: string) => {
 
 /** The names of the services with these offer types, as Where to Watch lists them, a service's plans as one. */
 const serviceNames = (media: Media, country: string, types: string[]) => [
-	...new Set(streamingLinks(media, country, types).map((link) => link.name.replace(/\s+Premium\+$/i, ""))),
+	...new Set(
+		streamingLinks(media, country, types).map((link) => link.name.replace(/\s+Premium\+$/i, "")),
+	),
 ]
 
 function streamAnswer(media: Media, country: string) {
@@ -84,11 +90,22 @@ function streamAnswer(media: Media, country: string) {
 	const others = countriesWithOffers(media, "flatrate").filter((c) => c.code !== country).length
 	const here = inCountry(country)
 	const In = `I${here.slice(1)}`
-	const watch = [subs.length ? `streams on ${list(subs.slice(0, 5))}` : "", free.length ? `is free with ads on ${list(free)}` : ""].filter(Boolean)
+	const watch = [
+		subs.length ? `streams on ${list(subs.slice(0, 5))}` : "",
+		free.length ? `is free with ads on ${list(free)}` : "",
+	].filter(Boolean)
 	const parts: string[] = []
 	if (watch.length) parts.push(`${In}, ${T} ${watch.join(", and it ")}.`)
-	if (store.length) parts.push(`${watch.length ? "You can" : `${In}, you can`} rent or buy ${watch.length ? "it" : T} from ${list(store.slice(0, 5))}.`)
-	if (others) parts.push(`It ${watch.length ? "also " : ""}streams in ${others} other ${others === 1 ? "country" : "countries"}${watch.length ? "" : `, but not ${here}`}.`)
+	if (store.length)
+		parts.push(
+			`${watch.length ? "You can" : `${In}, you can`} rent or buy ${watch.length ? "it" : T} from ${list(store.slice(0, 5))}.`,
+		)
+	const awaits = awaitsStreamingInfo(media, country)
+	if (others)
+		parts.push(
+			`It ${watch.length ? "also " : ""}streams in ${others} other ${others === 1 ? "country" : "countries"}${watch.length || awaits ? "" : `, but not ${here}`}.`,
+		)
+	if (others && awaits) parts.push(`${NO_STREAMING_INFO} for ${here.slice(3)}.`)
 	return parts.length ? parts.join(" ") : null
 }
 
@@ -122,12 +139,24 @@ function worthAnswer(media: Media) {
 	const others = [
 		d.imdb_user_score_original != null ? `IMDb ${d.imdb_user_score_original}` : "",
 		lb ? `Letterboxd ${letterboxdStars(lb.stars)} out of 5` : "",
-		d.rotten_tomatoes_tomato_score_original != null ? `Rotten Tomatoes ${d.rotten_tomatoes_tomato_score_original}%` : "",
-		d.metacritic_meta_score_original != null ? `Metacritic ${d.metacritic_meta_score_original}` : "",
+		d.rotten_tomatoes_tomato_score_original != null
+			? `Rotten Tomatoes ${d.rotten_tomatoes_tomato_score_original}%`
+			: "",
+		d.metacritic_meta_score_original != null
+			? `Metacritic ${d.metacritic_meta_score_original}`
+			: "",
 	].filter(Boolean)
 	const verdict =
-		score >= 80 ? "Yes, it's widely acclaimed" : score >= 65 ? "Mostly, it's well received" : score >= 50 ? "Opinions are mixed" : "Reviews are weak"
-	const parts = [`${verdict}, with a GoodWatch score of ${score}${others.length ? ` (${list(others)})` : ""}.`]
+		score >= 80
+			? "Yes, it's widely acclaimed"
+			: score >= 65
+				? "Mostly, it's well received"
+				: score >= 50
+					? "Opinions are mixed"
+					: "Reviews are weak"
+	const parts = [
+		`${verdict}, with a GoodWatch score of ${score}${others.length ? ` (${list(others)})` : ""}.`,
+	]
 	const { critics, audience } = agreement(media)
 	if (critics != null && audience != null && Math.abs(critics - audience) >= AGREEMENT_GAP)
 		parts.push(
@@ -149,7 +178,8 @@ function sequelQuestion(
 	const index = collection.findIndex((m) => m.tmdb_id === media.details.tmdb_id)
 	if (index < 0) return null
 	const T = media.details.title
-	const named = (m: CollectionMovie) => (m.release_year ? `${m.title} (${m.release_year})` : m.title)
+	const named = (m: CollectionMovie) =>
+		m.release_year ? `${m.title} (${m.release_year})` : m.title
 	const place = `movie ${index + 1} of ${collection.length}`
 	const before = collection[index - 1]
 	const after = collection[index + 1]
@@ -160,7 +190,11 @@ function sequelQuestion(
 		current: m.tmdb_id === media.details.tmdb_id,
 	}))
 	if (index === 0)
-		return [`Is there a sequel to ${T}?`, `Yes: it's ${place} in its series, followed by ${named(after)}.`, titles]
+		return [
+			`Is there a sequel to ${T}?`,
+			`Yes: it's ${place} in its series, followed by ${named(after)}.`,
+			titles,
+		]
 	return [
 		`Is ${T} a sequel?`,
 		`Yes: it's ${place} in its series, after ${named(before)}${after ? ` and before ${named(after)}` : ""}.`,
@@ -173,7 +207,9 @@ export function ageInfo(media: Media, country: string) {
 	const find = (cc: string) => certs.find((c) => c.startsWith(`${cc}_`))?.split("_")[1]
 	const cc = find(country) ? country : "US"
 	const cert = find(cc)
-	const advisories = ((media.details as unknown as { content_advisories?: string[] }).content_advisories ?? []).map((a) => a.toLowerCase())
+	const advisories = (
+		(media.details as unknown as { content_advisories?: string[] }).content_advisories ?? []
+	).map((a) => a.toLowerCase())
 	return { cc, cert, advisories }
 }
 
@@ -221,28 +257,45 @@ function bingeAnswer(media: Media) {
 	const from = year(d.first_air_date)
 	const to = year(d.last_air_date)
 	const seasons = d.number_of_seasons
-	const span = from ? (d.in_production ? ` since ${from}, and it's still in production` : `, aired from ${from} to ${to ?? from}`) : ""
+	const span = from
+		? d.in_production
+			? ` since ${from}, and it's still in production`
+			: `, aired from ${from} to ${to ?? from}`
+		: ""
 	return `About ${hours < 1 ? "an hour" : `${hours} ${hours === 1 ? "hour" : "hours"}`}: ${episodes} episodes${seasons ? ` in ${seasons} ${seasons === 1 ? "season" : "seasons"}` : ""} of about ${minutes} minutes each${span}.`
 }
 
-export const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(1)} billion` : n >= 1e6 ? `$${Math.round(n / 1e6)} million` : `$${n.toLocaleString("en-US")}`)
+export const money = (n: number) =>
+	n >= 1e9
+		? `$${(n / 1e9).toFixed(1)} billion`
+		: n >= 1e6
+			? `$${Math.round(n / 1e6)} million`
+			: `$${n.toLocaleString("en-US")}`
 
 /** A clear hit (3 times the budget or more) or a flop (under the budget); nothing in between. */
 function boxOfficeQuestion(media: Media): [string, string] | null {
 	const { budget, revenue } = media.details
-	if (media.mediaType !== "movie" || !budget || !revenue || budget < 1e6 || revenue < 1e6) return null
+	if (media.mediaType !== "movie" || !budget || !revenue || budget < 1e6 || revenue < 1e6)
+		return null
 	const T = media.details.title
 	const x = revenue / budget
 	const made = `it cost about ${money(budget)} to make and earned ${money(revenue)} worldwide`
-	if (x >= 3) return [`Was ${T} a box office hit?`, `${x >= 5 ? "Yes, a big one" : "Yes"}: ${made}, ${x.toFixed(1)} times its budget.`]
-	if (x < 1) return [`Was ${T} a box office flop?`, `Yes: ${made}, ${Math.round(x * 100)}% of its budget.`]
+	if (x >= 3)
+		return [
+			`Was ${T} a box office hit?`,
+			`${x >= 5 ? "Yes, a big one" : "Yes"}: ${made}, ${x.toFixed(1)} times its budget.`,
+		]
+	if (x < 1)
+		return [`Was ${T} a box office flop?`, `Yes: ${made}, ${Math.round(x * 100)}% of its budget.`]
 	return null
 }
 
 function languageQuestion(media: Media): [string, string] | null {
 	const d = media.details
 	if (!d.original_language_code || d.original_language_code === "en") return null
-	const others = (d.spoken_language_codes ?? []).filter((c) => c !== d.original_language_code).map((code) => languageName(code))
+	const others = (d.spoken_language_codes ?? [])
+		.filter((c) => c !== d.original_language_code)
+		.map((code) => languageName(code))
 	return [
 		`Is ${d.title} in English?`,
 		`No, it was made in ${languageName(d.original_language_code)}${others.length ? `, with some ${list(others)}` : ""}.`,
@@ -250,8 +303,10 @@ function languageQuestion(media: Media): [string, string] | null {
 }
 
 /** The trope chips: the payload carries the featured tropes, already in order (see orderTropes in title-details-shape). */
-export const featuredTropes = (media: { details: { tropes?: string[] | null } }, n = FEATURED_TROPES) =>
-	(media.details.tropes ?? []).slice(0, n)
+export const featuredTropes = (
+	media: { details: { tropes?: string[] | null } },
+	n = FEATURED_TROPES,
+) => (media.details.tropes ?? []).slice(0, n)
 
 /** How many trope chips the questions section shows. */
 export const FEATURED_TROPES = 12
@@ -259,7 +314,8 @@ export const FEATURED_TROPES = 12
 const MIN_TROPES = 20
 
 /** How many tropes TV Tropes lists for the title, also when the payload carries only the featured ones. */
-export const tropeCount = (media: Media) => media.details.tropes_count ?? media.details.tropes?.length ?? 0
+export const tropeCount = (media: Media) =>
+	media.details.tropes_count ?? media.details.tropes?.length ?? 0
 
 function tropesAnswer(media: Media) {
 	const count = tropeCount(media)
@@ -268,24 +324,37 @@ function tropesAnswer(media: Media) {
 }
 
 /** The title's questions, in the order the section shows them; none when fewer than MIN_QUESTIONS qualify. */
-export function titleQuestions(media: Media, country: string, extras: QuestionExtras = {}): TitleQuestion[] {
+export function titleQuestions(
+	media: Media,
+	country: string,
+	extras: QuestionExtras = {},
+): TitleQuestion[] {
 	const questions = qualifyingQuestions(media, country, extras)
 	return questions.length >= MIN_QUESTIONS ? questions : []
 }
 
 /** The questions whose data clears their thresholds, at most MAX_QUESTIONS, before the section's floor. */
-export function qualifyingQuestions(media: Media, country: string, extras: QuestionExtras = {}): TitleQuestion[] {
+export function qualifyingQuestions(
+	media: Media,
+	country: string,
+	extras: QuestionExtras = {},
+): TitleQuestion[] {
 	const T = media.details.title
-	const fact = (id: QuestionId, q: string, a: string | null): TitleQuestion[] => (a ? [{ id, q, a }] : [])
-	const asked = (id: QuestionId, qa: [string, string, TitleQuestion["titles"]?] | null): TitleQuestion[] =>
-		qa ? [{ id, q: qa[0], a: qa[1], ...(qa[2] && { titles: qa[2] }) }] : []
+	const fact = (id: QuestionId, q: string, a: string | null): TitleQuestion[] =>
+		a ? [{ id, q, a }] : []
+	const asked = (
+		id: QuestionId,
+		qa: [string, string, TitleQuestion["titles"]?] | null,
+	): TitleQuestion[] => (qa ? [{ id, q: qa[0], a: qa[1], ...(qa[2] && { titles: qa[2] }) }] : [])
 	const feel = fingerprintAnswers(media)
 		.slice(0, MAX_FINGERPRINT_QUESTIONS)
 		.map((answer) => ({ id: answer.id, q: answer.q, a: answer.a, fingerprint: answer }))
 	const questions: TitleQuestion[] = [
 		...fact("stream", `Where can I stream ${T}?`, streamAnswer(media, country)),
 		...fact("worth", `Is ${T} worth watching?`, worthAnswer(media)),
-		...(media.mediaType === "show" && media.season_summary?.question ? [{ id: "seasons" as const, ...media.season_summary.question }] : []),
+		...(media.mediaType === "show" && media.season_summary?.question
+			? [{ id: "seasons" as const, ...media.season_summary.question }]
+			: []),
 		...asked("sequel", sequelQuestion(media, extras.collection)),
 		...fact("kids", `Is ${T} okay for kids?`, kidsAnswer(media, country)),
 		...fact("binge", `How long does it take to watch ${T}?`, bingeAnswer(media)),

@@ -97,7 +97,7 @@ test("services per country put the free offers under stream and keep one service
 	assert.deepEqual([...servicesByCountry(offers, catalog)], [["US", [[4, 8], [2], []]]])
 })
 
-test("a show without offers anywhere awaits streaming info until 30 days after its premiere", () => {
+test("a show awaits streaming info in a country without offers until 30 days after its premiere", () => {
 	const now = Date.parse("2026-12-25T19:00:00Z")
 	const show = (first_air_date: string | null, counts = {}) =>
 		({
@@ -105,12 +105,19 @@ test("a show without offers anywhere awaits streaming info until 30 days after i
 			details: { tmdb_id: 1, first_air_date },
 			streaming_countries: { counts, top: {} },
 		}) as unknown as typeof media
-	assert.equal(awaitsStreamingInfo(show("2026-12-25"), now), true)
-	assert.equal(awaitsStreamingInfo(show("2027-01-10"), now), true)
-	assert.equal(awaitsStreamingInfo(show("2026-11-26"), now), true)
-	assert.equal(awaitsStreamingInfo(show("2026-11-20"), now), false)
-	assert.equal(awaitsStreamingInfo(show(null), now), false)
-	// Listed somewhere: the source knows the show, so "Not streaming in Germany" holds.
-	assert.equal(awaitsStreamingInfo(show("2026-12-25", { US: [1, 0, 0] }), now), false)
-	assert.equal(awaitsStreamingInfo(media, now), false)
+	const awaits = (title: typeof media, country = "DE") => awaitsStreamingInfo(title, country, now)
+	assert.equal(awaits(show("2026-12-25")), true)
+	assert.equal(awaits(show("2027-01-10")), true)
+	assert.equal(awaits(show("2026-11-26")), true)
+	assert.equal(awaits(show("2026-11-20")), false)
+	assert.equal(awaits(show(null)), false)
+	// Italy and Norway come first in the source, and Germany is still only unlisted.
+	const listed = show("2026-12-25", { IT: [1, 0, 0], NO: [1, 0, 0] })
+	assert.equal(awaits(listed), true)
+	assert.equal(awaits(listed, "IT"), false)
+	// Any offer in the country, also one to buy, means the source has the show there.
+	assert.equal(awaits(show("2026-12-25", { DE: [0, 0, 1] })), false)
+	assert.equal(awaits(show("2026-12-25", { DE: [0, 0, 0] })), true)
+	assert.equal(awaits(media, "IT"), false)
+	assert.equal(awaits(media, "AT"), false)
 })
