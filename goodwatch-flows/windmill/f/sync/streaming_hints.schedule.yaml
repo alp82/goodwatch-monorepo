@@ -1,0 +1,10 @@
+summary: Store streaming hints from TVmaze every day
+args: {}
+cron_version: v2
+enabled: true
+is_flow: false
+no_flow_overlap: true
+schedule: 0 0 5 * * *
+script_path: f/sync/streaming_hints
+timezone: UTC
+ws_error_handler_muted: false

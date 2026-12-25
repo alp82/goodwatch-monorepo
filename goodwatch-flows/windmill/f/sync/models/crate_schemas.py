@@ -862,6 +862,25 @@ SCHEMAS = {
         ],
         "shards": 12,
     },
+    # Where another source than the offers says a title streams (docs/streaming-hints.md). A hint is never an offer:
+    # filters, Newly available and notifications read streaming_availability and must not read this table.
+    "streaming_hint": {
+        "columns": {
+            "media_tmdb_id": "INTEGER",
+            "media_type": "TEXT CHECK (media_type IN ('movie','show'))",
+            "source": "TEXT",
+            # One service, under every id our catalog has for it.
+            "streaming_service_ids": "ARRAY(INTEGER)",
+            # How the service offers the network's other shows: flatrate, free or ads.
+            "streaming_type": "TEXT",
+            "country_codes": "ARRAY(TEXT)",
+            # The premiere: the later of the source's day and ours.
+            "premiered_at": "TIMESTAMP",
+            "source_url": "TEXT",
+        },
+        "primary_key": ["media_tmdb_id", "media_type", "source"],
+        "shards": 1,
+    },
     # ============================
     # ===== User Data ============
     # ============================
@@ -1624,6 +1643,21 @@ SCHEMAS = {
             "title_key": "LONG NOT NULL",
         },
         "primary_key": ["user_id", "week", "slot"],
+        "clustered_by": "user_id",
+        "shards": 1,
+        "timestamps": False,
+        "replicas": "0-1",
+    },
+    # The premieres (docs/streaming-hints.md) the Weekly email told a member about. An email never tells a title's
+    # arrival on one of these services after that.
+    "user_weekly_premiere": {
+        "columns": {
+            "user_id": "TEXT NOT NULL",
+            "title_key": "LONG NOT NULL",
+            "week": "TEXT NOT NULL",
+            "service_ids": "ARRAY(INTEGER)",
+        },
+        "primary_key": ["user_id", "title_key"],
         "clustered_by": "user_id",
         "shards": 1,
         "timestamps": False,

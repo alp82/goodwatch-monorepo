@@ -478,6 +478,17 @@ class StreamingAvailability(BaseModel):
     quality: Optional[str] = None
 
 
+class StreamingHint(BaseModel):
+    media_tmdb_id: int
+    media_type: MediaType
+    source: str
+    streaming_service_ids: list[int]
+    streaming_type: str
+    country_codes: list[str]
+    premiered_at: int  # Unix milliseconds
+    source_url: Optional[str] = None
+
+
 # ============================
 # ===== User Data Models =====
 # ============================

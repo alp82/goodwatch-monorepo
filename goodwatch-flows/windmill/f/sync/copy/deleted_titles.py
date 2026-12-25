@@ -44,6 +44,7 @@ TITLE_KEYED_TABLES = (
     "award_title_result",
     "streaming_evidence",
     "streaming_availability",
+    "streaming_hint",
 )
 # The columns that tell a title's rows apart within a table, after the title's
 # (media_tmdb_id, media_type). Together they form the table's primary key.
@@ -60,6 +61,7 @@ ROW_KEY_COLUMNS = {
     "tvdb_nomination": ("category_id", "nominee_id"),
     "award_title_result": ("generation", "result_id"),
     "streaming_evidence": ("country_code",),
+    "streaming_hint": ("source",),
 }
 MEDIA_TABLES = {"movie": "movie", "show": "show"}
 # How the TMDB daily dump names each media type.

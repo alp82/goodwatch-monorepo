@@ -1,0 +1,12 @@
+summary: Store streaming hints from TVmaze
+description: Which service TVmaze says a new show streams on, kept apart from the offers
+lock: '!inline f/sync/streaming_hints.script.lock'
+concurrency_time_window_s: 0
+concurrent_limit: 1
+kind: script
+schema:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  properties: {}
+  required: []
+timeout: 1800
