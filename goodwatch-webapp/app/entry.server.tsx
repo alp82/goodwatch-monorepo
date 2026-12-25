@@ -47,6 +47,7 @@ import { startOverloadShedder } from "~/server/overload-shed.server"
 import { routeLabelFor } from "~/server/metrics/http.server"
 import { startMetrics } from "~/server/metrics/index.server"
 import { startNewPagesRefresh } from "~/server/new-on-services.server"
+import { startStreamingHintsRefresh } from "~/server/streaming-hints.server"
 import { startHotCards } from "~/server/og-image/hot-cards.server"
 import { configurePageCache, pageCacheWants, startPageCache } from "~/server/page-cache.server"
 import { startProcessStats } from "~/server/process-stats.server"
@@ -108,6 +109,8 @@ if (processRole() !== "search") startRollPool()
 startHotOnSocialsWarmup()
 // The title pages' "What's new on" links read the links of the /new pages that this keeps loaded (#489).
 if (processRole() !== "search") startNewPagesRefresh()
+// Where TVmaze says a new show streams, for shows our offers list late (docs/streaming-hints.md).
+if (processRole() !== "search") startStreamingHintsRefresh()
 // The /stats snapshot: its metrics, and its daily refresh on a deployed server (see stats.server.ts).
 if (processRole() !== "search") startStatsRefresh()
 // The Community Overview's week, kept warm on a deployed server (see community/overview.server.ts).

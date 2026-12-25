@@ -104,7 +104,6 @@ function PoweredBy() {
 					src={assetUrl(tmdbLogo)}
 				/>
 			</a>
-			and
 			<a
 				href="https://www.justwatch.com"
 				target="_blank"
@@ -119,6 +118,16 @@ function PoweredBy() {
 					loading="lazy"
 					src={assetUrl(justwatchLogo)}
 				/>
+			</a>
+			and
+			{/* Streaming hints; TVmaze's license (CC BY-SA) asks for a credit with a link. */}
+			<a
+				href="https://www.tvmaze.com"
+				target="_blank"
+				rel="noreferrer"
+				className="relative z-[8] font-semibold opacity-70 transition-opacity hover:opacity-100"
+			>
+				TVmaze
 			</a>
 		</span>
 	)

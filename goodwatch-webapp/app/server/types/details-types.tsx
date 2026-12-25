@@ -19,13 +19,7 @@ export interface Trope {
 	html: string
 }
 
-export type StreamingType =
-	| "ads"
-	| "buy"
-	| "flatrate"
-	| "flatrate_and_buy"
-	| "free"
-	| "rent"
+export type StreamingType = "ads" | "buy" | "flatrate" | "flatrate_and_buy" | "free" | "rent"
 
 export interface StreamingAvailability {
 	streaming_service_id: number
@@ -41,10 +35,7 @@ export interface StreamingCountries {
 	/** How many services each country has for the tabs: stream (with the free offers), rent and buy. */
 	counts: Record<string, [number, number, number]>
 	/** For each tab, the four countries with the most services, and the ids of their services, in order. */
-	top: Record<
-		"flatrate" | "rent" | "buy",
-		{ country_code: string; ids: number[] }[]
-	>
+	top: Record<"flatrate" | "rent" | "buy", { country_code: string; ids: number[] }[]>
 }
 
 export interface StreamingService {
@@ -193,18 +184,20 @@ export interface Season {
 }
 
 export interface BaseDetails
-	extends PresentedMedia, Pick<
-		AllRatings,
-		| "imdb_url"
-		| "metacritic_url"
-		| "rotten_tomatoes_url"
-		| "imdb_user_score_original"
-		| "metacritic_meta_score_original"
-		| "metacritic_user_score_original"
-		| "rotten_tomatoes_tomato_score_original"
-		| "rotten_tomatoes_audience_score_original"
-		| "goodwatch_overall_score_normalized_percent"
-	> {
+	extends
+		PresentedMedia,
+		Pick<
+			AllRatings,
+			| "imdb_url"
+			| "metacritic_url"
+			| "rotten_tomatoes_url"
+			| "imdb_user_score_original"
+			| "metacritic_meta_score_original"
+			| "metacritic_user_score_original"
+			| "rotten_tomatoes_tomato_score_original"
+			| "rotten_tomatoes_audience_score_original"
+			| "goodwatch_overall_score_normalized_percent"
+		> {
 	tmdb_id: number
 	title: string
 	release_year: string
@@ -324,11 +317,10 @@ export interface SeasonResult {
 	episode_count: number
 }
 /** The fingerprint as the details carry it: what the title page and the server consumers read. */
-export interface TitleFingerprint
-	extends Pick<
-		FingerprintResult,
-		"scores" | "highlightKeys" | "essenceTags" | "pillars"
-	> {
+export interface TitleFingerprint extends Pick<
+	FingerprintResult,
+	"scores" | "highlightKeys" | "essenceTags" | "pillars"
+> {
 	socialSuitability: { name: string }[]
 	viewingContext: { name: string }[]
 }
@@ -346,6 +338,8 @@ export interface ResultBase {
 	 * A value cached before this field existed has none: the block then says nothing of other countries.
 	 */
 	streaming_countries?: StreamingCountries
+	/** Where another source says the title streams in the country; never an offer. The title loaders add it. */
+	streaming_hint?: import("../../domain/streaming-hint").StreamingHint
 	/** The band's backdrop and two more: the trailer card shows another than the band. */
 	images: { backdrops: { file_path: string }[] }
 	/** YouTube videos with TMDB's names. A value cached before names were sent has keys only. */

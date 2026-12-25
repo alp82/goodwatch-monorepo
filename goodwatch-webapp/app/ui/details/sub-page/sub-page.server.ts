@@ -9,6 +9,7 @@ import { getEpisodeGrid } from "~/server/episode-grid.server"
 import { overlayAlignedGrid } from "~/server/episode-text-overlay.server"
 import { resolveMediaContext } from "~/server/media-context.server"
 import { titleBreadcrumb } from "~/server/title-breadcrumb.server"
+import { withStreamingHint } from "~/server/streaming-hints.server"
 import {
 	TITLE_EPISODES_BUDGET_MS,
 	optionalTitlePart,
@@ -49,8 +50,7 @@ export async function loadSubPage(
 ): Promise<SubPageData> {
 	const key = (type === "movie" ? params.movieKey : params.showKey) ?? ""
 	const id = Number(key.split("-")[0])
-	if (!Number.isSafeInteger(id) || id < 1)
-		throw new Response("Not found", { status: 404 })
+	if (!Number.isSafeInteger(id) || id < 1) throw new Response("Not found", { status: 404 })
 	const url = new URL(request.url)
 	const canonicalId = canonicalTitleId(type, id)
 	if (Number.isSafeInteger(canonicalId) && canonicalId !== id)
@@ -60,14 +60,13 @@ export async function loadSubPage(
 	const sidesStart = Date.now()
 	const sidesWork = titleSides(request, userId, type, id)
 	sidesWork.catch(() => {})
-	const gridWork =
-		type === "show" ? getEpisodeGrid({ showId: String(id) }) : null
+	const gridWork = type === "show" ? getEpisodeGrid({ showId: String(id) }) : null
 	gridWork?.catch(() => {})
 	const { effectiveContext } = await resolveMediaContext(request, userId)
 	const { country } = effectiveContext
 	const canonicalContent = isCrawler(request)
 	const language = canonicalContent ? "en" : effectiveContext.language
-	const media = await titleDetailsWithin<MovieResult | ShowResult>(
+	const details = await titleDetailsWithin<MovieResult | ShowResult>(
 		type === "movie"
 			? getDetailsForMovie(
 					{ movieId: String(id), country, language },
@@ -79,13 +78,12 @@ export async function loadSubPage(
 				),
 	)
 
+	const media = withStreamingHint(details, country)
+
 	// One URL per sub-page: a wrong, missing or decorated slug moves to the canonical path. A canonical path that a URL
 	// parser would rewrite could never be asked for as it is written, so it gets no redirect instead of a loop.
 	const canonical = subPagePath(kind, media)
-	if (
-		url.pathname !== canonical &&
-		new URL(canonical, url.origin).pathname === canonical
-	)
+	if (url.pathname !== canonical && new URL(canonical, url.origin).pathname === canonical)
 		throw redirect(`${canonical}${url.search}`, 301)
 
 	const grid = gridWork
@@ -96,9 +94,7 @@ export async function loadSubPage(
 					if (!plain) return null
 					return {
 						plain,
-						shown: canonicalContent
-							? plain
-							: await overlayAlignedGrid(plain, language),
+						shown: canonicalContent ? plain : await overlayAlignedGrid(plain, language),
 					}
 				},
 				TITLE_EPISODES_BUDGET_MS,
@@ -124,10 +120,7 @@ export async function loadSubPage(
 			grid.value && media.mediaType === "show"
 				? {
 						...media,
-						season_summary: seasonSummary(
-							grid.value.plain,
-							media.details.title,
-						),
+						season_summary: seasonSummary(grid.value.plain, media.details.title),
 					}
 				: media,
 		sides,

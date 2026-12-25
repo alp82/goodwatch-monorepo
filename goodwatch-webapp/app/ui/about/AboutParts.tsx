@@ -126,6 +126,15 @@ export function Credits({ className = "" }: { className?: string }) {
 			>
 				TheTVDB
 			</a>
+			{/* Streaming hints for new shows; TVmaze's license (CC BY-SA) asks for a credit with a link. */}
+			<a
+				href="https://www.tvmaze.com"
+				target="_blank"
+				rel="noreferrer"
+				className="font-semibold text-gray-300 opacity-80 hover:opacity-100"
+			>
+				TVmaze
+			</a>
 		</div>
 	)
 }

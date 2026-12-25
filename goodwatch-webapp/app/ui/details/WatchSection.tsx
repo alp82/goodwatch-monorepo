@@ -5,6 +5,7 @@
 //   2. The services as a contained list, the whole row the link, the member's own first and marked. Each row has a
 //      faint glow of its service's color behind the logo, and an "Open ↗" mark that reads as a button.
 //   3. Quieter rows under the list: "Also streaming in N other countries" and "What's new on Netflix" (#489).
+// A streaming hint (domain/streaming-hint.ts) is a row in the list without a link: another source's claim, not an offer.
 // A country without the offer names the countries that have it, each a way to switch.
 // An address with #streaming lands here; arriving from the TV's Watch key, the block glows once (useStreamingGlow).
 import {
@@ -30,6 +31,7 @@ import {
 	awaitsStreamingInfo,
 	countriesWithOffers,
 	plural,
+	shownHint,
 	topCountries,
 } from "~/ui/details/hero/countryOffers"
 import { useStreamingGlow } from "~/ui/details/hero/useStreamingGlow"
@@ -117,9 +119,10 @@ export function WatchSection({
 			) as Record<OfferTab, StreamingLink[]>,
 		[media, country, owned],
 	)
+	const streamHint = shownHint(media)
 	// Start on the first tab that has something, so a rent-only title doesn't open on an empty list.
 	const [type, setType] = useState<OfferTab>(
-		() => OFFER_TABS.find((t) => byTab[t].length) ?? "flatrate",
+		() => OFFER_TABS.find((t) => byTab[t].length || (t === "flatrate" && streamHint)) ?? "flatrate",
 	)
 	const [all, setAll] = useState(false)
 	const links = byTab[type]
@@ -135,6 +138,13 @@ export function WatchSection({
 		},
 	)
 	const shown = all ? links : links.slice(0, SHOWN)
+	const hint = type === "flatrate" ? streamHint : null
+	const filled = links.length > 0 || hint !== null
+	// Beside the hint, an offer with the same short name is another service: "HBO Max Amazon Channel".
+	const nameOf = (l: StreamingLink) =>
+		(l.name === hint?.name &&
+			media.streaming_services.find((s) => s.tmdb_id === l.id)?.name.replace(/\s+/g, " ")) ||
+		l.name
 	const countries = useMemo(() => countriesWithOffers(media, type), [media, type])
 	const others = countries.filter((c) => c.code !== country)
 	const verb = OFFER_VERB[type]
@@ -232,8 +242,24 @@ export function WatchSection({
 				className={`mt-4 ${preview ? "opacity-40" : ""}`}
 				aria-busy={preview === "loading" || undefined}
 			>
-				{links.length ? (
+				{filled ? (
 					<ul className={SERVICES}>
+						{hint && (
+							<li className="relative isolate flex h-16 items-center gap-3 px-3">
+								<ServiceGlow id={hint.id} />
+								<TmdbImage
+									kind="logo"
+									path={hint.logoPath}
+									width={40}
+									ratio={1}
+									alt=""
+									className="h-10 w-10 shrink-0 rounded-lg ring-1 ring-white/10"
+								/>
+								<span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-white">
+									{hint.words}
+								</span>
+							</li>
+						)}
 						{shown.map((l) => (
 							<li key={l.id}>
 								<a
@@ -250,14 +276,7 @@ export function WatchSection({
 									aria-description={`${TYPE_LABEL[l.type] ?? "Watch"} on ${l.name}${l.owned ? ", one of your services" : ""}. Opens ${l.name}`}
 									className={`${ROW} relative isolate h-16`}
 								>
-									{/* The service's color, faint, behind its logo. */}
-									<span
-										aria-hidden="true"
-										className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-64 opacity-[.2] transition-opacity duration-150 group-hover:opacity-30"
-										style={{
-											background: `radial-gradient(70% 120% at 0% 50%, ${glowOf(l.id)}, transparent 70%)`,
-										}}
-									/>
+									<ServiceGlow id={l.id} />
 									<span className="relative shrink-0">
 										<TmdbImage
 											kind="logo"
@@ -278,7 +297,7 @@ export function WatchSection({
 									</span>
 									<span className="min-w-0 flex-1">
 										<span className="block truncate text-[15px] font-semibold text-white">
-											{l.name}
+											{nameOf(l)}
 										</span>
 										<span className="block truncate text-xs text-gray-400">
 											{TYPE_LABEL[l.type] ?? TAB_LABEL[type]}
@@ -332,7 +351,7 @@ export function WatchSection({
 			</div>
 
 			{/* Other countries, and what's new on a service here: full rows on a faint card, so they read as pressable. */}
-			{links.length > 0 && (others.length > 0 || newOn.length > 0) && (
+			{filled && (others.length > 0 || newOn.length > 0) && (
 				<div className="mt-2.5 flex flex-col gap-1">
 					{others.length > 0 && (
 						<button
@@ -387,6 +406,19 @@ export function WatchSection({
 				</div>
 			)}
 		</div>
+	)
+}
+
+/** The service's color, faint, behind its logo. */
+function ServiceGlow({ id }: { id: number }) {
+	return (
+		<span
+			aria-hidden="true"
+			className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-64 opacity-[.2] transition-opacity duration-150 group-hover:opacity-30"
+			style={{
+				background: `radial-gradient(70% 120% at 0% 50%, ${glowOf(id)}, transparent 70%)`,
+			}}
+		/>
 	)
 }
 

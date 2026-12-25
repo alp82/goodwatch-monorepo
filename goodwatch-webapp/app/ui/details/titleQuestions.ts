@@ -16,6 +16,7 @@ import {
 	NO_STREAMING_INFO,
 	awaitsStreamingInfo,
 	countriesWithOffers,
+	shownHint,
 } from "~/ui/details/hero/countryOffers"
 import { list } from "~/ui/fingerprint/fingerprintText"
 import { languageName, regionName } from "~/utils/display-names"
@@ -94,16 +95,21 @@ function streamAnswer(media: Media, country: string) {
 		subs.length ? `streams on ${list(subs.slice(0, 5))}` : "",
 		free.length ? `is free with ads on ${list(free)}` : "",
 	].filter(Boolean)
+	const hint = shownHint(media)
+	const streams = watch.length > 0 || hint !== null
 	const parts: string[] = []
 	if (watch.length) parts.push(`${In}, ${T} ${watch.join(", and it ")}.`)
+	// A streaming hint: another source's claim, in the words of Where to Watch ("On HBO Max").
+	if (hint && ![...subs, ...free].includes(hint.name))
+		parts.push(`${watch.length ? "It is also" : `${In}, ${T} is`} o${hint.words.slice(1)}.`)
 	if (store.length)
 		parts.push(
-			`${watch.length ? "You can" : `${In}, you can`} rent or buy ${watch.length ? "it" : T} from ${list(store.slice(0, 5))}.`,
+			`${streams ? "You can" : `${In}, you can`} rent or buy ${streams ? "it" : T} from ${list(store.slice(0, 5))}.`,
 		)
-	const awaits = awaitsStreamingInfo(media, country)
+	const awaits = !streams && awaitsStreamingInfo(media, country)
 	if (others)
 		parts.push(
-			`It ${watch.length ? "also " : ""}streams in ${others} other ${others === 1 ? "country" : "countries"}${watch.length || awaits ? "" : `, but not ${here}`}.`,
+			`It ${streams ? "also " : ""}streams in ${others} other ${others === 1 ? "country" : "countries"}${streams || awaits ? "" : `, but not ${here}`}.`,
 		)
 	if (others && awaits) parts.push(`${NO_STREAMING_INFO} for ${here.slice(3)}.`)
 	return parts.length ? parts.join(" ") : null

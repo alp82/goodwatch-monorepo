@@ -26,7 +26,7 @@ import { WatchSection } from "~/ui/details/WatchSection"
 import { AtAGlance, glanceRowLabels } from "~/ui/details/at-a-glance/AtAGlance"
 import { EpisodeViewToggle } from "~/ui/details/episode-grid/episode-view"
 import { FingerprintSection } from "~/ui/details/fingerprint-section/FingerprintSection"
-import { NO_STREAMING_INFO, awaitsStreamingInfo } from "~/ui/details/hero/countryOffers"
+import { NO_STREAMING_INFO, awaitsStreamingInfo, shownHint } from "~/ui/details/hero/countryOffers"
 import { MoreLikeThis } from "~/ui/details/more-like-this/MoreLikeThis"
 import { ShareListsSection } from "~/ui/details/share-lists/ShareListsSection"
 import type { ShelfTitle } from "~/ui/details/more-like-this/shelf-data"
@@ -138,19 +138,24 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 	const tracking = useEpisodeTracking(media)
 	const t = fingerprintInput(media)
 
-	const watchPeek = stream.length
+	const hint = shownHint(media)
+	const offersPeek = stream.length
 		? `Stream on ${shortList(
 				stream.map((s) => s.name),
 				3,
 			)}`
-		: rentBuy.length
+		: rentBuy.length && !hint
 			? `Rent or buy on ${shortList(
 					rentBuy.map((s) => s.name),
 					3,
 				)}`
-			: awaitsStreamingInfo(media, country)
-				? NO_STREAMING_INFO
-				: `Not available in ${countryName(country)}`
+			: hint
+				? null
+				: awaitsStreamingInfo(media, country)
+					? NO_STREAMING_INFO
+					: `Not available in ${countryName(country)}`
+	const hintPeek = hint && stream.every((s) => s.name !== hint.name) ? hint.words : null
+	const watchPeek = [offersPeek, hintPeek].filter(Boolean).join(" · ")
 
 	const episodesPeek = lengthWords(media) ?? ""
 	const essence = media.fingerprint?.essenceTags ?? []

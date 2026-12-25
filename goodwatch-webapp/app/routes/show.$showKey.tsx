@@ -25,6 +25,7 @@ import { newPagesNow } from "~/server/new-on-services.server"
 import { relatedPrefetchBudgetMs } from "~/server/related-budget"
 import { relatedMapLookup, relatedSectionData } from "~/server/related-map.server"
 import { titleShareLists, titleShareListsWithin } from "~/server/share-lists/title-index.server"
+import { withStreamingHint } from "~/server/streaming-hints.server"
 import { talkedAboutNowEnabled } from "~/server/talked-about-now/flags.server"
 import { type TalkPreview, talkPreview } from "~/server/talk/stream.server"
 import { titleBreadcrumb } from "~/server/title-breadcrumb.server"
@@ -304,7 +305,7 @@ const titleLoader = async ({ params, request }: LoaderFunctionArgs) => {
 		)
 	const data = {
 		episodeLayout,
-		media: { ...media, awards: pageAwards(media.awards) },
+		media: withStreamingHint({ ...media, awards: pageAwards(media.awards) }, country),
 		episodeGrid,
 		params: {
 			country,

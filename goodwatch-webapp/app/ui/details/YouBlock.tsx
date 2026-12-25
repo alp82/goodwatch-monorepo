@@ -4,7 +4,7 @@
 import { ChevronRightIcon } from "@heroicons/react/24/outline"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { TmdbImage } from "~/ui/TmdbImage"
-import { NO_STREAMING_INFO, awaitsStreamingInfo } from "~/ui/details/hero/countryOffers"
+import { NO_STREAMING_INFO, awaitsStreamingInfo, shownHint } from "~/ui/details/hero/countryOffers"
 import { LIST, ROW } from "~/ui/details/page-ui"
 import { useStreamNames } from "~/ui/details/streaming"
 import { countryName } from "~/ui/details/title-words"
@@ -23,8 +23,11 @@ function WatchRow({
 	onWatch: () => void
 }) {
 	const { stream, rentBuy } = useStreamNames(media, country)
-	const list = stream.length ? stream : rentBuy
+	// A hint stands beside other services' offers to stream, and comes before the ones to rent or buy.
+	const hint = shownHint(media)
+	const list = stream.length ? stream : hint ? [] : rentBuy
 	const first = list[0]
+	const logo = first ?? hint
 	const verb = stream.length
 		? "Stream on"
 		: rentBuy.some((s) => s.type === "rent")
@@ -33,14 +36,14 @@ function WatchRow({
 	return (
 		<button type="button" onClick={onWatch} className={`${ROW} h-12`}>
 			<span className="flex w-8 shrink-0 justify-center">
-				{first ? (
+				{logo ? (
 					<TmdbImage
 						kind="logo"
-						path={first.logoPath}
+						path={logo.logoPath}
 						width={28}
 						ratio={1}
 						alt=""
-						className={`h-7 w-7 rounded-md ${first.owned ? "ring-2 ring-green-500" : "ring-1 ring-white/10"}`}
+						className={`h-7 w-7 rounded-md ${first?.owned ? "ring-2 ring-green-500" : "ring-1 ring-white/10"}`}
 					/>
 				) : (
 					<span className="flex h-7 w-7 items-center justify-center rounded-md bg-white/[0.05] text-gray-500 ring-1 ring-white/10">
@@ -54,7 +57,12 @@ function WatchRow({
 						<span className="text-gray-400">{verb} </span>
 						<span className="font-semibold text-white">{first.name}</span>
 						{list.length > 1 && <span className="text-gray-400"> +{list.length - 1}</span>}
+						{hint && list.every((s) => s.name !== hint.name) && (
+							<span className="text-gray-400"> · {hint.words}</span>
+						)}
 					</>
+				) : hint ? (
+					<span className="font-semibold text-white">{hint.words}</span>
 				) : (
 					<span className="text-gray-300">
 						{awaitsStreamingInfo(media, country)
