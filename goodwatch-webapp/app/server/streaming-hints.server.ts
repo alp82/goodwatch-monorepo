@@ -67,7 +67,13 @@ export function claimsByTitle(
 	services: readonly CatalogService[],
 	stays: readonly OfferStayRow[] = [],
 ): HintClaims {
-	const staysByTitle = Map.groupBy(stays, (stay) => titleKey(stay.media_type, stay.media_tmdb_id))
+	const staysByTitle = new Map<TitleKey, OfferStayRow[]>()
+	for (const stay of stays) {
+		const key = titleKey(stay.media_type, stay.media_tmdb_id)
+		const known = staysByTitle.get(key)
+		if (known) known.push(stay)
+		else staysByTitle.set(key, [stay])
+	}
 	const catalog = new Map(services.map((service) => [service.tmdb_id, service]))
 	const claims = new Map<TitleKey, HintClaim[]>()
 	for (const row of rows) {
@@ -122,9 +128,9 @@ async function readClaims(): Promise<HintClaims> {
 		? await query<OfferStayRow>(
 				`SELECT DISTINCT media_type, media_tmdb_id, streaming_service_id, appeared_on, dropped_on
 				   FROM availability_history
-				  WHERE media_tmdb_id = ANY(?) AND streaming_type IN ('flatrate', 'free', 'ads')
+				  WHERE media_tmdb_id IN (${titles.map(() => "?").join(",")}) AND streaming_type IN ('flatrate', 'free', 'ads')
 				  LIMIT 100000`,
-				[titles],
+				titles,
 			)
 		: []
 	return claimsByTitle(rows, services, stays)

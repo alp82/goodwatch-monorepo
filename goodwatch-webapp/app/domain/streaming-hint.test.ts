@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../server/title-filter/test-alias.ts"
+import type { HintClaim } from "./streaming-hint.ts"
 
 const { hintSite, hintWords, isOwnedHint, siteLabel, streamingHint } =
 	await import("./streaming-hint.ts")
@@ -18,10 +19,10 @@ const service = (ids: number[], name: string) => ({
 	site: serviceSite(ids[0]),
 })
 /** Harry Potter, an HBO show: HBO Max has HBO's shows in Germany, Italy and the US, and Crave has them in Canada. */
-const potter = {
+const potter: HintClaim = {
 	source: "tvmaze",
 	service: service([1899, 384], "HBO Max"),
-	type: "flatrate" as const,
+	type: "flatrate",
 	countries: ["DE", "IT", "US"],
 	premiere: PREMIERE,
 }
