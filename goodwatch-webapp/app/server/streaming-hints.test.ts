@@ -8,6 +8,7 @@ const { titleKey } = await import("../utils/title-key.ts")
 const { claimsByTitle, withStreamingHint } = await import("./streaming-hints.server.ts")
 
 const NOW = Date.parse("2026-12-25T19:00:00Z")
+// Timestamps as `query` returns them: dates, not numbers.
 const rows = [
 	{
 		media_type: "show" as const,
@@ -16,7 +17,7 @@ const rows = [
 		streaming_service_ids: [384, 1899],
 		streaming_type: "flatrate" as const,
 		country_codes: ["DE", "US"],
-		premiered_at: Date.parse("2026-12-25"),
+		premiered_at: new Date("2026-12-25"),
 	},
 	{
 		media_type: "show" as const,
@@ -25,7 +26,7 @@ const rows = [
 		streaming_service_ids: [999],
 		streaming_type: "flatrate" as const,
 		country_codes: ["DE"],
-		premiered_at: Date.parse("2026-12-25"),
+		premiered_at: new Date("2026-12-25"),
 	},
 ]
 const claims = claimsByTitle(rows, [
@@ -101,7 +102,7 @@ test("a service reads as the offers write it, its main entry before the tier wit
 })
 
 test("the first offer is the service's earliest in any country, and not its Amazon channel's", () => {
-	const day = (date: string | null) => (date ? Date.parse(date) : null)
+	const day = (date: string) => Date.parse(date)
 	const first = (stays: [service: number, on: string, dropped?: string | null, title?: number][]) =>
 		claimsByTitle(
 			[rows[0]],
@@ -110,8 +111,8 @@ test("the first offer is the service's earliest in any country, and not its Amaz
 				media_type: "show" as const,
 				media_tmdb_id,
 				streaming_service_id,
-				appeared_on: Date.parse(on),
-				dropped_on: day(dropped),
+				appeared_on: new Date(on),
+				dropped_on: dropped ? new Date(dropped) : null,
 			})),
 		).get(titleKey("show", 224377))?.[0].firstOffer
 	assert.equal(

@@ -16,6 +16,9 @@ const TICK_MS = 60_000
 
 export type HintClaims = ReadonlyMap<TitleKey, readonly HintClaim[]>
 
+/** A timestamp column as `query` returns it: a Date. Claims keep milliseconds, which reach the page as they are. */
+type Stamp = number | Date
+
 export interface HintRow {
 	media_type: "movie" | "show"
 	media_tmdb_id: number
@@ -23,7 +26,7 @@ export interface HintRow {
 	streaming_service_ids: number[]
 	streaming_type: HintType
 	country_codes: string[]
-	premiered_at: number
+	premiered_at: Stamp
 }
 
 export interface CatalogService {
@@ -38,9 +41,9 @@ export interface OfferStayRow {
 	media_type: "movie" | "show"
 	media_tmdb_id: number
 	streaming_service_id: number
-	appeared_on: number
+	appeared_on: Stamp
 	/** Null while the offer stands. */
-	dropped_on: number | null
+	dropped_on: Stamp | null
 }
 
 /** The ids the offers show first ("Netflix" before its tier with ads), then the one that serves the most countries. */
@@ -56,8 +59,8 @@ const mostUsedFirst = (a: CatalogService, b: CatalogService) =>
  */
 function firstOfferDay(stays: readonly OfferStayRow[], premiere: number): number | null {
 	const days = stays
-		.filter((stay) => stay.dropped_on === null || stay.dropped_on > premiere)
-		.map((stay) => Math.max(stay.appeared_on, premiere))
+		.filter((stay) => stay.dropped_on === null || Number(stay.dropped_on) > premiere)
+		.map((stay) => Math.max(Number(stay.appeared_on), premiere))
 	return days.length ? Math.min(...days) : null
 }
 
@@ -81,6 +84,7 @@ export function claimsByTitle(
 			.flatMap((id) => catalog.get(id) ?? [])
 			.sort(mostUsedFirst)
 		if (!service) continue
+		const premiere = Number(row.premiered_at)
 		const key = titleKey(row.media_type, row.media_tmdb_id)
 		// The same service as the rule sees it: `familyOf`, so not its Amazon channel.
 		const family = new Set(row.streaming_service_ids.map(familyOf))
@@ -100,8 +104,8 @@ export function claimsByTitle(
 				},
 				type: row.streaming_type,
 				countries: row.country_codes,
-				premiere: row.premiered_at,
-				firstOffer: firstOfferDay(own, row.premiered_at),
+				premiere,
+				firstOffer: firstOfferDay(own, premiere),
 			},
 		])
 	}
