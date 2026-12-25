@@ -3,6 +3,7 @@ import type { PresentedMedia } from "~/utils/media-presentation"
 // Explorer's pool of titles into islands; islands can be combined into bridges. These are the shapes the server's
 // `/api/explorer/*` endpoints return and the browser draws. Pure and shared by the server and the browser.
 import type { TitleKey } from "~/utils/title-key"
+import type { StreamingHint } from "./streaming-hint"
 import type { TitleTypeFilter } from "./title-type"
 
 export const GROUPINGS = [
@@ -201,6 +202,8 @@ export interface ExplorerCard {
 	like: { key: TitleKey; title: string } | null
 	/** Every subscription service that carries it in the viewer's country, the viewer's first. */
 	services: ExplorerService[]
+	/** Where a new show streams before `services` has it. */
+	hint?: StreamingHint
 	/** A guest without taste: the card shows the sign-up prompt in place of the match. */
 	signUp: boolean
 }

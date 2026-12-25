@@ -12,18 +12,13 @@ import type { PresentedMedia } from "~/utils/media-presentation"
 // TITLE_CARDS_REDIS_URL points the cache at a single Redis (for development); without it, it uses the webapp's Redis
 // cluster. Without a Redis connection, memory misses read Crate.
 import Redis from "ioredis"
-import {
-	type RatingBadge,
-	type ViewerLadder,
-	ratingBadge,
-} from "~/domain/age-content"
+import { type RatingBadge, type ViewerLadder, ratingBadge } from "~/domain/age-content"
+import type { StreamingHint } from "~/domain/streaming-hint"
 import { servicesFor } from "~/server/availability-index.server"
+import { streamingHintsFor } from "~/server/streaming-hints.server"
 import { createDisplayMemory } from "~/server/title-display-memory.server"
 import type { FingerprintKey, Taste } from "~/server/taste/index.server"
-import {
-	NO_RATING,
-	getTitleSnapshot,
-} from "~/server/title-snapshot/index.server"
+import { NO_RATING, getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import type { ViewerContext } from "~/server/viewer.server"
 import type { MediaType } from "~/types/user-data"
 import { query } from "~/utils/crate"
@@ -68,6 +63,8 @@ export interface TitleCard extends TitleDisplay {
 	/** Subscription services that carry the title in the viewer's country, the viewer's own first; null while that
 	 * country's availability is still loading. */
 	services: CardService[] | null
+	/** Where a new show streams before `services` has it (docs/streaming-hints.md). Only to be shown. */
+	streaming_hint?: StreamingHint
 	/** Scored or watched. */
 	seen: boolean
 	wantToSee: boolean
@@ -91,16 +88,13 @@ export async function getTitleCards(
 	taste: Taste,
 	ladder: ViewerLadder | null = null,
 ): Promise<TitleCard[]> {
-	if (keys.length > MAX_KEYS)
-		throw new Error(`getTitleCards takes at most ${MAX_KEYS} titles`)
+	if (keys.length > MAX_KEYS) throw new Error(`getTitleCards takes at most ${MAX_KEYS} titles`)
 	const unique = [...new Set(keys)]
-	const [displays, providers] = await Promise.all([
-		readDisplays(unique),
-		serviceNames(),
-	])
+	const [displays, providers] = await Promise.all([readDisplays(unique), serviceNames()])
 	const found = unique.filter((key) => displays.has(key))
 	const matches = taste.match(found)
 	const services = servicesFor(viewer.country, found)
+	const hints = streamingHintsFor(viewer.country, found)
 	const own = new Set(viewer.services)
 	const badges = ladder ? ratingBadges(found, ladder) : null
 
@@ -113,6 +107,7 @@ export async function getTitleCards(
 			match,
 			reasons: match === null ? [] : taste.reasons(key, REASONS),
 			services: cardServices(services[i], own, providers),
+			streaming_hint: hints.get(key),
 			seen: viewer.seen.has(key),
 			wantToSee: viewer.wishlist.has(key),
 			notInterested: viewer.notInterested.has(key),
@@ -121,14 +116,13 @@ export async function getTitleCards(
 	})
 	const ordered = keys.flatMap((key) => cards.get(key) ?? [])
 	if (!viewer.language) return ordered
-	return (await overlayTitles(ordered, viewer.language)).map((presented, index) => copyPresentationFields(ordered[index], presented))
+	return (await overlayTitles(ordered, viewer.language)).map((presented, index) =>
+		copyPresentationFields(ordered[index], presented),
+	)
 }
 
 /** Each title's rating badge on the viewer's ladder, from the title snapshot; null without a rating anywhere. */
-function ratingBadges(
-	keys: TitleKey[],
-	ladder: ViewerLadder,
-): (RatingBadge | null)[] {
+function ratingBadges(keys: TitleKey[], ladder: ViewerLadder): (RatingBadge | null)[] {
 	const snapshot = getTitleSnapshot()
 	const ratings = snapshot?.columns.ratings
 	if (!snapshot || !ratings) return keys.map(() => null)
@@ -159,15 +153,11 @@ export async function getCardServices(
 	if (!keys.length) return []
 	const providers = await serviceNames()
 	const ownSet = new Set(own)
-	return servicesFor(country, keys).map((ids) =>
-		cardServices(ids, ownSet, providers),
-	)
+	return servicesFor(country, keys).map((ids) => cardServices(ids, ownSet, providers))
 }
 
 /** Names and logos of the given services, in their order; unknown ids and repeated names are left out. */
-export async function getServiceList(
-	ids: readonly number[],
-): Promise<CardService[]> {
+export async function getServiceList(ids: readonly number[]): Promise<CardService[]> {
 	if (!ids.length) return []
 	const providers = await serviceNames()
 	const byName = new Map<string, CardService>()
@@ -240,12 +230,16 @@ export async function getDisplayFields(
 	keys: TitleKey[],
 	language?: string,
 ): Promise<Map<TitleKey, TitleDisplay>> {
-	if (keys.length > MAX_KEYS)
-		throw new Error(`getDisplayFields takes at most ${MAX_KEYS} titles`)
+	if (keys.length > MAX_KEYS) throw new Error(`getDisplayFields takes at most ${MAX_KEYS} titles`)
 	const values = await readDisplays([...new Set(keys)])
 	if (!language) return values
 	const originals = [...values.values()]
-	return new Map((await overlayTitles(originals, language)).map((row, index) => [row.key, copyPresentationFields(originals[index], row)]))
+	return new Map(
+		(await overlayTitles(originals, language)).map((row, index) => [
+			row.key,
+			copyPresentationFields(originals[index], row),
+		]),
+	)
 }
 
 /** Names already in the card memory cache, including on page roles without a search index. */
@@ -297,15 +291,8 @@ async function readDisplays(
 	if (redis)
 		for (const display of read)
 			redis
-				.set(
-					cacheKey(display.key),
-					JSON.stringify(display),
-					"EX",
-					CACHE_TTL_SECONDS,
-				)
-				.catch((error) =>
-					console.error("Title cards: cache write failed", error),
-				)
+				.set(cacheKey(display.key), JSON.stringify(display), "EX", CACHE_TTL_SECONDS)
+				.catch((error) => console.error("Title cards: cache write failed", error))
 	return displays
 }
 
@@ -339,12 +326,7 @@ async function readFromCrate(keys: TitleKey[]): Promise<TitleDisplay[]> {
 
 interface CardsRedis {
 	get(key: string): Promise<string | null>
-	set(
-		key: string,
-		value: string,
-		expiry: "EX",
-		seconds: number,
-	): Promise<unknown>
+	set(key: string, value: string, expiry: "EX", seconds: number): Promise<unknown>
 }
 
 let singleRedis: Redis | undefined

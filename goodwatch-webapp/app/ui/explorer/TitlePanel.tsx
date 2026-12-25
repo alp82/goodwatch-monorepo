@@ -2,11 +2,7 @@
 // quick view's card (QuickViewCard, as ExplorerQuickView fills it). It never dims the map or traps the focus, so the
 // map's keys keep working: [ and ] step along the island, Enter puts the title on the big screen, Escape closes.
 // Phones keep the quick view's drawer.
-import {
-	ArrowsPointingOutIcon,
-	ChevronLeftIcon,
-	ChevronRightIcon,
-} from "@heroicons/react/20/solid"
+import { ArrowsPointingOutIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/20/solid"
 import { useRef } from "react"
 import type { ExplorerCard, ExplorerTitle } from "~/domain/explorer"
 import { CARD, FrameContext } from "~/ui/quick-view/QuickView"
@@ -124,12 +120,8 @@ export function TitlePanel({
 					</span>
 				)}
 				<span className="ml-auto hidden shrink-0 items-center gap-1 text-[11px] text-gray-500 lg:flex">
-					<kbd className="rounded border border-white/15 px-1 font-sans text-gray-400">
-						[
-					</kbd>
-					<kbd className="rounded border border-white/15 px-1 font-sans text-gray-400">
-						]
-					</kbd>
+					<kbd className="rounded border border-white/15 px-1 font-sans text-gray-400">[</kbd>
+					<kbd className="rounded border border-white/15 px-1 font-sans text-gray-400">]</kbd>
 				</span>
 				<button
 					type="button"
@@ -141,11 +133,7 @@ export function TitlePanel({
 					Big screen
 				</button>
 				<div className="ml-1 flex shrink-0 gap-1 lg:ml-0">
-					<StepButton
-						dir={-1}
-						onStep={onStep}
-						disabled={!shown?.at || shown.at.index <= 0}
-					/>
+					<StepButton dir={-1} onStep={onStep} disabled={!shown?.at || shown.at.index <= 0} />
 					<StepButton
 						dir={1}
 						onStep={onStep}
@@ -155,9 +143,7 @@ export function TitlePanel({
 			</div>
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				{t && (
-					<FrameContext.Provider
-						value={{ form: "card", steps: null, close: onClose }}
-					>
+					<FrameContext.Provider value={{ form: "card", steps: null, close: onClose }}>
 						<QuickViewCard
 							key={t.key}
 							title={{
@@ -189,13 +175,9 @@ export function TitlePanel({
 								reason: c ? (
 									c.why
 								) : (
-									<p className="text-[14px] text-gray-500">
-										Looking at why it fits you…
-									</p>
+									<p className="text-[14px] text-gray-500">Looking at why it fits you…</p>
 								),
-								note: c?.signUp ? (
-									<SignUpPrompt feature="tasteMatch" size="inline" />
-								) : undefined,
+								note: c?.signUp ? <SignUpPrompt feature="tasteMatch" size="inline" /> : undefined,
 								services: c
 									? c.services.map((s) => ({
 											id: s.id,
@@ -203,6 +185,7 @@ export function TitlePanel({
 											logo_path: s.logo,
 										}))
 									: null,
+								hint: c?.hint,
 								story: c ? c.title.overview : undefined,
 								onChange,
 							}}

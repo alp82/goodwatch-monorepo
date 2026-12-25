@@ -27,6 +27,7 @@ export function TitlePosterCard({
 		| "canonical_title"
 		| "presentation"
 		| "services"
+		| "streaming_hint"
 		| "rating"
 	>
 	prefetch?: boolean

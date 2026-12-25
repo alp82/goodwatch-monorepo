@@ -15,6 +15,7 @@ import type { MetaFunction } from "@remix-run/node"
 import { Link, useLoaderData } from "@remix-run/react"
 import { useState } from "react"
 import { tastePath } from "~/domain/member-paths"
+import { hintWords } from "~/domain/streaming-hint"
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { ownServicesOf } from "~/server/row-services.server"
 import { ensureShareCard } from "~/server/share-card/images.server"
@@ -27,6 +28,8 @@ import { getUserSettings } from "~/server/user-settings.server"
 import { RowLogos, RowScores, rowMark, useRowMarks } from "~/ui/list-row/RowScores"
 import { CardFonts } from "~/ui/share-card/ScaledCard"
 import { SelectedCard } from "#selected-share-card"
+import { HintLogo } from "~/ui/streaming-hint/HintMark"
+import { PremiereTag } from "~/ui/streaming-hint/PremiereTag"
 import { titleFontPreload } from "~/ui/share-card/font-faces"
 import {
 	SHARE_CARD_DISPLAY_WIDTH,
@@ -270,6 +273,7 @@ export default function ShareListPage() {
 							{items.map((item, i) => {
 								const marks = marksOf(item.type, Number(item.key.split(":")[1]))
 								const yours = services?.[item.key] ?? []
+								const hint = yours[0]?.hint
 								return (
 									<li
 										key={item.key}
@@ -320,14 +324,24 @@ export default function ShareListPage() {
 											</div>
 											{services && (
 												<span className="flex min-w-0 items-center gap-1.5 text-xs text-gray-400">
-													<RowLogos services={yours} max={LOGOS_SHOWN} />
-													<span className="truncate">
-														{yours.length === 1
-															? yours[0].name
-															: yours.length
-																? null
-																: "Not on your services"}
-													</span>
+													{hint ? (
+														<>
+															<HintLogo hint={hint} />
+															<span className="truncate">{hintWords(hint)}</span>
+															<PremiereTag size="S" />
+														</>
+													) : (
+														<>
+															<RowLogos services={yours} max={LOGOS_SHOWN} />
+															<span className="truncate">
+																{yours.length === 1
+																	? yours[0].name
+																	: yours.length
+																		? null
+																		: "Not on your services"}
+															</span>
+														</>
+													)}
 												</span>
 											)}
 										</div>

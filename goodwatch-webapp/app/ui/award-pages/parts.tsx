@@ -89,15 +89,19 @@ export function AwardCard({
 }) {
 	const services = useContext(AwardServices)
 	const own = services?.[`${title.media_type}-${title.tmdb_id}`]
+	const hint = own?.[0]?.hint
 	return (
 		<MovieTvCard
 			details={{
 				...title,
-				streaming_links: own?.map((s) => ({
-					id: s.id,
-					name: s.name,
-					logo_path: s.logoPath,
-				})),
+				streaming_links: hint
+					? null
+					: own?.map((s) => ({
+							id: s.id,
+							name: s.name,
+							logo_path: s.logoPath,
+						})),
+				streaming_hint: hint,
 			}}
 			mediaType={title.media_type}
 			posterSizes={CARD_SIZES[size].sizes}

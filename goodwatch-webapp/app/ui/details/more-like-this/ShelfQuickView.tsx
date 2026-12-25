@@ -81,6 +81,7 @@ function Card({ list, index, reason }: { list: ShelfTitle[]; index: number; reas
 					</p>
 				),
 				services: cards.isSuccess ? (card?.services ?? []) : null,
+				hint: card?.streaming_hint,
 				details: "Open page",
 			}}
 		/>

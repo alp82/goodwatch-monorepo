@@ -8,11 +8,14 @@
 import { ArrowsPointingOutIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/solid"
 import { Link } from "@remix-run/react"
 import { type ReactNode, useContext, useLayoutEffect, useRef } from "react"
+import { type StreamingHint, hintDay } from "~/domain/streaming-hint"
 import { QuickViewAwards } from "~/ui/awards/AwardMarks"
 import { TitleTint } from "~/ui/details/tint-surface"
 import { DISPLAY } from "~/ui/my-pages/bits"
 import { TitleScorePill } from "~/ui/poster-card/ScorePill"
 import { ServiceLogos, type ServiceOffer, useYourServices } from "~/ui/poster-card/services"
+import { HintLogo } from "~/ui/streaming-hint/HintMark"
+import { PremiereTag } from "~/ui/streaming-hint/PremiereTag"
 import { type ControlMedia, type TitleChange, TitleControl } from "~/ui/title-actions/TitleControl"
 import { ReasonChips } from "~/ui/title-card/ReasonChips"
 import { HeaderSteps, useCurrentSlot, useQuickViewFrame } from "./QuickView"
@@ -43,6 +46,8 @@ export interface QuickViewTitle {
 	chips?: string[]
 	/** The services that carry it; null while that loads. */
 	services?: readonly ServiceOffer[] | null
+	/** Where a new show streams before `services` has it. */
+	hint?: StreamingHint | null
 	/** The story; leave the key out for a place that has none (its view is then SHORT). */
 	story?: string | null
 	/** Under the reason in place of the chips (the explorer's sign-up prompt for a guest). */
@@ -95,8 +100,15 @@ function Tools({ href, label }: { href: string; label: string }) {
 	)
 }
 
-function Services({ offers }: { offers: readonly ServiceOffer[] | null }) {
-	const { applies, yours } = useYourServices(offers)
+function Services({
+	offers,
+	hint: hinted,
+}: {
+	offers: readonly ServiceOffer[] | null
+	hint?: StreamingHint | null
+}) {
+	const { applies, yours, hint } = useYourServices(offers, hinted)
+	const day = hint && hintDay(hint)
 	// Nothing for a guest or a member without saved services.
 	if (!applies) return null
 	return (
@@ -107,6 +119,12 @@ function Services({ offers }: { offers: readonly ServiceOffer[] | null }) {
 					<span className="h-6 w-24 animate-pulse rounded-md bg-white/[0.06]" />
 				) : yours.length ? (
 					<ServiceLogos services={yours} size="L" />
+				) : hint ? (
+					<span className="flex items-center gap-2 text-[13px] text-gray-300">
+						<HintLogo hint={hint} className="size-6 rounded-md" />
+						{day && `from ${day}`}
+						<PremiereTag />
+					</span>
 				) : (
 					<span className="text-[13px] text-gray-500">Not on your services</span>
 				)}
@@ -265,7 +283,7 @@ export function QuickViewCard({ title: t }: { title: QuickViewTitle }) {
 					)}
 				</section>
 				<QuickViewAwards mediaType={t.media.mediaType} tmdbId={t.media.details.tmdb_id} />
-				{t.services !== undefined && <Services offers={t.services} />}
+				{t.services !== undefined && <Services offers={t.services} hint={t.hint} />}
 				{"story" in t && (
 					<section className="py-3">
 						<Caption className="mb-2">Story</Caption>

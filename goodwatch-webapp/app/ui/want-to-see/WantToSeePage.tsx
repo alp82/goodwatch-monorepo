@@ -17,6 +17,7 @@ import { sortShown, tasteStateOf, wantSorts } from "~/ui/filter-bar/labels"
 import { useFilterState } from "~/ui/filter-bar/useFilterState"
 import { Spinner } from "~/ui/wait/Spinner"
 import { type TitleKey, titleKey } from "~/utils/title-key"
+import { PremiereRow } from "./PremiereRow"
 import { ListControls } from "./ListControls"
 import { wantQuery } from "./list-query"
 
@@ -130,6 +131,11 @@ export function WantToSeePage({ initial, searchScope }: WantToSeePageProps) {
 						value: sortShown(filters.sort, true, taste),
 					}}
 				/>
+				{filters.state.onMyServices && first?.premieres && (
+					<div className="mt-3 lg:mt-5">
+						<PremiereRow cards={first.premieres} />
+					</div>
+				)}
 				<div className="mt-3 lg:mt-5" aria-busy={isFetching && !browse.isFetchingNextPage}>
 					{browse.isError && !first ? (
 						<p className="py-16 text-center text-gray-400">

@@ -26,31 +26,15 @@ import {
 } from "~/server/availability-index.server"
 import { readOverviews } from "~/server/for-you-page/details.server"
 import { getStreamingProviders } from "~/server/streaming-providers.server"
+import { streamingHintsFor } from "~/server/streaming-hints.server"
 import { type Taste, loadTaste } from "~/server/taste/index.server"
 import { getTitleSnapshot } from "~/server/title-snapshot/index.server"
 import type { ViewerContext } from "~/server/viewer.server"
-import {
-	duplicateProviderMapping,
-	getShorterProviderLabel,
-} from "~/utils/streaming-links"
+import { duplicateProviderMapping, getShorterProviderLabel } from "~/utils/streaming-links"
 import type { TitleKey } from "~/utils/title-key"
-import {
-	type Layout,
-	keep,
-	sharedLayout,
-	tasteLayout,
-} from "./groupings.server"
-import {
-	type ExplorerPool,
-	cosineOf,
-	explorerPool,
-	keepExplorerPoolWarm,
-} from "./pool.server"
-import {
-	type TreeShape,
-	buildTree,
-	visibleMembers,
-} from "./trees.server"
+import { type Layout, keep, sharedLayout, tasteLayout } from "./groupings.server"
+import { type ExplorerPool, cosineOf, explorerPool, keepExplorerPoolWarm } from "./pool.server"
+import { type TreeShape, buildTree, visibleMembers } from "./trees.server"
 import { phraseOf, sentence } from "./words.server"
 
 /** The snapshot hasn't loaded yet (the first seconds after the server starts). */
@@ -111,10 +95,7 @@ async function seatFor(
 ): Promise<Seat> {
 	const snapshot = getTitleSnapshot()
 	if (!snapshot) throw new ExplorerUnavailable()
-	const [pool, taste] = await Promise.all([
-		explorerPool(snapshot),
-		loadTaste(ctx.viewer),
-	])
+	const [pool, taste] = await Promise.all([explorerPool(snapshot), loadTaste(ctx.viewer)])
 	const services = baseServices(ctx.services)
 	const filters: ExplorerFilters = {
 		onMyServices: services.length > 0 && query.services !== "all",
@@ -143,10 +124,8 @@ async function seatFor(
 		const key = pool.keys[i]
 		if (ctx.hidden.has(key)) continue
 		if (!passesTitleType(filters.type, pool.facts[i])) continue
-		if (filters.notSeenYet && (ctx.seen.has(key) || ctx.skipped.has(key)))
-			continue
-		if (filters.onMyServices && lists && !lists[i].some((id) => mine.has(id)))
-			continue
+		if (filters.notSeenYet && (ctx.seen.has(key) || ctx.skipped.has(key))) continue
+		if (filters.onMyServices && lists && !lists[i].some((id) => mine.has(id))) continue
 		visible[i] = 1
 	}
 	return {
@@ -172,28 +151,19 @@ const baseOf = new Map(
 		copies.map((copy) => [copy, Number(base)] as const),
 	),
 )
-const baseServices = (ids: number[]) => [
-	...new Set(ids.map((id) => baseOf.get(id) ?? id)),
-]
+const baseServices = (ids: number[]) => [...new Set(ids.map((id) => baseOf.get(id) ?? id))]
 
-const servicesKept = new Map<
-	string,
-	{ version: string; loadedAt: number; lists: number[][] }
->()
+const servicesKept = new Map<string, { version: string; loadedAt: number; lists: number[][] }>()
 
 /** The services per pool title in the country, from the availability index; rebuilt when either changes. */
-function poolServices(
-	pool: ExplorerPool,
-	country: string,
-): readonly (readonly number[])[] | null {
+function poolServices(pool: ExplorerPool, country: string): readonly (readonly number[])[] | null {
 	const loadedAt = availabilityLoadedAt(country)
 	if (loadedAt === null) {
 		servicesFor(country, []) // starts the country's load
 		return null
 	}
 	const hit = servicesKept.get(country)
-	if (hit && hit.version === pool.version && hit.loadedAt === loadedAt)
-		return hit.lists
+	if (hit && hit.version === pool.version && hit.loadedAt === loadedAt) return hit.lists
 	const found = servicesFor(country, Array.from(pool.keys))
 	if (found.some((list) => list === null)) return null
 	const lists = found as number[][]
@@ -274,8 +244,7 @@ function offered(seat: Seat): Grouping[] {
 
 /** The grouping shown for a requested one: the default in place of Your taste without taste. */
 function groupingFor(seat: Seat, requested: Grouping): Grouping {
-	if (requested === "taste" && seat.taste.signal !== "some")
-		return DEFAULT_GROUPING
+	if (requested === "taste" && seat.taste.signal !== "some") return DEFAULT_GROUPING
 	return requested
 }
 
@@ -401,21 +370,14 @@ export async function getIsland(
 	const j = islandIndex(layout, query.id)
 	if (j < 0) return null
 	const members = visibleMembers(layout, j, seat.visible)
-	const shape = buildTree(
-		seat.pool,
-		members,
-		query.branching ?? DEFAULT_BRANCHING,
-	)
+	const shape = buildTree(seat.pool, members, query.branching ?? DEFAULT_BRANCHING)
 	return { grouping, id: query.id, ...treeOf(seat, shape, members.length) }
 }
 
 // ---------------------------------------------------------------- the near card (the quick view's)
 
 /** The quick view's data of a title on the map: match, why, services, the story, and their state for the actions. */
-export async function getNearCard(
-	ctx: ViewerContext,
-	key: TitleKey,
-): Promise<ExplorerCard | null> {
+export async function getNearCard(ctx: ViewerContext, key: TitleKey): Promise<ExplorerCard | null> {
 	// The card lists the services that carry the title, so a country's first card waits briefly for its availability.
 	const seat = await seatFor(ctx, { unseen: "0", services: "all" }, true)
 	const { pool, taste } = seat
@@ -437,12 +399,9 @@ export async function getNearCard(
 				best = l
 			}
 		}
-		if (best >= 0)
-			like = { key: pool.keys[best], title: pool.display[best].title }
+		if (best >= 0) like = { key: pool.keys[best], title: pool.display[best].title }
 		const reasons = sentence(taste.reasons(key, 2).map(phraseOf))
-		const text = [reasons, like ? `like ${like.title}` : ""]
-			.filter(Boolean)
-			.join(", ")
+		const text = [reasons, like ? `like ${like.title}` : ""].filter(Boolean).join(", ")
 		why = text ? text.charAt(0).toUpperCase() + text.slice(1) : null
 	}
 	const [services, overviews] = await Promise.all([
@@ -455,6 +414,7 @@ export async function getNearCard(
 		why,
 		like,
 		services,
+		hint: streamingHintsFor(ctx.country, [key]).get(key),
 		signUp: ctx.viewer.kind === "guest" && taste.signal !== "some",
 	}
 }

@@ -1,7 +1,9 @@
 // The streaming logos on a poster and in the quick view: only the services the member saved in their settings. A
 // guest and a member without saved services see none, so a logo always means "you can watch it on a service you have".
 import { useMemo } from "react"
+import { type StreamingHint, isOwnedHint } from "~/domain/streaming-hint"
 import { useUserSettings } from "~/routes/api.user-settings.get"
+import { HintMark } from "~/ui/streaming-hint/HintMark"
 import { TmdbImage } from "~/ui/TmdbImage"
 import { useUser } from "~/utils/auth"
 import { duplicateProviderMapping } from "~/utils/streaming-links"
@@ -67,13 +69,16 @@ export function useViewerServiceIds(): readonly number[] {
  */
 export function useYourServices(
 	offers: readonly ServiceOffer[] | null | undefined,
+	hint?: StreamingHint | null,
 ): {
 	applies: boolean
 	yours: PosterService[]
+	/** The hint, when it is for one of the viewer's services and the title is on none of them by an offer. */
+	hint: StreamingHint | null
 } {
 	const ids = useViewerServiceIds()
 	return useMemo(() => {
-		if (!ids.length) return { applies: false, yours: [] }
+		if (!ids.length) return { applies: false, yours: [], hint: null }
 		const mine = new Set(ids)
 		const byBase = new Map<number, PosterService>()
 		for (const offer of offers ?? []) {
@@ -81,8 +86,13 @@ export function useYourServices(
 			const base = baseOf(service.id)
 			if (mine.has(base) && !byBase.has(base)) byBase.set(base, service)
 		}
-		return { applies: true, yours: [...byBase.values()] }
-	}, [ids, offers])
+		const yours = [...byBase.values()]
+		return {
+			applies: true,
+			yours,
+			hint: !yours.length && hint && isOwnedHint(hint, ids) ? hint : null,
+		}
+	}, [ids, offers, hint])
 }
 
 // The logo box and the "+N" per size; "auto" follows the card's container queries.
@@ -129,12 +139,9 @@ export function ServiceLogos({
 		newOn == null
 			? services
 			: [...services].sort(
-					(a, b) =>
-						Number(baseOf(b.id) === baseOf(newOn)) -
-						Number(baseOf(a.id) === baseOf(newOn)),
+					(a, b) => Number(baseOf(b.id) === baseOf(newOn)) - Number(baseOf(a.id) === baseOf(newOn)),
 				)
-	const isNew = (service: PosterService) =>
-		newOn != null && baseOf(service.id) === baseOf(newOn)
+	const isNew = (service: PosterService) => newOn != null && baseOf(service.id) === baseOf(newOn)
 	const logo = (service: PosterService, extra = "") => (
 		<TmdbImage
 			key={service.id}
@@ -158,10 +165,7 @@ export function ServiceLogos({
 		)
 
 	if (size !== "auto" || max != null) {
-		const shown = ordered.slice(
-			0,
-			max ?? LOGOS_SHOWN[size === "auto" ? "L" : size],
-		)
+		const shown = ordered.slice(0, max ?? LOGOS_SHOWN[size === "auto" ? "L" : size])
 		return (
 			<span className={`flex items-center gap-1 ${className}`}>
 				{shown.map((service) => logo(service))}
@@ -171,42 +175,34 @@ export function ServiceLogos({
 	}
 	// Auto: the second logo and the counts switch with the card's width.
 	return (
-		<span
-			className={`hidden items-center gap-1 @min-[6rem]/card:flex ${className}`}
-		>
+		<span className={`hidden items-center gap-1 @min-[6rem]/card:flex ${className}`}>
 			{ordered
 				.slice(0, CARD_LOGOS)
-				.map((service, index) =>
-					logo(service, index > 0 ? "hidden @min-[11rem]/card:block" : ""),
-				)}
-			{more(
-				ordered.length - 1,
-				"hidden @min-[7.5rem]/card:inline @min-[11rem]/card:hidden",
-			)}
+				.map((service, index) => logo(service, index > 0 ? "hidden @min-[11rem]/card:block" : ""))}
+			{more(ordered.length - 1, "hidden @min-[7.5rem]/card:inline @min-[11rem]/card:hidden")}
 			{more(ordered.length - CARD_LOGOS, "hidden @min-[11rem]/card:inline")}
 		</span>
 	)
 }
 
-/** The title's logos for the viewer's own services; nothing for a guest or a member without saved services. */
+/**
+ * The title's logos for the viewer's own services, or the streaming hint for one of them; nothing for a guest or a
+ * member without saved services.
+ */
 export function YourServiceLogos({
 	offers,
+	hint: hinted,
 	size = "auto",
 	newOn,
 	className,
 }: {
 	offers: readonly ServiceOffer[] | null | undefined
+	hint?: StreamingHint | null
 	size?: PartSize
 	newOn?: number | null
 	className?: string
 }) {
-	const { yours } = useYourServices(offers)
-	return (
-		<ServiceLogos
-			services={yours}
-			size={size}
-			newOn={newOn}
-			className={className}
-		/>
-	)
+	const { yours, hint } = useYourServices(offers, hinted)
+	if (hint) return <HintMark hint={hint} onCard={size === "auto"} className={className} />
+	return <ServiceLogos services={yours} size={size} newOn={newOn} className={className} />
 }

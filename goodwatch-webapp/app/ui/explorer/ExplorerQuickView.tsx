@@ -72,10 +72,7 @@ export function ExplorerQuickView({
 						goodwatch: title.score,
 						eyebrow: (
 							<span className="inline-flex items-center gap-1.5">
-								<span
-									className="size-2 rounded-full"
-									style={{ background: where.color }}
-								/>
+								<span className="size-2 rounded-full" style={{ background: where.color }} />
 								{where.name}
 							</span>
 						),
@@ -83,13 +80,9 @@ export function ExplorerQuickView({
 						reason: card ? (
 							card.why
 						) : (
-							<p className="text-[14px] text-gray-500">
-								Looking at why it fits you…
-							</p>
+							<p className="text-[14px] text-gray-500">Looking at why it fits you…</p>
 						),
-						note: card?.signUp ? (
-							<SignUpPrompt feature="tasteMatch" size="inline" />
-						) : undefined,
+						note: card?.signUp ? <SignUpPrompt feature="tasteMatch" size="inline" /> : undefined,
 						services: card
 							? card.services.map((s) => ({
 									id: s.id,
@@ -97,6 +90,7 @@ export function ExplorerQuickView({
 									logo_path: s.logo,
 								}))
 							: null,
+						hint: card?.hint,
 						story: card ? card.title.overview : undefined,
 						onChange,
 					}}

@@ -43,6 +43,8 @@ registerHooks({
 				'export const getUserIdFromRequest = () => { throw new Error("Unexpected auth") }; export const getAuthFromRequest = getUserIdFromRequest'
 		else if (url.endsWith("/title-snapshot/format.server.ts"))
 			source = `${readFileSync(new URL(url), "utf8")}\nexport const getTitleSnapshot = () => null`
+		else if (url.endsWith("/streaming-hints.server.ts"))
+			source = "export const streamingHintsFor = () => globalThis.streamingHints ?? new Map()"
 		if (source === undefined) return next(url, context)
 		return {
 			format: "module",
@@ -66,6 +68,7 @@ const { setCrateClientForTest } = await import("../utils/crate.ts")
 const { setRedisClusterForTest, resetPendingResetsForTest } = await import("../utils/cache.ts")
 const { getMyShows, getGuestMyShows } = await import("./my-shows.server.ts")
 const { memberHome } = await import("./living-room/tv-home.server.ts")
+const { titleKey } = await import("../utils/title-key.ts")
 const { placedWords } = await import("../domain/my-shows.ts")
 const { getLibraryPage, forgetTitlesForTest } = await import("./my-library.server.ts")
 const { getNewShows, recordMyShowsVisit } = await import("./new-episodes.server.ts")
@@ -349,6 +352,27 @@ test("a show to start says what it costs and how well it fits", async () => {
 		service: null,
 	})
 	assert.equal(page.start[1].running, false)
+})
+
+test("a show to start carries the streaming hint for one of the member's services", async () => {
+	seedShows()
+	const hint = {
+		service: { id: 1899, ids: [384, 1899], name: "HBO Max", logo: "/h", site: null },
+		type: "flatrate" as const,
+		from: NOW,
+	}
+	const world = globalThis as { streamingHints?: Map<number, typeof hint> }
+	world.streamingHints = new Map([[titleKey("show", 301), hint]])
+	try {
+		const start = async (services: number[]) =>
+			(await getMyShows({ ...viewer, services }, { now: NOW })).start
+		const [own, other] = await start([384])
+		assert.deepEqual([own.service, own.hint], [null, hint])
+		assert.equal("hint" in other, false)
+		assert.equal("hint" in (await start([8]))[0], false, "someone else's service")
+	} finally {
+		world.streamingHints = undefined
+	}
 })
 
 test("My shows reads the catalog by key and the log only for the shows with a gap", async () => {

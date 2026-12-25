@@ -28,7 +28,8 @@ registerHooks({
 		else if (url.endsWith("/availability-index.server.ts"))
 			source = `
 			export const availabilityLoadedAt = () => 1;
-			export const isOnServices = () => true;`
+			export const isOnServices = () => true;
+			export const servicesFor = (_, keys) => keys.map(() => []);`
 		else if (url.endsWith("/movie-runtimes.server.ts"))
 			source = `
 			export const movieRuntimes = async keys => new Map([...keys].map(k => [k, 100]));`

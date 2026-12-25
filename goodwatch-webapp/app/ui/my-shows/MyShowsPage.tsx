@@ -22,6 +22,7 @@ import {
 } from "~/domain/my-shows"
 import { type Arrival, deviceDay, upcomingWords, waitingWords } from "~/domain/new-episodes"
 import type { LandedTitle, NewOn } from "~/domain/newly-available-words"
+import { hintDay, hintWords } from "~/domain/streaming-hint"
 import type { MyShows, MyShowsRow, MyShowsStart } from "~/server/my-shows.server"
 import type { RowService, RowServices } from "~/server/row-services.server"
 import { FIND_NEW_BELOW, ForYouLink } from "~/ui/for-you/ForYouLink"
@@ -31,6 +32,8 @@ import { ListTag, type ListTagKind } from "~/ui/list-tag/ListTag"
 import { LandedRow, NewOnWords } from "~/ui/my-pages/LandedRow"
 import { DISPLAY, Empty, Poster, WRAP, plural, tmdbImage } from "~/ui/my-pages/bits"
 import { useMyShowsVisit } from "~/ui/navigation/useNewEpisodes"
+import { HintLogo } from "~/ui/streaming-hint/HintMark"
+import { PremiereTag } from "~/ui/streaming-hint/PremiereTag"
 import { titleToDashed } from "~/utils/helpers"
 import { mediaFieldLanguage } from "~/utils/media-presentation"
 import { canonicalMediaTitle } from "~/utils/media-presentation"
@@ -105,21 +108,24 @@ const continueRow = (row: MyShowsRow, now: number): RowWords => ({
 	why: row.kind === "seenNew" ? `${row.left} new since you saw it` : placedWords(row, now),
 })
 
-const startRow = (row: MyShowsStart): RowWords => ({
-	id: row.id,
-	title: row.title,
-	poster_path: row.poster_path,
-	backdrop_path: row.backdrop_path,
-	goodwatch: row.goodwatch,
-	tag: "start",
-	tagWord: "Start",
-	fresh: false,
-	line: costWords(row) || "A show you want to see",
-	meta: [row.running ? "Still running" : "Has ended", row.service ? `on ${row.service}` : null]
-		.filter(Boolean)
-		.join(" · "),
-	why: row.match ? `${row.match}% taste match` : "No taste match yet",
-})
+const startRow = (row: MyShowsStart): RowWords => {
+	const service = row.service ?? row.hint?.service.name
+	return {
+		id: row.id,
+		title: row.title,
+		poster_path: row.poster_path,
+		backdrop_path: row.backdrop_path,
+		goodwatch: row.goodwatch,
+		tag: "start",
+		tagWord: "Start",
+		fresh: false,
+		line: costWords(row) || "A show you want to see",
+		meta: [row.running ? "Still running" : "Has ended", service ? `on ${service}` : null]
+			.filter(Boolean)
+			.join(" · "),
+		why: row.match ? `${row.match}% taste match` : "No taste match yet",
+	}
+}
 
 /** The member's services that carry a show, with the one it is new on (#489) among them. */
 const logosOf = (services: RowService[] | undefined, newOn: NewOn | undefined): RowService[] => {
@@ -152,6 +158,7 @@ function Row({
 	/** The member's services that carry it. */
 	services?: RowService[]
 }) {
+	const hint = newOn ? undefined : services?.[0]?.hint
 	return (
 		<li data-pick-up={pickUp || undefined} data-row={row.id} data-tag={row.tag}>
 			<Link
@@ -183,6 +190,7 @@ function Row({
 				<span className={`flex min-w-0 flex-1 flex-col justify-center ${big ? "py-5" : "py-3"}`}>
 					<span className="flex min-w-0 items-center gap-1.5">
 						<ListTag kind={row.tag}>{row.tagWord}</ListTag>
+						{hint && <PremiereTag />}
 						{row.fresh && (
 							<span className="rounded bg-white/15 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
 								New
@@ -197,13 +205,22 @@ function Row({
 					<span className="truncate text-sm text-gray-200">{row.line}</span>
 					{/* On a phone the fact that places the row leads its last line; wider, it has a column of its own. */}
 					<span className="flex min-w-0 items-center gap-1.5 text-xs text-gray-400">
-						<RowLogos services={logosOf(services, newOn)} newOn={newOn?.id} max={1} />
-						<span className="truncate">
-							<b className="font-semibold text-gray-300 md:hidden" data-why>
-								{row.why} ·{" "}
-							</b>
-							{row.meta}
-						</span>
+						{hint ? (
+							<HintLogo hint={hint} />
+						) : (
+							<RowLogos services={logosOf(services, newOn)} newOn={newOn?.id} max={1} />
+						)}
+						{/* The day of a premiere has the line to itself: a phone would cut it off. */}
+						{hint && hintDay(hint) ? (
+							<span className="truncate">{hintWords(hint)}</span>
+						) : (
+							<span className="truncate">
+								<b className="font-semibold text-gray-300 md:hidden" data-why>
+									{row.why} ·{" "}
+								</b>
+								{row.meta}
+							</span>
+						)}
 					</span>
 				</span>
 				<span className="hidden w-40 shrink-0 items-center justify-end text-right text-sm font-semibold text-gray-300 md:flex">

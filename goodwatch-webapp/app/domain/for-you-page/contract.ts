@@ -1,3 +1,5 @@
+import type { StreamingHint } from "../streaming-hint.ts"
+
 export type FamilyId = "feel" | "humor" | "world" | "story" | "craft"
 export type Tier = -3 | -2 | -1 | 0 | 1 | 2 | 3
 
@@ -79,13 +81,7 @@ export const FP_KEYS = [
 	"sound_centrality",
 ] as const
 export type FingerprintKey = (typeof FP_KEYS)[number]
-export const FAMILY_ORDER: FamilyId[] = [
-	"feel",
-	"humor",
-	"world",
-	"story",
-	"craft",
-]
+export const FAMILY_ORDER: FamilyId[] = ["feel", "humor", "world", "story", "craft"]
 export const familyOf = (key: string): FamilyId | undefined => {
 	const i = FP_KEYS.indexOf(key as FingerprintKey)
 	return i < 0
@@ -148,6 +144,8 @@ export interface ForYouDetail {
 	overview: string | null
 	tagline: string | null
 	services: CardService[] | null
+	/** Where a new show streams before `services` has it. */
+	hint?: StreamingHint
 	title: string
 	poster: string | null
 }
@@ -179,13 +177,11 @@ export function decodeFingerprints(s: string, n: number): Uint8Array {
 export function encodeFingerprints(rows: ArrayLike<number>[]): string {
 	const chars: string[] = []
 	for (const row of rows) {
-		if (row.length !== FP_KEYS.length)
-			throw new RangeError("Invalid title analysis width")
+		if (row.length !== FP_KEYS.length) throw new RangeError("Invalid title analysis width")
 		for (let k = 0; k < row.length; k++) {
 			const v = row[k]
 			if (v === 255) chars.push("_")
-			else if (Number.isInteger(v) && v >= 0 && v <= 10)
-				chars.push(v === 10 ? "a" : String(v))
+			else if (Number.isInteger(v) && v >= 0 && v <= 10) chars.push(v === 10 ? "a" : String(v))
 			else throw new RangeError("Invalid title analysis value")
 		}
 	}

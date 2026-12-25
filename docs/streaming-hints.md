@@ -27,6 +27,27 @@ hint in a country. Every page asks it; `withStreamingHint` in `app/server/stream
   isn't there yet. Until that day a hint names it and has no link.
 - **Link.** `app/domain/service-sites.json` holds the front pages by service id. A service that isn't in it gets no link.
 
+## Where a member sees one
+
+A list only shows a hint for one of the member's own services, and only while none of their services carries the title.
+`streamingHintsFor(country, keys)` in `app/server/streaming-hints.server.ts` asks the rule for a list's titles, with the
+services that carry them.
+
+| Place | What it shows |
+| --- | --- |
+| Posters, rows, share lists | The service's logo and the tag; before the premiere "from Dec 25" |
+| Quick view | Under your services, in place of "Not on your services" |
+| Up next | "on HBO Max" in a show to start; before the premiere the line reads "On HBO Max from December 25" |
+| Want to See, filtered to My services | The filter still hides the show. One row above the list names it (`ownPremieres`), if it passes every other filter |
+| The TV | Tonight, Popular, My shows and the title. Its Watch key is the site it opens: "hbomax.com ↗" |
+| Weekly email | "Harry Potter is on HBO Max now." with the tag, in the week of the premiere |
+
+The TV's title and Tonight also name a hint for a service the person doesn't have, when nothing else streams the title.
+
+The Weekly email tells of a premiere once. `doc.user_weekly_premiere` notes the title and the service before the email
+goes out, and the arrival of the same service's offer is then left out of later emails. The arrival still stands in the
+Inbox and in Newly available. If the note can't be written or read, the email goes out without the premiere.
+
 ## Where hints come from
 
 `f/sync/streaming_hints` (Windmill, daily at 05:00 UTC) takes every show that premieres between 30 days ago and 30 days
@@ -61,12 +82,17 @@ source and its page address with every row, so TVmaze's data stays separable fro
 
 ## Deploy
 
-The table must exist before the title deletion job next runs, because that job deletes from it.
+Two tables are new. `streaming_hint` must exist before the title deletion job next runs, because that job deletes from
+it. `user_weekly_premiere` must exist **before the webapp deploys**: deleting an account and the Inbox's yearly clean-up
+delete from it, and fail without it.
 
-1. Push to main. The Windmill sync adds the script and its schedule.
-2. Run `f/sync/init/cratedb` with `dry_run: true`, check that it adds only `streaming_hint`, then run it for real.
+1. Push the changes in `goodwatch-flows` to main, without the webapp's. The Windmill sync adds the script and its
+   schedule.
+2. Run `f/sync/init/cratedb` with `dry_run: true`, check that it adds only `streaming_hint` and
+   `user_weekly_premiere`, then run it for real.
 3. Run `f/sync/streaming_hints` once.
+4. Push the webapp.
 
-A webapp server that starts before the table exists logs a failed refresh, shows no hints, and tries again.
+A webapp server that starts before `streaming_hint` exists logs a failed refresh, shows no hints, and tries again.
 
 To turn hints off, disable the schedule and delete the rows of `streaming_hint`. The pages follow within 10 minutes.

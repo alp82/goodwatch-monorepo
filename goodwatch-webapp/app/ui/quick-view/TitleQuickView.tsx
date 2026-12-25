@@ -53,6 +53,7 @@ function Card({ title, loader }: { title: PosterTitle; loader: CardLoader }) {
 				) : undefined,
 				chips: card?.reasons ?? [],
 				services: query.isSuccess ? (card?.services ?? []) : null,
+				hint: card?.streaming_hint,
 			}}
 		/>
 	)

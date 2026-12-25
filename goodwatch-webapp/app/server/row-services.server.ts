@@ -1,7 +1,9 @@
 // The logos a list row shows in its text line: only the signed-in member's own saved services that carry the title in
 // their country. A guest and a member without saved services get none, so the row's logos always mean "you can watch
 // it on a service you have". Read from the in-memory availability index; nothing per title touches Crate.
+import { type StreamingHint, isOwnedHint } from "~/domain/streaming-hint"
 import { getLocaleFromRequest } from "~/server/cache-identity.server"
+import { streamingHintsFor } from "~/server/streaming-hints.server"
 import { getCardServices } from "~/server/title-cards.server"
 import { getUserSettings } from "~/server/user-settings.server"
 import type { MediaType } from "~/types/user-data"
@@ -15,6 +17,8 @@ export interface RowService {
 	id: number
 	name: string
 	logoPath: string | null
+	/** The service has the title by a streaming hint and not by an offer; the title is on none of the others. */
+	hint?: StreamingHint
 }
 
 /** By media key ("movie-603"); a title on none of the member's services is left out. */
@@ -25,10 +29,7 @@ export async function memberServices(
 	request: Request,
 	knownUserId?: string | null,
 ): Promise<{ country: string; services: number[] } | null> {
-	const userId =
-		knownUserId === undefined
-			? await getUserIdFromRequest({ request })
-			: knownUserId
+	const userId = knownUserId === undefined ? await getUserIdFromRequest({ request }) : knownUserId
 	if (!userId) return null
 	const settings = await getUserSettings({ userId }).catch((error) => {
 		console.error("[row-services] user settings failed", error)
@@ -41,15 +42,8 @@ export async function memberServices(
 	if (!saved.length) return null
 	const code = settings?.country_default?.trim().toUpperCase()
 	return {
-		country:
-			code && /^[A-Z]{2}$/.test(code)
-				? code
-				: getLocaleFromRequest(request).locale.country,
-		services: [
-			...new Set(
-				saved.flatMap((id) => [id, ...(duplicateProviderMapping[id] ?? [])]),
-			),
-		],
+		country: code && /^[A-Z]{2}$/.test(code) ? code : getLocaleFromRequest(request).locale.country,
+		services: [...new Set(saved.flatMap((id) => [id, ...(duplicateProviderMapping[id] ?? [])]))],
 	}
 }
 
@@ -72,16 +66,19 @@ export async function ownServicesOf(
 ): Promise<RowServices> {
 	if (!member.services.length || !titles.length) return {}
 	const own = new Set(member.services)
-	const lists = await getCardServices(
-		member.country,
-		titles.map((t) => titleKey(t.mediaType, t.tmdbId)),
-		[...member.services],
-	)
+	const keys = titles.map((t) => titleKey(t.mediaType, t.tmdbId))
+	const lists = await getCardServices(member.country, keys, [...member.services])
+	const hints = streamingHintsFor(member.country, keys)
 	const result: RowServices = {}
 	titles.forEach((t, i) => {
 		const mine = (lists[i] ?? [])
 			.filter((service) => own.has(service.id))
-			.map(({ id, name, logo_path }) => ({ id, name, logoPath: logo_path }))
+			.map(({ id, name, logo_path }): RowService => ({ id, name, logoPath: logo_path }))
+		const hint = hints.get(keys[i])
+		if (!mine.length && hint && isOwnedHint(hint, member.services)) {
+			const { id, name, logo } = hint.service
+			mine.push({ id, name, logoPath: logo, hint })
+		}
 		if (mine.length) result[createMediaKey(t.mediaType, t.tmdbId)] = mine
 	})
 	return result

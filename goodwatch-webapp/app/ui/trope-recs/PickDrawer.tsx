@@ -17,9 +17,7 @@ import { cardTitle } from "./card"
 
 const CHUNK = 12
 
-async function fetchDetails(
-	keys: string[],
-): Promise<Record<string, ForYouDetail>> {
+async function fetchDetails(keys: string[]): Promise<Record<string, ForYouDetail>> {
 	const response = await fetch(
 		`/api/for-you/details?keys=${keys.map(encodeURIComponent).join(",")}`,
 	)
@@ -63,9 +61,7 @@ function Pick({
 				meta: [
 					pick.year,
 					pick.kind === "show" ? "Show" : "Movie",
-					pick.kind === "movie" && detail?.runtime
-						? `${detail.runtime} min`
-						: null,
+					pick.kind === "movie" && detail?.runtime ? `${detail.runtime} min` : null,
 				]
 					.filter(Boolean)
 					.join(" · "),
@@ -74,12 +70,12 @@ function Pick({
 				goodwatch: pick.gwScore,
 				reason: (
 					<p className="text-sm text-gray-300">
-						#{index + 1} · match{" "}
-						<b className="text-white tabular-nums">{pick.match}</b> · carries{" "}
+						#{index + 1} · match <b className="text-white tabular-nums">{pick.match}</b> · carries{" "}
 						{pick.matchedCount} of your {tropeCount} tropes
 					</p>
 				),
 				services: details.isSuccess ? (detail?.services ?? []) : null,
+				hint: detail?.hint,
 				// A failed details read shows the pick without a story.
 				story: details.isPending ? undefined : (detail?.overview ?? null),
 				extra: (
@@ -97,8 +93,7 @@ function Pick({
 						</ul>
 						{pick.matchedCount > pick.matchedTropes.length && (
 							<p className="mt-2 text-xs text-gray-500">
-								And {pick.matchedCount - pick.matchedTropes.length} more of your
-								tropes.
+								And {pick.matchedCount - pick.matchedTropes.length} more of your tropes.
 							</p>
 						)}
 						<LicenseCredit />
@@ -125,10 +120,7 @@ export default function PickDrawer({
 	onClose: () => void
 }) {
 	// The next chunk's details ahead of a step into it.
-	useDetails(
-		titles,
-		Math.floor(index / CHUNK) + (index % CHUNK >= CHUNK - 3 ? 1 : 0),
-	)
+	useDetails(titles, Math.floor(index / CHUNK) + (index % CHUNK >= CHUNK - 3 ? 1 : 0))
 	return (
 		<QuickView
 			count={titles.length}
@@ -140,11 +132,7 @@ export default function PickDrawer({
 			wrap={false}
 			wide={false}
 			anchorOf={(i) =>
-				titles[i]
-					? document.querySelector<HTMLElement>(
-							`[data-pick-id="${titles[i].id}"]`,
-						)
-					: null
+				titles[i] ? document.querySelector<HTMLElement>(`[data-pick-id="${titles[i].id}"]`) : null
 			}
 			posterOf={(i) => ({
 				path: titles[i]?.poster ?? null,
@@ -154,13 +142,7 @@ export default function PickDrawer({
 			height={{ h: CARD.h, drawer: 760 }}
 		>
 			{(i) => (
-				<Pick
-					titles={titles}
-					index={i}
-					tropeCount={tropeCount}
-					kind={kind}
-					onClose={onClose}
-				/>
+				<Pick titles={titles} index={i} tropeCount={tropeCount} kind={kind} onClose={onClose} />
 			)}
 		</QuickView>
 	)

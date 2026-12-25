@@ -7,13 +7,7 @@ import type { ForYouDetail } from "~/domain/for-you-page/contract"
 import type { Ranked } from "~/domain/for-you-page/rank"
 import { QuickView } from "~/ui/quick-view/QuickView"
 import { QuickViewCard } from "~/ui/quick-view/QuickViewCard"
-import {
-	type PoolTitle,
-	detailQuery,
-	posterSrc,
-	titleAt,
-	useForYou,
-} from "./context"
+import { type PoolTitle, detailQuery, posterSrc, titleAt, useForYou } from "./context"
 
 /** One title's detail from the details query; undefined while it loads or after it failed. */
 function useDetail(key: string): ForYouDetail | null | undefined {
@@ -58,11 +52,7 @@ function preload(urls: (string | undefined)[]) {
 	}
 }
 
-function PickCard({
-	r,
-	rank,
-	answer,
-}: { r: Ranked; rank: number; answer: string | null }) {
+function PickCard({ r, rank, answer }: { r: Ranked; rank: number; answer: string | null }) {
 	const { pool } = useForYou()
 	const t = titleAt(pool, r.index)
 	const detail = useDetail(t.key)
@@ -97,18 +87,16 @@ function PickCard({
 							/>
 						)}
 						<span className="min-w-0 truncate">
-							Because you loved{" "}
-							<span className="font-bold text-white">{loved.title}</span>
+							Because you loved <span className="font-bold text-white">{loved.title}</span>
 						</span>
 					</p>
 				) : answer ? (
-					<p className="truncate text-[15px] leading-snug font-semibold text-amber-300">
-						{answer}
-					</p>
+					<p className="truncate text-[15px] leading-snug font-semibold text-amber-300">{answer}</p>
 				) : null,
 				chips: r.reasons.slice(0, 3).map((x) => x.key),
 				// A failed or signed-out details query shows the title without them.
 				services: detail === undefined ? null : (detail?.services ?? []),
+				hint: detail?.hint,
 				story: detail === undefined ? undefined : (detail?.overview ?? null),
 			}}
 		/>
@@ -160,9 +148,7 @@ export function ForYouQuickView({
 			preload([
 				posterSrc(t.poster, "w185"),
 				posterSrc(t.poster, "w500"),
-				d?.backdrop
-					? `https://image.tmdb.org/t/p/w780${d.backdrop}`
-					: undefined,
+				d?.backdrop ? `https://image.tmdb.org/t/p/w780${d.backdrop}` : undefined,
 			])
 		}
 	}, [index, list, pool, detail])

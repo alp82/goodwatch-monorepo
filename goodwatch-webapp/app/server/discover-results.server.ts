@@ -11,6 +11,7 @@ import { preferenceList } from "~/server/discover-preference-order.server"
 import { availabilityLoadedAt } from "~/server/availability-index.server"
 import { discoverFilterCache, discoverFilterKey } from "~/server/discover-filter-cache.server"
 import { type FingerprintKey, loadTaste } from "~/server/taste/index.server"
+import { ownPremieres } from "~/server/own-premieres.server"
 import { recordListExposure } from "~/server/list-exposure.server"
 import { type TitleCard, getTitleCards } from "~/server/title-cards.server"
 import { type FilterResult, filterTitles } from "~/server/title-filter/index.server"
@@ -51,6 +52,11 @@ export interface DiscoverResults
 	keys: TitleKey[]
 	/** This page's cards, in the order of `keys` (titles missing from the catalog are left out). */
 	cards: TitleCard[]
+	/**
+	 * A member's own list on My services, on its first page: the titles that filter hides although a streaming hint has
+	 * them on one of the services. They pass every other filter.
+	 */
+	premieres?: TitleCard[]
 	/** Taste match per title of `keys`; null without a fingerprint or taste. */
 	matches: (number | null)[]
 	/** For you movement of this page's titles against the plain order. */
@@ -212,6 +218,21 @@ export async function getDiscoverResults(
 			viewer: ctx,
 			tasteGroups: tasteFilter,
 		})
+	const premieresOf = async (list: TitleKey[]) => {
+		const hinted = [...ownPremieres(ctx, list).keys()]
+		if (!hinted.length) return []
+		const { keys: passing } = await filterTitles({
+			universe: hinted,
+			keep,
+			state: { ...state, onMyServices: false },
+			sort: "relevance",
+			taste: savedTaste,
+			tasteGroups: tasteFilter,
+			forYou: null,
+			viewer: ctx,
+		})
+		return getTitleCards(passing.slice(0, DISCOVER_PAGE_SIZE), ctx, taste)
+	}
 	const snapshot = searching ? null : getTitleSnapshot()
 	const key = snapshot
 		? discoverFilterKey({
@@ -267,6 +288,8 @@ export async function getDiscoverResults(
 	const keys = all.slice(from, from + DISCOVER_PAGE_SIZE)
 	const onPage = new Set(keys)
 	const cards = await getTitleCards(keys, ctx, taste, ladder)
+	const premieres =
+		input.list && ranked && state.onMyServices && page === 1 ? await premieresOf(ranked) : undefined
 	const listId =
 		input.exposure === false || input.list
 			? null
@@ -296,6 +319,7 @@ export async function getDiscoverResults(
 		keys,
 		// The rating badge shows only while an age limit is on.
 		cards,
+		...(premieres?.length ? { premieres } : {}),
 		matches: taste.match(keys),
 		moved: (moved ?? []).filter((m) => onPage.has(m.key)),
 		forYou: { on: input.forYou, applied, status, ratings: taste.ratings },

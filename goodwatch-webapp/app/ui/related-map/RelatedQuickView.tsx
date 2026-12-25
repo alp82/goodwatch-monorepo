@@ -103,6 +103,7 @@ function MapCard({ titles, index }: { titles: MapViewTitle[]; index: number }) {
 					),
 				chips: card?.reasons.slice(0, 3) ?? [],
 				services: loaded ? (card?.services ?? []) : null,
+				hint: card?.streaming_hint,
 				details: "Open page",
 			}}
 		/>

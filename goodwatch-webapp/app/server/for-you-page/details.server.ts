@@ -12,9 +12,7 @@ const memory = createDisplayMemory<{ overview: string | null }>({
 })
 
 /** Canonical overviews cached in process; at most one Crate primary-key read per media type. */
-export async function readOverviews(
-	keys: TitleKey[],
-): Promise<Map<TitleKey, string | null>> {
+export async function readOverviews(keys: TitleKey[]): Promise<Map<TitleKey, string | null>> {
 	if (keys.length > 12) throw new RangeError("At most 12 titles")
 	const found = new Map<TitleKey, string | null>()
 	const missing = [...new Set(keys)].filter((key) => {
@@ -58,9 +56,7 @@ export async function getForYouDetails(
 		...card,
 		overview: overviews.get(card.key) ?? null,
 	}))
-	const localized = ctx.language
-		? await overlayTitles(canonical, ctx.language)
-		: canonical
+	const localized = ctx.language ? await overlayTitles(canonical, ctx.language) : canonical
 	const result = Object.fromEntries(
 		localized.map((card) => {
 			const { mediaType, tmdbId } = parseTitleKey(card.key)
@@ -72,6 +68,7 @@ export async function getForYouDetails(
 					overview: card.overview,
 					tagline: card.tagline,
 					services: card.services,
+					hint: card.streaming_hint,
 					title: card.title,
 					poster: card.poster_path,
 				},

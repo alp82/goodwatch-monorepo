@@ -18,8 +18,10 @@ import {
 } from "~/domain/my-shows"
 import { type UpcomingEpisode, firstUpcoming, soonestFirst } from "~/domain/new-episodes"
 import { getEpisodePresentation } from "~/server/episode-presentation.server"
+import { type StreamingHint, isOwnedHint } from "~/domain/streaming-hint"
 import { released as isReleased, utcDay } from "~/domain/tracking/machine"
 import { servicesFor } from "~/server/availability-index.server"
+import { streamingHintsFor } from "~/server/streaming-hints.server"
 import type { Taste } from "~/server/taste/index.server"
 import { getServiceList } from "~/server/title-cards.server"
 import { upcomingEpisodesQuery } from "~/server/tracking-sql"
@@ -71,6 +73,8 @@ export interface MyShowsStart extends ShowCard {
 	running: boolean
 	/** The first of the member's services that carries it; null when none does or while availability loads. */
 	service: string | null
+	/** The streaming hint for one of the member's services, while none of them carries it. */
+	hint?: StreamingHint
 }
 
 export interface MyShows {
@@ -465,6 +469,7 @@ async function showsOf(
 	const carried = viewer.services.length
 		? servicesFor(viewer.country, startKeys)
 		: startKeys.map(() => null)
+	const hints = streamingHintsFor(viewer.country, startKeys)
 	const own = new Set(viewer.services)
 	const names = new Map((await getServiceList(viewer.services)).map((s) => [s.id, s.name]))
 	const serviceOf = (ids: number[] | null) => {
@@ -483,6 +488,8 @@ async function showsOf(
 		continue: orderContinue(rows(shows.continue)),
 		start: shows.start.map((row, i) => {
 			const show = catalog.get(row.id)
+			const service = serviceOf(carried[i])
+			const hint = hints.get(startKeys[i])
 			return {
 				...cardOf(row.id, show),
 				match: matchOf.get(row.id) ?? null,
@@ -490,7 +497,8 @@ async function showsOf(
 				episodes: show?.number_of_episodes ?? null,
 				episodeMinutes: show?.episode_runtime?.[0] ?? null,
 				running: isRunning(show?.status),
-				service: serviceOf(carried[i]),
+				service,
+				...(!service && hint && isOwnedHint(hint, viewer.services) ? { hint } : {}),
 			}
 		}),
 		pickUp: rows(shows.pickUp),

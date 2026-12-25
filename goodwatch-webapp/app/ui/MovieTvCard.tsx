@@ -39,6 +39,7 @@ import {
 	useState,
 } from "react"
 import type { RatingBadge } from "~/domain/age-content"
+import type { StreamingHint } from "~/domain/streaming-hint"
 import type { MovieDetails, TVDetails } from "~/server/details.server"
 import type { DiscoverResult } from "~/server/discover.server"
 import type { OnboardingResult } from "~/server/onboarding-media.server"
@@ -103,6 +104,8 @@ export interface CardTitle extends PresentedMedia {
 	goodwatch_overall_score_normalized_percent?: number | null
 	/** The title's services where the viewer watches; the card shows the viewer's own among them. */
 	streaming_links?: readonly ServiceOffer[] | null
+	/** Where a new show streams before `streaming_links` has it; the card shows it for the viewer's own services. */
+	streaming_hint?: StreamingHint | null
 }
 
 /** The Hidden titles page's card: the title is Not interested, and Undo takes that back. */
@@ -182,9 +185,8 @@ interface MovieTvCardProps {
 const plainClick = (event: React.MouseEvent) =>
 	event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
-type CardDetails = MovieTvCardProps["details"] & {
-	streaming_links?: readonly ServiceOffer[] | null
-}
+type CardDetails = MovieTvCardProps["details"] &
+	Pick<CardTitle, "streaming_links" | "streaming_hint">
 
 export function MovieTvCard({
 	details,
@@ -266,7 +268,7 @@ export function MovieTvCard({
 		goodwatch,
 		href,
 	])
-	const offers = (details as CardDetails).streaming_links
+	const { streaming_links: offers, streaming_hint: hint } = details as CardDetails
 	const { user } = useUser()
 	return (
 		<div
@@ -348,10 +350,11 @@ export function MovieTvCard({
 								{rating && (
 									<RatingMark rating={rating} className="mb-1 @min-[4.5rem]/card:hidden!" />
 								)}
-								{user && offers?.length ? (
+								{user && (offers?.length || hint) ? (
 									<Suspense fallback={null}>
 										<CardServiceLogos
 											offers={offers}
+											hint={hint}
 											newOn={newOn}
 											className={`mb-1 transition-opacity @min-[11rem]/card:mb-1.5 ${actions ? "can-hover:group-hover/card:opacity-0 can-hover:group-focus-within/card:opacity-0" : ""}`}
 										/>

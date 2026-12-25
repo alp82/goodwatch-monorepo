@@ -11,12 +11,10 @@ import type { Score } from "~/server/scores.server"
 import { type MediaType, createMediaKey } from "~/types/user-data"
 import { OwnerScore } from "~/ui/poster-card/OwnerScore"
 import { ScorePill } from "~/ui/poster-card/ScorePill"
-import {
-	type PillMark,
-	type TitleMarks,
-	pillMark,
-} from "~/ui/poster-card/pill-mark"
-import { type PosterService, ServiceLogos } from "~/ui/poster-card/services"
+import { type PillMark, type TitleMarks, pillMark } from "~/ui/poster-card/pill-mark"
+import type { RowService } from "~/server/row-services.server"
+import { ServiceLogos } from "~/ui/poster-card/services"
+import { HintMark } from "~/ui/streaming-hint/HintMark"
 
 const NO_MARKS: TitleMarks = {
 	score: null,
@@ -26,10 +24,7 @@ const NO_MARKS: TitleMarks = {
 }
 
 /** The viewer's marks for any title of the list, from one read of the member data. */
-export function useRowMarks(): (
-	mediaType: MediaType,
-	tmdbId: number,
-) => TitleMarks {
+export function useRowMarks(): (mediaType: MediaType, tmdbId: number) => TitleMarks {
 	const { data } = useUserData()
 	return useCallback(
 		(mediaType, tmdbId) => {
@@ -72,14 +67,9 @@ export function RowScores({
 	className?: string
 }) {
 	return (
-		<span
-			className={`flex shrink-0 items-center gap-2 ${className}`}
-			data-row-scores=""
-		>
+		<span className={`flex shrink-0 items-center gap-2 ${className}`} data-row-scores="">
 			<ScorePill goodwatch={goodwatch} score={score} mark={mark} size={size} />
-			{owner != null && (
-				<OwnerScore score={owner as Score} name={ownerName} size={size} />
-			)}
+			{owner != null && <OwnerScore score={owner as Score} name={ownerName} size={size} />}
 		</span>
 	)
 }
@@ -90,18 +80,12 @@ export function RowLogos({
 	newOn,
 	max = 2,
 }: {
-	services: readonly PosterService[] | null | undefined
+	services: readonly RowService[] | null | undefined
 	newOn?: number | null
 	max?: number
 }) {
 	if (!services?.length) return null
-	return (
-		<ServiceLogos
-			services={services}
-			size="S"
-			max={max}
-			newOn={newOn}
-			className="shrink-0"
-		/>
-	)
+	const { hint } = services[0]
+	if (hint) return <HintMark hint={hint} className="shrink-0" />
+	return <ServiceLogos services={services} size="S" max={max} newOn={newOn} className="shrink-0" />
 }
