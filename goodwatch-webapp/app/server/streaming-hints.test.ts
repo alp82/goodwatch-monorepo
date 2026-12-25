@@ -5,7 +5,8 @@ import { test } from "node:test"
 import "./title-filter/test-alias.ts"
 
 const { titleKey } = await import("../utils/title-key.ts")
-const { claimsByTitle, withStreamingHint } = await import("./streaming-hints.server.ts")
+const { claimsByTitle, streamingHintsFor, withStreamingHint } =
+	await import("./streaming-hints.server.ts")
 
 const NOW = Date.parse("2026-12-25T19:00:00Z")
 // Timestamps as `query` returns them: dates, not numbers.
@@ -136,4 +137,28 @@ test("the first offer is the service's earliest in any country, and not its Amaz
 	assert.equal(first([[1899, "2026-12-16", "2026-12-18"]]), null)
 	assert.equal(first([[1899, "2026-12-16", "2026-12-25"]]), null)
 	assert.equal(first([[1899, "2026-12-16"]]), day("2026-12-25"))
+})
+
+test("a list gets the hints of its titles, by the services that carry each one", () => {
+	const key = titleKey("show", 224377)
+	const other = titleKey("show", 1)
+	const hintsFor = (country: string, carried: number[] | null) => {
+		const asked: number[][] = []
+		const hints = streamingHintsFor(country, [other, key], NOW, claims, (_, keys) => {
+			asked.push(keys)
+			return keys.map(() => carried)
+		})
+		return { names: [...hints].map(([k, hint]) => [k, hint.service.name]), asked }
+	}
+	assert.deepEqual(hintsFor("DE", []), { names: [[key, "HBO Max"]], asked: [[key]] })
+	assert.deepEqual(hintsFor("DE", [8]).names, [[key, "HBO Max"]], "another service carries it")
+	assert.deepEqual(hintsFor("DE", [1899]).names, [], "the same service carries it")
+	assert.deepEqual(hintsFor("CA", []).names, [])
+	assert.deepEqual(hintsFor("DE", null).names, [], "the country is loading")
+	assert.equal(streamingHintsFor("DE", [key], NOW, null).size, 0, "the hints are not loaded")
+	const elsewhere = new Map([
+		[key, (claims.get(key) ?? []).map((claim) => ({ ...claim, firstOffer: NOW - 5 * 86_400_000 }))],
+	])
+	const none = streamingHintsFor("DE", [key], NOW, elsewhere, (_, keys) => keys.map(() => []))
+	assert.equal(none.size, 0, "the service's first offer anywhere is over 4 days old")
 })

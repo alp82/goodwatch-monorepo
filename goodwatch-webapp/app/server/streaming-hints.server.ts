@@ -3,7 +3,13 @@
 // loaded: it never waits for them, and a missing table or a failed read means no hints and nothing else.
 import { familyOf } from "~/domain/new-on-services"
 import { serviceSite } from "~/domain/service-sites"
-import { type HintClaim, type HintType, streamingHint } from "~/domain/streaming-hint"
+import {
+	type HintClaim,
+	type HintType,
+	type StreamingHint,
+	streamingHint,
+} from "~/domain/streaming-hint"
+import { servicesFor } from "~/server/availability-index.server"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { query } from "~/utils/crate"
 import { lastGood } from "~/utils/last-good"
@@ -169,4 +175,30 @@ export function withStreamingHint<T extends MovieResult | ShowResult>(
 		now,
 	)
 	return hint ? { ...media, streaming_hint: hint } : media
+}
+
+/**
+ * The hints that hold in a country among these titles, for lists: a list knows which services carry a title, not its
+ * offers. No hints while the country's services load, since an offer may already have replaced one.
+ */
+export function streamingHintsFor(
+	country: string,
+	keys: readonly TitleKey[],
+	now = Date.now(),
+	claims: HintClaims | null = snapshot.peek(),
+	carriedBy: typeof servicesFor = servicesFor,
+): Map<TitleKey, StreamingHint> {
+	const claimed = claims?.size ? keys.filter((key) => claims.has(key)) : []
+	const hints = new Map<TitleKey, StreamingHint>()
+	if (!claims || !claimed.length) return hints
+	const services = carriedBy(country, claimed)
+	for (const [i, key] of claimed.entries()) {
+		const offers = services[i]?.map((id) => ({
+			streaming_service_id: id,
+			streaming_type: "flatrate",
+		}))
+		const hint = offers && streamingHint(claims.get(key) ?? [], { country, offers }, now)
+		if (hint) hints.set(key, hint)
+	}
+	return hints
 }
