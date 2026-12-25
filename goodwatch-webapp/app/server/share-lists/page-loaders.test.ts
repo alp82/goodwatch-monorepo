@@ -190,6 +190,24 @@ for (const [viewerId, unlisted, isOwner] of [
 		assert.deepEqual(data.ownerScores, isOwner ? null : { "movie:1": 7 })
 	})
 
+test("list loader: a row keeps the streaming hint for one of the member's own services", async () => {
+	const hinted = {
+		id: 1899,
+		name: "HBO Max",
+		logoPath: "/h",
+		hint: {
+			service: { id: 1899, ids: [384, 1899], name: "HBO Max", logo: "/h", site: null },
+			type: "flatrate" as const,
+			from: Date.UTC(2026, 11, 25),
+		},
+	}
+	const response = await createShareListPageLoader({
+		...listDeps("member"),
+		getOwnServices: async () => ({ "movie-1": [hinted] }),
+	})(args())
+	assert.deepEqual((await response.json()).services, { "movie:1": [hinted] })
+})
+
 const overview = (list: ListView["list"]) => {
 	const { collection, ...rest } = list
 	return {

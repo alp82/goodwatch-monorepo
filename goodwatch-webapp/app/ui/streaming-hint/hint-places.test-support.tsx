@@ -14,6 +14,7 @@ import { MyShowsPage } from "~/ui/my-shows/MyShowsPage"
 import { YourServiceLogos } from "~/ui/poster-card/services"
 import { FrameContext } from "~/ui/quick-view/QuickView"
 import { QuickViewCard } from "~/ui/quick-view/QuickViewCard"
+import { YourServices } from "~/ui/share-lists/YourServices"
 import { PremiereRow } from "~/ui/want-to-see/PremiereRow"
 import { AuthContext } from "~/utils/auth"
 
@@ -70,6 +71,7 @@ const draw = (node: ReactNode, services: string | null = "8,1899") =>
 const poster = (offers: (typeof NETFLIX)[], from = OUT) => (
 	<YourServiceLogos offers={offers} hint={hint(from)} />
 )
+const own = (from: number) => ({ id: 1899, name: "HBO Max", logoPath: "/h", hint: hint(from) })
 const card = (tmdb_id: number, title: string, from: number) =>
 	({
 		key: tmdb_id,
@@ -124,7 +126,7 @@ const upNext = (from: number) => (
 			} as unknown as MyShows
 		}
 		now={Date.UTC(2026, 11, 26)}
-		services={{ "show-1": [{ id: 1899, name: "HBO Max", logoPath: "/h", hint: hint(from) }] }}
+		services={{ "show-1": [own(from)] }}
 	/>
 )
 
@@ -138,9 +140,13 @@ console.log(
 			notTheirs: draw(poster([]), "8"),
 			guest: draw(poster([]), null),
 		},
-		row: draw(
-			<RowLogos services={[{ id: 1899, name: "HBO Max", logoPath: "/h", hint: hint(OUT) }]} />,
-		),
+		row: draw(<RowLogos services={[own(OUT)]} />),
+		shareList: {
+			out: draw(<YourServices services={[own(OUT)]} />),
+			before: draw(<YourServices services={[own(LATER)]} />),
+			offer: draw(<YourServices services={[{ ...own(OUT), hint: undefined }]} />),
+			none: draw(<YourServices services={[]} />),
+		},
 		quick: {
 			out: draw(quick([])),
 			before: draw(quick([], LATER)),

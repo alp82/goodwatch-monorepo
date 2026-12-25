@@ -38,6 +38,15 @@ test("a list row draws the logo and the tag", () => {
 	assert.equal(words(html.row), "Premiere")
 })
 
+test("a share list's row names the premiere on one's own service, and its day before", () => {
+	const { out, before, offer, none } = html.shareList
+	assert.match(out, /alt="HBO Max"/)
+	assert.equal(words(out), "On HBO Max Premiere")
+	assert.equal(words(before), "On HBO Max Premiere from December 25")
+	assert.equal(words(offer), "HBO Max")
+	assert.equal(words(none), "Not on your services")
+})
+
 test("the quick view names the hint in place of Not on your services", () => {
 	const { out, before, ownOffer, notTheirs, loading } = html.quick
 	assert.match(out, /alt="HBO Max"/)

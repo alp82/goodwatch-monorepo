@@ -15,7 +15,6 @@ import type { MetaFunction } from "@remix-run/node"
 import { Link, useLoaderData } from "@remix-run/react"
 import { useState } from "react"
 import { tastePath } from "~/domain/member-paths"
-import { hintWords } from "~/domain/streaming-hint"
 import { presentCatalogLoader } from "~/server/media-payload.server"
 import { ownServicesOf } from "~/server/row-services.server"
 import { ensureShareCard } from "~/server/share-card/images.server"
@@ -25,11 +24,9 @@ import { getListView } from "~/server/share-lists/store.server"
 import { listTalkPreview } from "~/server/talk/stream.server"
 import { ListComments } from "~/ui/talk/ListComments"
 import { getUserSettings } from "~/server/user-settings.server"
-import { RowLogos, RowScores, rowMark, useRowMarks } from "~/ui/list-row/RowScores"
+import { RowScores, rowMark, useRowMarks } from "~/ui/list-row/RowScores"
 import { CardFonts } from "~/ui/share-card/ScaledCard"
 import { SelectedCard } from "#selected-share-card"
-import { HintLogo } from "~/ui/streaming-hint/HintMark"
-import { PremiereTag } from "~/ui/streaming-hint/PremiereTag"
 import { titleFontPreload } from "~/ui/share-card/font-faces"
 import {
 	SHARE_CARD_DISPLAY_WIDTH,
@@ -40,6 +37,7 @@ import {
 } from "~/ui/share-card/links"
 import { type CardTitle, THEMES } from "~/ui/share-card/model"
 import { BackToLists, TAB_ROW_H } from "~/ui/share-lists/ListToolbar"
+import { YourServices } from "~/ui/share-lists/YourServices"
 import { getUserIdFromRequest } from "~/utils/auth"
 import { countryFlagUrl } from "~/utils/country-flag"
 import { titleToDashed } from "~/utils/helpers"
@@ -53,9 +51,6 @@ import { HERO_TIMING, START_AFTER_PAINT_WITH_BUTTON_REPLAY } from "~/utils/start
 
 export const handle = START_AFTER_PAINT_WITH_BUTTON_REPLAY
 export { pageHeaders as headers } from "~/utils/headers"
-
-// Logos shown per title before the rest collapse into "+N".
-const LOGOS_SHOWN = 3
 
 const canonicalLoader = createShareListPageLoader({
 	guardList,
@@ -272,8 +267,6 @@ export default function ShareListPage() {
 						<ol className="flex flex-col gap-2">
 							{items.map((item, i) => {
 								const marks = marksOf(item.type, Number(item.key.split(":")[1]))
-								const yours = services?.[item.key] ?? []
-								const hint = yours[0]?.hint
 								return (
 									<li
 										key={item.key}
@@ -322,28 +315,7 @@ export default function ShareListPage() {
 														.join(" · ")}
 												</p>
 											</div>
-											{services && (
-												<span className="flex min-w-0 items-center gap-1.5 text-xs text-gray-400">
-													{hint ? (
-														<>
-															<HintLogo hint={hint} />
-															<span className="truncate">{hintWords(hint)}</span>
-															<PremiereTag size="S" />
-														</>
-													) : (
-														<>
-															<RowLogos services={yours} max={LOGOS_SHOWN} />
-															<span className="truncate">
-																{yours.length === 1
-																	? yours[0].name
-																	: yours.length
-																		? null
-																		: "Not on your services"}
-															</span>
-														</>
-													)}
-												</span>
-											)}
+											{services && <YourServices services={services[item.key] ?? []} />}
 										</div>
 										<RowScores
 											goodwatch={item.score}
