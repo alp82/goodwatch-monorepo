@@ -26,10 +26,11 @@ import { WatchSection } from "~/ui/details/WatchSection"
 import { AtAGlance, glanceRowLabels } from "~/ui/details/at-a-glance/AtAGlance"
 import { EpisodeViewToggle } from "~/ui/details/episode-grid/episode-view"
 import { FingerprintSection } from "~/ui/details/fingerprint-section/FingerprintSection"
-import { NO_STREAMING_INFO, awaitsStreamingInfo, shownHint } from "~/ui/details/hero/countryOffers"
+import { NO_STREAMING_INFO, awaitsStreamingInfo } from "~/ui/details/hero/countryOffers"
 import { MoreLikeThis } from "~/ui/details/more-like-this/MoreLikeThis"
 import { ShareListsSection } from "~/ui/details/share-lists/ShareListsSection"
 import type { ShelfTitle } from "~/ui/details/more-like-this/shelf-data"
+import { hintDay } from "~/domain/streaming-hint"
 import { useStreamNames } from "~/ui/details/streaming"
 import { AT_A_GLANCE, subPagePath } from "~/ui/details/sub-page/paths"
 import { splitLead } from "~/ui/details/synopsis-fold"
@@ -138,24 +139,23 @@ export function useTitleSections(input: TitleSectionsInput): TitleSection[] {
 	const tracking = useEpisodeTracking(media)
 	const t = fingerprintInput(media)
 
-	const hint = shownHint(media)
-	const offersPeek = stream.length
+	const watchPeek = stream.length
 		? `Stream on ${shortList(
-				stream.map((s) => s.name),
+				// A title that is still to come names the day, after the services that have it now.
+				stream
+					.map((s) => ({ name: s.name, day: s.hint ? hintDay(s.hint) : null }))
+					.sort((a, b) => Number(a.day !== null) - Number(b.day !== null))
+					.map((s) => (s.day ? `${s.name} from ${s.day}` : s.name)),
 				3,
 			)}`
-		: rentBuy.length && !hint
+		: rentBuy.length
 			? `Rent or buy on ${shortList(
 					rentBuy.map((s) => s.name),
 					3,
 				)}`
-			: hint
-				? null
-				: awaitsStreamingInfo(media, country)
-					? NO_STREAMING_INFO
-					: `Not available in ${countryName(country)}`
-	const hintPeek = hint && stream.every((s) => s.name !== hint.name) ? hint.words : null
-	const watchPeek = [offersPeek, hintPeek].filter(Boolean).join(" · ")
+			: awaitsStreamingInfo(media, country)
+				? NO_STREAMING_INFO
+				: `Not available in ${countryName(country)}`
 
 	const episodesPeek = lengthWords(media) ?? ""
 	const essence = media.fingerprint?.essenceTags ?? []

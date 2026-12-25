@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process"
 import { test } from "node:test"
 import "./title-filter/test-alias.ts"
 
+const { titleKey } = await import("../utils/title-key.ts")
 const { claimsByTitle, withStreamingHint } = await import("./streaming-hints.server.ts")
 
 const NOW = Date.parse("2026-12-25T19:00:00Z")
@@ -13,6 +14,7 @@ const rows = [
 		media_tmdb_id: 224377,
 		source: "tvmaze",
 		streaming_service_ids: [384, 1899],
+		streaming_type: "flatrate" as const,
 		country_codes: ["DE", "US"],
 		premiered_at: Date.parse("2026-12-25"),
 	},
@@ -21,21 +23,32 @@ const rows = [
 		media_tmdb_id: 5,
 		source: "tvmaze",
 		streaming_service_ids: [999],
+		streaming_type: "flatrate" as const,
 		country_codes: ["DE"],
-		premiered_at: null,
+		premiered_at: Date.parse("2026-12-25"),
 	},
 ]
-const claims = claimsByTitle(rows, [{ tmdb_id: 1899, name: "HBO Max", logo: "/h" }])
+const claims = claimsByTitle(rows, [
+	{ tmdb_id: 384, name: "HBO Max", logo: "/old", order_by_country: { NL: 1 } },
+	{ tmdb_id: 1899, name: "HBO Max", logo: "/h", order_by_country: { DE: 1, US: 1 } },
+])
 const media = (tmdb_id = 224377, mediaType = "show") =>
 	({
 		mediaType,
-		details: { tmdb_id, first_air_date: "2026-12-25", release_date: "2026-12-25" },
+		details: { tmdb_id },
 		streaming_availabilities: [],
 	}) as unknown as Parameters<typeof withStreamingHint>[0]
 
 test("a title gets the hint of its country, under the service our catalog names", () => {
 	assert.deepEqual(withStreamingHint(media(), "DE", claims, NOW).streaming_hint, {
-		service: { id: 1899, name: "HBO Max", logo: "/h" },
+		service: {
+			id: 1899,
+			ids: [384, 1899],
+			name: "HBO Max",
+			logo: "/h",
+			site: "https://www.hbomax.com",
+		},
+		type: "flatrate",
 		from: Date.parse("2026-12-25"),
 	})
 	assert.equal(withStreamingHint(media(), "CA", claims, NOW).streaming_hint, undefined)
@@ -67,4 +80,22 @@ test("only the hints' own reader reads the hint table, so a hint can't count as 
 		files.filter((file) => !file.endsWith(".test.ts")),
 		["app/server/streaming-hints.server.ts"],
 	)
+})
+
+test("a service reads as the offers write it, its main entry before the tier with ads", () => {
+	const claim = (ids: number[], services: Parameters<typeof claimsByTitle>[1]) =>
+		claimsByTitle([{ ...rows[0], streaming_service_ids: ids }], services).get(
+			titleKey("show", 224377),
+		)?.[0].service
+	const many = { DE: 1, US: 1, FR: 1 }
+	const netflix = claim(
+		[8, 1796],
+		[
+			{ tmdb_id: 1796, name: "Netflix Standard with Ads", logo: "/ads", order_by_country: many },
+			{ tmdb_id: 8, name: "Netflix", logo: "/n", order_by_country: { DE: 1 } },
+		],
+	)
+	assert.deepEqual([netflix?.id, netflix?.name, netflix?.logo], [8, "Netflix", "/n"])
+	const prime = claim([119], [{ tmdb_id: 119, name: "Amazon Prime Video", logo: null }])
+	assert.deepEqual([prime?.name, prime?.logo], ["Prime", ""])
 })

@@ -1,4 +1,3 @@
-import { hintWords } from "~/domain/streaming-hint"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { regionName } from "~/utils/display-names"
 import {
@@ -99,18 +98,6 @@ export function awaitsStreamingInfo(media: Media, country: string, now = Date.no
 	const premiere = new Date(media.details.first_air_date).getTime()
 	if (Number.isNaN(premiere) || now - premiere > PREMIERE_LAG_MS) return false
 	return !media.streaming_countries?.counts[country]?.some((count) => count > 0)
-}
-
-/** The hint that holds in the country, as the page names it: "On HBO Max", "On HBO Max from December 25". */
-export function shownHint(
-	media: Media,
-	now = Date.now(),
-): (CountryService & { words: string }) | null {
-	const hint = media.streaming_hint
-	if (!hint) return null
-	const { id, name, logo } = hint.service
-	const label = brandName(getShorterProviderLabel(name))
-	return { id, name: label, logoPath: logo, words: hintWords(label, hint, now) }
 }
 
 export const plural = (count: number, word: string, words: string) =>

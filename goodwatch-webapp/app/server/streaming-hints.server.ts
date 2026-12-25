@@ -1,10 +1,12 @@
 // The streaming hints that f/sync/streaming_hints stores (docs/streaming-hints.md), read as one small table: a few
 // hundred titles at most. Like the title page's "What's new on" links, a request only reads the last hints this process
 // loaded: it never waits for them, and a missing table or a failed read means no hints and nothing else.
-import { type HintClaim, streamingHint } from "~/domain/streaming-hint"
+import { serviceSite } from "~/domain/service-sites"
+import { type HintClaim, type HintType, streamingHint } from "~/domain/streaming-hint"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { query } from "~/utils/crate"
 import { lastGood } from "~/utils/last-good"
+import { brandName, getShorterProviderLabel, ignoredProviders } from "~/utils/streaming-links"
 import { type TitleKey, titleKey } from "~/utils/title-key"
 
 const MAX_AGE_MS = 10 * 60_000
@@ -18,29 +20,49 @@ export interface HintRow {
 	media_tmdb_id: number
 	source: string
 	streaming_service_ids: number[]
+	streaming_type: HintType
 	country_codes: string[]
-	premiered_at: number | null
+	premiered_at: number
 }
+
+export interface CatalogService {
+	tmdb_id: number
+	name: string
+	logo: string | null
+	order_by_country?: Record<string, number> | null
+}
+
+/** The ids the offers show first ("Netflix" before its tier with ads), then the one that serves the most countries. */
+const mostUsedFirst = (a: CatalogService, b: CatalogService) =>
+	Number(ignoredProviders.includes(a.tmdb_id)) - Number(ignoredProviders.includes(b.tmdb_id)) ||
+	Object.keys(b.order_by_country ?? {}).length - Object.keys(a.order_by_country ?? {}).length ||
+	a.tmdb_id - b.tmdb_id
 
 /** The stored hints by title. A hint whose service our catalog doesn't name is left out. */
 export function claimsByTitle(
 	rows: readonly HintRow[],
-	services: readonly { tmdb_id: number; name: string; logo: string | null }[],
+	services: readonly CatalogService[],
 ): HintClaims {
 	const catalog = new Map(services.map((service) => [service.tmdb_id, service]))
 	const claims = new Map<TitleKey, HintClaim[]>()
 	for (const row of rows) {
-		const named = row.streaming_service_ids.flatMap((id) => {
-			const service = catalog.get(id)
-			return service ? [{ id, name: service.name, logo: service.logo ?? "" }] : []
-		})
-		if (!named.length) continue
+		const [service] = row.streaming_service_ids
+			.flatMap((id) => catalog.get(id) ?? [])
+			.sort(mostUsedFirst)
+		if (!service) continue
 		const key = titleKey(row.media_type, row.media_tmdb_id)
 		claims.set(key, [
 			...(claims.get(key) ?? []),
 			{
 				source: row.source,
-				services: named,
+				service: {
+					id: service.tmdb_id,
+					ids: row.streaming_service_ids,
+					name: brandName(getShorterProviderLabel(service.name)),
+					logo: service.logo ?? "",
+					site: serviceSite(service.tmdb_id),
+				},
+				type: row.streaming_type,
 				countries: row.country_codes,
 				premiere: row.premiered_at,
 			},
@@ -51,13 +73,14 @@ export function claimsByTitle(
 
 async function readClaims(): Promise<HintClaims> {
 	const rows = await query<HintRow>(
-		`SELECT media_type, media_tmdb_id, source, streaming_service_ids, country_codes, premiered_at
+		`SELECT media_type, media_tmdb_id, source, streaming_service_ids, streaming_type, country_codes,
+		        premiered_at
 		   FROM streaming_hint ORDER BY media_type, media_tmdb_id, source LIMIT 10000`,
 	)
 	const ids = [...new Set(rows.flatMap((row) => row.streaming_service_ids))]
 	const services = ids.length
-		? await query<{ tmdb_id: number; name: string; logo: string | null }>(
-				`SELECT tmdb_id, name, logo_path AS logo FROM streaming_service
+		? await query<CatalogService>(
+				`SELECT tmdb_id, name, logo_path AS logo, order_by_country FROM streaming_service
 				  WHERE tmdb_id IN (${ids.map(() => "?").join(",")}) LIMIT 10000`,
 				ids,
 			)
@@ -89,8 +112,6 @@ export function withStreamingHint<T extends MovieResult | ShowResult>(
 		found,
 		{
 			country,
-			premiere:
-				media.mediaType === "show" ? media.details.first_air_date : media.details.release_date,
 			offers: media.streaming_availabilities,
 		},
 		now,

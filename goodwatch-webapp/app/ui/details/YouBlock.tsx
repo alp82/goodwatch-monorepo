@@ -4,9 +4,12 @@
 import { ChevronRightIcon } from "@heroicons/react/24/outline"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { TmdbImage } from "~/ui/TmdbImage"
-import { NO_STREAMING_INFO, awaitsStreamingInfo, shownHint } from "~/ui/details/hero/countryOffers"
+import { NO_STREAMING_INFO, awaitsStreamingInfo } from "~/ui/details/hero/countryOffers"
+import { HintWords } from "~/ui/streaming-hint/HintWords"
+import { PremiereTag } from "~/ui/streaming-hint/PremiereTag"
 import { LIST, ROW } from "~/ui/details/page-ui"
 import { useStreamNames } from "~/ui/details/streaming"
+import type { WatchLink } from "~/ui/streaming-hint/watch-links"
 import { countryName } from "~/ui/details/title-words"
 import { TitleControl } from "~/ui/title-actions/TitleControl"
 
@@ -23,11 +26,8 @@ function WatchRow({
 	onWatch: () => void
 }) {
 	const { stream, rentBuy } = useStreamNames(media, country)
-	// A hint stands beside other services' offers to stream, and comes before the ones to rent or buy.
-	const hint = shownHint(media)
-	const list = stream.length ? stream : hint ? [] : rentBuy
+	const list: WatchLink[] = stream.length ? stream : rentBuy
 	const first = list[0]
-	const logo = first ?? hint
 	const verb = stream.length
 		? "Stream on"
 		: rentBuy.some((s) => s.type === "rent")
@@ -36,14 +36,14 @@ function WatchRow({
 	return (
 		<button type="button" onClick={onWatch} className={`${ROW} h-12`}>
 			<span className="flex w-8 shrink-0 justify-center">
-				{logo ? (
+				{first ? (
 					<TmdbImage
 						kind="logo"
-						path={logo.logoPath}
+						path={first.logoPath}
 						width={28}
 						ratio={1}
 						alt=""
-						className={`h-7 w-7 rounded-md ${first?.owned ? "ring-2 ring-green-500" : "ring-1 ring-white/10"}`}
+						className={`h-7 w-7 rounded-md ${first.owned ? "ring-2 ring-green-500" : "ring-1 ring-white/10"}`}
 					/>
 				) : (
 					<span className="flex h-7 w-7 items-center justify-center rounded-md bg-white/[0.05] text-gray-500 ring-1 ring-white/10">
@@ -54,15 +54,16 @@ function WatchRow({
 			<span className="min-w-0 flex-1 truncate text-sm">
 				{first ? (
 					<>
-						<span className="text-gray-400">{verb} </span>
-						<span className="font-semibold text-white">{first.name}</span>
-						{list.length > 1 && <span className="text-gray-400"> +{list.length - 1}</span>}
-						{hint && list.every((s) => s.name !== hint.name) && (
-							<span className="text-gray-400"> · {hint.words}</span>
+						{first.hint ? (
+							<HintWords hint={first.hint} className="text-gray-400" />
+						) : (
+							<>
+								<span className="text-gray-400">{verb} </span>
+								<span className="font-semibold text-white">{first.name}</span>
+							</>
 						)}
+						{list.length > 1 && <span className="text-gray-400"> +{list.length - 1}</span>}
 					</>
-				) : hint ? (
-					<span className="font-semibold text-white">{hint.words}</span>
 				) : (
 					<span className="text-gray-300">
 						{awaitsStreamingInfo(media, country)
@@ -71,6 +72,7 @@ function WatchRow({
 					</span>
 				)}
 			</span>
+			{first?.hint && <PremiereTag />}
 			<ChevronRightIcon className="h-4 w-4 shrink-0 text-gray-500 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-gray-300" />
 		</button>
 	)

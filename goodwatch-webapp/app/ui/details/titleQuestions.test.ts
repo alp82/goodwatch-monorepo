@@ -153,22 +153,6 @@ test("a new show that streams only elsewhere so far has no streaming info yet he
 	)
 })
 
-test("a streaming hint answers in its own words, beside the services that have an offer", () => {
-	const hint = {
-		service: { id: 1899, name: "HBO Max", logo: "" },
-		from: Date.parse("2026-12-25"),
-	}
-	const none = { streaming_availabilities: [], streaming_hint: hint }
-	assert.equal(
-		answer(media(none, tropes), "stream")?.a,
-		"In the United States, Example is on HBO Max.",
-	)
-	assert.equal(
-		answer(media({ streaming_hint: hint }, tropes), "stream")?.a,
-		"In the United States, Example streams on Netflix. It is also on HBO Max.",
-	)
-})
-
 test("worth watching names the score as the ring shows it, rounded down", () => {
 	assert.match(
 		answer(media({}, { ...tropes, goodwatch_overall_score_normalized_percent: 89.6 }), "worth")

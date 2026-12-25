@@ -5,7 +5,7 @@
 //   2. The services as a contained list, the whole row the link, the member's own first and marked. Each row has a
 //      faint glow of its service's color behind the logo, and an "Open ↗" mark that reads as a button.
 //   3. Quieter rows under the list: "Also streaming in N other countries" and "What's new on Netflix" (#489).
-// A streaming hint (domain/streaming-hint.ts) is a row in the list without a link: another source's claim, not an offer.
+// A streaming hint is a row in the list with the tag "Premiere" (domain/streaming-hint.ts).
 // A country without the offer names the countries that have it, each a way to switch.
 // An address with #streaming lands here; arriving from the TV's Watch key, the block glows once (useStreamingGlow).
 import {
@@ -18,6 +18,7 @@ import {
 import { Link } from "@remix-run/react"
 import { useMemo, useRef, useState } from "react"
 import { brandOfService, servicePath } from "~/domain/new-on-services"
+import { hintDay, hintSite, siteLabel } from "~/domain/streaming-hint"
 import type { NewPagesHere } from "~/server/new-on-services-page.server"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { useProductExposure } from "~/telemetry/useProductAnalytics"
@@ -31,24 +32,20 @@ import {
 	awaitsStreamingInfo,
 	countriesWithOffers,
 	plural,
-	shownHint,
 	topCountries,
 } from "~/ui/details/hero/countryOffers"
 import { useStreamingGlow } from "~/ui/details/hero/useStreamingGlow"
 import { LIST, ROW } from "~/ui/details/page-ui"
 import { useOwnedProviderIds } from "~/ui/details/streaming"
+import { HintSite } from "~/ui/streaming-hint/HintSite"
+import { PremiereTag } from "~/ui/streaming-hint/PremiereTag"
+import { type WatchLink, withHint } from "~/ui/streaming-hint/watch-links"
 import { useMediaPreference } from "~/ui/media-preference/MediaPreference"
 import { preloadPreferenceDialog } from "~/ui/media-preference/PreferencePair"
 import { SERVICES_PATH } from "~/ui/settings/paths"
 import { countryFlagUrl } from "~/utils/country-flag"
 import { regionName } from "~/utils/display-names"
-import {
-	OFFER_TABS,
-	type OfferTab,
-	type StreamingLink,
-	TAB_TYPES,
-	streamingLinks,
-} from "~/utils/streaming-links"
+import { OFFER_TABS, type OfferTab, TAB_TYPES, streamingLinks } from "~/utils/streaming-links"
 import { useReplayedTap } from "~/utils/useReplayedTap"
 
 type Media = MovieResult | ShowResult
@@ -115,14 +112,16 @@ export function WatchSection({
 	const byTab = useMemo(
 		() =>
 			Object.fromEntries(
-				OFFER_TABS.map((t) => [t, streamingLinks(media, country, TAB_TYPES[t], owned)]),
-			) as Record<OfferTab, StreamingLink[]>,
+				OFFER_TABS.map((t) => {
+					const links = streamingLinks(media, country, TAB_TYPES[t], owned)
+					return [t, t === "flatrate" ? withHint(links, media, owned) : links]
+				}),
+			) as Record<OfferTab, WatchLink[]>,
 		[media, country, owned],
 	)
-	const streamHint = shownHint(media)
 	// Start on the first tab that has something, so a rent-only title doesn't open on an empty list.
 	const [type, setType] = useState<OfferTab>(
-		() => OFFER_TABS.find((t) => byTab[t].length || (t === "flatrate" && streamHint)) ?? "flatrate",
+		() => OFFER_TABS.find((t) => byTab[t].length) ?? "flatrate",
 	)
 	const [all, setAll] = useState(false)
 	const links = byTab[type]
@@ -134,17 +133,10 @@ export function WatchSection({
 			media_type: media.mediaType,
 			country,
 			offer_type: type,
-			result_count: links.length,
+			result_count: links.filter((l) => !l.hint).length,
 		},
 	)
 	const shown = all ? links : links.slice(0, SHOWN)
-	const hint = type === "flatrate" ? streamHint : null
-	const filled = links.length > 0 || hint !== null
-	// Beside the hint, an offer with the same short name is another service: "HBO Max Amazon Channel".
-	const nameOf = (l: StreamingLink) =>
-		(l.name === hint?.name &&
-			media.streaming_services.find((s) => s.tmdb_id === l.id)?.name.replace(/\s+/g, " ")) ||
-		l.name
 	const countries = useMemo(() => countriesWithOffers(media, type), [media, type])
 	const others = countries.filter((c) => c.code !== country)
 	const verb = OFFER_VERB[type]
@@ -242,82 +234,11 @@ export function WatchSection({
 				className={`mt-4 ${preview ? "opacity-40" : ""}`}
 				aria-busy={preview === "loading" || undefined}
 			>
-				{filled ? (
+				{links.length ? (
 					<ul className={SERVICES}>
-						{hint && (
-							<li className="relative isolate flex h-16 items-center gap-3 px-3">
-								<ServiceGlow id={hint.id} />
-								<TmdbImage
-									kind="logo"
-									path={hint.logoPath}
-									width={40}
-									ratio={1}
-									alt=""
-									className="h-10 w-10 shrink-0 rounded-lg ring-1 ring-white/10"
-								/>
-								<span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-white">
-									{hint.words}
-								</span>
-							</li>
-						)}
 						{shown.map((l) => (
 							<li key={l.id}>
-								<a
-									href={l.url}
-									target="_blank"
-									rel="noreferrer"
-									data-provider
-									data-product-event="streaming service clicked"
-									data-provider-id={l.id}
-									data-tmdb-id={media.details.tmdb_id}
-									data-media-type={media.mediaType}
-									data-country={country}
-									data-offer-type={l.type}
-									aria-description={`${TYPE_LABEL[l.type] ?? "Watch"} on ${l.name}${l.owned ? ", one of your services" : ""}. Opens ${l.name}`}
-									className={`${ROW} relative isolate h-16`}
-								>
-									<ServiceGlow id={l.id} />
-									<span className="relative shrink-0">
-										<TmdbImage
-											kind="logo"
-											path={l.logoPath}
-											width={40}
-											ratio={1}
-											alt=""
-											className={`h-10 w-10 rounded-lg ${l.owned ? "ring-2 ring-green-500" : "ring-1 ring-white/10"}`}
-										/>
-										{l.owned && (
-											<span
-												aria-hidden="true"
-												className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-green-500 text-black ring-2 ring-stone-950"
-											>
-												<CheckIcon className="h-3 w-3" />
-											</span>
-										)}
-									</span>
-									<span className="min-w-0 flex-1">
-										<span className="block truncate text-[15px] font-semibold text-white">
-											{nameOf(l)}
-										</span>
-										<span className="block truncate text-xs text-gray-400">
-											{TYPE_LABEL[l.type] ?? TAB_LABEL[type]}
-											{l.owned && (
-												<span className="font-semibold text-green-300"> · Your service</span>
-											)}
-										</span>
-									</span>
-									{/* Reads as a button; the whole row is the link. */}
-									<span
-										aria-hidden="true"
-										className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-3 text-[13px] font-semibold text-gray-200 ring-1 ring-white/15 transition-colors duration-150 group-hover:bg-white group-hover:text-black group-hover:ring-white group-active:scale-[.97]"
-									>
-										<span>
-											Open
-											<span className="max-sm:hidden"> {l.name.length <= 14 ? l.name : ""}</span>
-										</span>
-										<ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
-									</span>
-								</a>
+								<ServiceRow link={l} media={media} country={country} />
 							</li>
 						))}
 						{links.length > SHOWN && (
@@ -351,7 +272,7 @@ export function WatchSection({
 			</div>
 
 			{/* Other countries, and what's new on a service here: full rows on a faint card, so they read as pressable. */}
-			{filled && (others.length > 0 || newOn.length > 0) && (
+			{links.length > 0 && (others.length > 0 || newOn.length > 0) && (
 				<div className="mt-2.5 flex flex-col gap-1">
 					{others.length > 0 && (
 						<button
@@ -409,16 +330,98 @@ export function WatchSection({
 	)
 }
 
-/** The service's color, faint, behind its logo. */
-function ServiceGlow({ id }: { id: number }) {
+/**
+ * One service: the whole row is the link. A streaming hint (domain/streaming-hint.ts) looks the same, with its tag, and
+ * leads to the service's front page, once there is something to watch and when we know the address.
+ */
+function ServiceRow({
+	link: l,
+	media,
+	country,
+}: {
+	link: WatchLink
+	media: Media
+	country: string
+}) {
+	const day = l.hint ? hintDay(l.hint) : null
+	const site = l.hint ? hintSite(l.hint) : null
+	const row = (
+		<>
+			{/* The service's color, faint, behind its logo. */}
+			<span
+				aria-hidden="true"
+				className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-64 opacity-[.2] transition-opacity duration-150 group-hover:opacity-30"
+				style={{
+					background: `radial-gradient(70% 120% at 0% 50%, ${glowOf(l.id)}, transparent 70%)`,
+				}}
+			/>
+			<span className="relative shrink-0">
+				<TmdbImage
+					kind="logo"
+					path={l.logoPath}
+					width={40}
+					ratio={1}
+					alt=""
+					className={`h-10 w-10 rounded-lg ${l.owned ? "ring-2 ring-green-500" : "ring-1 ring-white/10"}`}
+				/>
+				{l.owned && (
+					<span
+						aria-hidden="true"
+						className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-green-500 text-black ring-2 ring-stone-950"
+					>
+						<CheckIcon className="h-3 w-3" />
+					</span>
+				)}
+			</span>
+			<span className="min-w-0 flex-1">
+				<span className="flex items-center gap-2">
+					<span className="truncate text-[15px] font-semibold text-white">{l.name}</span>
+					{l.hint && <PremiereTag />}
+				</span>
+				<span className="block truncate text-xs text-gray-400">
+					{day ? `From ${day}` : TYPE_LABEL[l.type]}
+					{l.owned && <span className="font-semibold text-green-300"> · Your service</span>}
+				</span>
+			</span>
+			{l.hint ? (
+				site && <HintSite site={site} within />
+			) : (
+				<span
+					aria-hidden="true"
+					className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-3 text-[13px] font-semibold text-gray-200 ring-1 ring-white/15 transition-colors duration-150 group-hover:bg-white group-hover:text-black group-hover:ring-white group-active:scale-[.97]"
+				>
+					<span>
+						Open
+						<span className="max-sm:hidden"> {l.name.length <= 14 ? l.name : ""}</span>
+					</span>
+					<ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
+				</span>
+			)}
+		</>
+	)
+	if (l.hint && !site)
+		return <div className={`${ROW} pointer-events-none relative isolate h-16`}>{row}</div>
 	return (
-		<span
-			aria-hidden="true"
-			className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-64 opacity-[.2] transition-opacity duration-150 group-hover:opacity-30"
-			style={{
-				background: `radial-gradient(70% 120% at 0% 50%, ${glowOf(id)}, transparent 70%)`,
-			}}
-		/>
+		<a
+			href={site ?? l.url}
+			target="_blank"
+			rel="noreferrer"
+			data-provider
+			data-product-event="streaming service clicked"
+			data-provider-id={l.id}
+			data-tmdb-id={media.details.tmdb_id}
+			data-media-type={media.mediaType}
+			data-country={country}
+			data-offer-type={l.hint ? "hint" : l.type}
+			aria-description={
+				site
+					? `Opens ${siteLabel(site)}`
+					: `${TYPE_LABEL[l.type] ?? "Watch"} on ${l.name}${l.owned ? ", one of your services" : ""}. Opens ${l.name}`
+			}
+			className={`${ROW} relative isolate h-16`}
+		>
+			{row}
+		</a>
 	)
 }
 

@@ -4,8 +4,10 @@ Our streaming offers list a new show one to three days after its premiere. Until
 streaming info yet". A **streaming hint** fills that gap: where another source says the show streams, such as "On HBO
 Max", or "On HBO Max from December 25" before the premiere.
 
-A hint is a claim and never an offer. It has no link, and it is stored apart from the offers, so it has no effect on
-filters (such as "on my services"), Newly available or notifications.
+A hint is a claim. It looks like an offer, with the tag "Premiere", and it leads to the service's front page
+("hbomax.com") instead of the show's own page. It never counts as an offer: it is stored apart from the offers, and has
+no effect on filters (such as "on my services"), Newly available, streaming changes, notifications, the title questions
+or the data for search engines.
 
 ## The rules
 
@@ -16,9 +18,11 @@ hint in a country. Every page asks it; `withStreamingHint` in `app/server/stream
   An HBO show gets "On HBO Max" in Germany and nothing in Canada, where Crave has HBO's shows. That HBO Max operates in a
   country isn't enough.
 - **End.** A hint ends in a country when the same service has an offer to stream there, or 30 days after the premiere.
-  Other services' offers stand beside it. An Amazon channel of the service is another service.
+  Other services' offers stand beside it. An Amazon channel of the service is another service, and keeps its full name
+  beside the hint.
 - **Day.** Our premiere day and the source's can differ. The later one counts, so a page never promises a show that
-  isn't there yet.
+  isn't there yet. Until that day a hint names it and has no link.
+- **Link.** `app/domain/service-sites.json` holds the front pages by service id. A service that isn't in it gets no link.
 
 ## Where hints come from
 
@@ -28,6 +32,7 @@ from now and has an IMDb or TheTVDB id. It looks each one up at TVmaze and write
 - The service is TVmaze's web channel, or its network for a show without one. It is matched to our catalog by name.
 - The countries come from our own offers of the last two years: where the service streams another show of one of the
   show's TMDB networks. If TVmaze names one country for the service, only that one can count.
+- Whether the row says "Subscription" or "Free" follows how the service mostly offers those other shows.
 - A lookup that fails keeps its row until the next run. A run with more than a tenth of its lookups failed raises.
 - TVmaze allows 20 calls in 10 seconds. The flow sends about one a second, so a run of 400 shows takes about 10 minutes.
 

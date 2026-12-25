@@ -2,16 +2,26 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../server/title-filter/test-alias.ts"
 
-const { hintWords, streamingHint } = await import("./streaming-hint.ts")
+const { hintSite, hintWords, isOwnedHint, siteLabel, streamingHint } =
+	await import("./streaming-hint.ts")
+const { serviceSite } = await import("./service-sites.ts")
+const sites = (await import("./service-sites.json", { with: { type: "json" } })).default
 
 const DAY = 86_400_000
 const PREMIERE = Date.parse("2026-12-25")
 const NOON = PREMIERE + DAY / 2
-const HBO_MAX = { id: 1899, name: "HBO Max", logo: "/hbo" }
+const service = (ids: number[], name: string) => ({
+	id: ids[0],
+	ids,
+	name,
+	logo: "/logo",
+	site: serviceSite(ids[0]),
+})
 /** Harry Potter, an HBO show: HBO Max has HBO's shows in Germany, Italy and the US, and Crave has them in Canada. */
 const potter = {
 	source: "tvmaze",
-	services: [HBO_MAX, { id: 384, name: "HBO Max", logo: "/old" }],
+	service: service([1899, 384], "HBO Max"),
+	type: "flatrate" as const,
 	countries: ["DE", "IT", "US"],
 	premiere: PREMIERE,
 }
@@ -20,10 +30,10 @@ const offer = (streaming_service_id: number, streaming_type = "flatrate") => ({
 	streaming_type,
 })
 const hint = (scope = {}, now = NOON, claims = [potter]) =>
-	streamingHint(claims, { country: "DE", premiere: PREMIERE, offers: [], ...scope }, now)
+	streamingHint(claims, { country: "DE", offers: [], ...scope }, now)
 
 test("a hint holds in the countries it names and in no other", () => {
-	assert.deepEqual(hint(), { service: HBO_MAX, from: PREMIERE })
+	assert.deepEqual(hint(), { service: potter.service, type: "flatrate", from: PREMIERE })
 	assert.equal(hint({ country: "CA" }), null)
 	assert.equal(hint({}, NOON, []), null)
 })
@@ -31,7 +41,7 @@ test("a hint holds in the countries it names and in no other", () => {
 test("the same service's own offer ends the hint in that country", () => {
 	assert.equal(hint({ offers: [offer(1899)] }), null)
 	assert.equal(hint({ offers: [offer(384, "ads")] }), null)
-	const netflix = { ...potter, services: [{ id: 8, name: "Netflix", logo: "/n" }] }
+	const netflix = { ...potter, service: service([8, 1796], "Netflix") }
 	assert.equal(hint({ offers: [offer(1796, "ads")] }, NOON, [netflix]), null)
 })
 
@@ -44,25 +54,35 @@ test("other services, the service's Amazon channel, and offers to buy leave the 
 test("a hint ends 30 days after the premiere", () => {
 	assert.ok(hint({}, PREMIERE + 30 * DAY + DAY / 2))
 	assert.equal(hint({}, PREMIERE + 31 * DAY), null)
-	assert.equal(hint({ premiere: null }), null)
-	assert.equal(hint({ premiere: "" }), null)
-	assert.ok(hint({ premiere: "2026-12-25" }))
 })
 
-test("before the premiere the words name the day, from that day on only the service", () => {
-	const words = (now: number, claims = [potter]) => {
-		const found = hint({}, now, claims)
-		return found && hintWords(found.service.name, found, now)
-	}
-	assert.equal(words(PREMIERE - 1), "On HBO Max from December 25")
-	assert.equal(words(PREMIERE), "On HBO Max")
-	// The source has the show on the service two days later than its premiere elsewhere.
-	const later = [{ ...potter, premiere: PREMIERE + 2 * DAY }]
-	assert.equal(words(NOON, later), "On HBO Max from December 27")
-	assert.equal(words(PREMIERE + 2 * DAY, later), "On HBO Max")
-	assert.equal(
-		words(PREMIERE - 1, [{ ...potter, premiere: PREMIERE - 9 * DAY }]),
-		"On HBO Max from December 25",
-	)
-	assert.equal(words(NOON, [{ ...potter, premiere: null as never }]), "On HBO Max")
+test("the first claim that holds wins, so a source can be put before another", () => {
+	const manual = { ...potter, source: "manual", service: service([8], "Netflix") }
+	assert.equal(hint({}, NOON, [manual, potter])?.service.name, "Netflix")
+	assert.equal(hint({ offers: [offer(8)] }, NOON, [manual, potter])?.service.name, "HBO Max")
+})
+
+test("before the premiere the words name the day and there is no link", () => {
+	const found = hint()
+	assert.ok(found)
+	assert.equal(hintWords(found, PREMIERE - 1), "On HBO Max from December 25")
+	assert.equal(hintSite(found, PREMIERE - 1), null)
+	assert.equal(hintWords(found, PREMIERE), "On HBO Max")
+	assert.equal(hintSite(found, PREMIERE), "https://www.hbomax.com")
+})
+
+test("a hint is the member's own under any id of its service", () => {
+	const found = hint()
+	assert.ok(found)
+	assert.equal(isOwnedHint(found, [8, 384]), true)
+	assert.equal(isOwnedHint(found, [8, 1825]), false)
+})
+
+test("each listed service has one address, which a page can write short", () => {
+	const ids = sites.flatMap((row) => row.ids)
+	assert.equal(new Set(ids).size, ids.length)
+	for (const { site } of sites) assert.match(site, /^https:\/\/[a-z0-9.-]+(\/[a-z]+)?$/)
+	assert.equal(siteLabel("https://www.hbomax.com"), "hbomax.com")
+	assert.equal(siteLabel("https://www.bbc.co.uk/iplayer"), "bbc.co.uk/iplayer")
+	assert.equal(serviceSite(-1), null)
 })
