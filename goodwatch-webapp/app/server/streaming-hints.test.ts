@@ -99,3 +99,33 @@ test("a service reads as the offers write it, its main entry before the tier wit
 	const prime = claim([119], [{ tmdb_id: 119, name: "Amazon Prime Video", logo: null }])
 	assert.deepEqual([prime?.name, prime?.logo], ["Prime", ""])
 })
+
+test("the first offer is the service's earliest in any country, and not its Amazon channel's", () => {
+	const day = (date: string) => Date.parse(date)
+	const first = (offers: [service: number, on: string, title?: number][]) =>
+		claimsByTitle(
+			[rows[0]],
+			[{ tmdb_id: 1899, name: "HBO Max", logo: "/h" }],
+			offers.map(([streaming_service_id, on, media_tmdb_id = 224377]) => ({
+				media_type: "show" as const,
+				media_tmdb_id,
+				streaming_service_id,
+				first_on: day(on),
+			})),
+		).get(titleKey("show", 224377))?.[0].firstOffer
+	assert.equal(
+		first([
+			[1899, "2026-12-27"],
+			[384, "2026-12-26"],
+		]),
+		day("2026-12-26"),
+	)
+	assert.equal(
+		first([
+			[1825, "2026-12-25"],
+			[109, "2026-12-25"],
+		]),
+		null,
+	)
+	assert.equal(first([[1899, "2026-12-26", 5]]), null)
+})

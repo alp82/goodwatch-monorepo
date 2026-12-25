@@ -18,7 +18,8 @@ hint in a country. Every page asks it; `withStreamingHint` in `app/server/stream
   An HBO show gets "On HBO Max" in Germany and nothing in Canada, where Crave has HBO's shows. That HBO Max operates in a
   country isn't enough.
 - **End.** A hint ends in a country when the same service has an offer to stream there, or 30 days after the premiere.
-  Other services' offers stand beside it. An Amazon channel of the service is another service, and keeps its full name
+  Once the service has an offer in any country, the hint ends in the others 4 days after that first offer: a service
+  that starts a show in one country often doesn't have it in all. Other services' offers stand beside it. An Amazon channel of the service is another service, and keeps its full name
   beside the hint.
 - **Day.** Our premiere day and the source's can differ. The later one counts, so a page never promises a show that
   isn't there yet. Until that day a hint names it and has no link.
@@ -44,8 +45,10 @@ The servers read the table every 10 minutes into memory. A page never waits for 
 ### Known limits
 
 - One other show is enough to open a country, so a single stray offer of the service can open one too.
-- A service can hold a show in some countries and not in others where it has the network's other shows. The hint then
-  stays there until day 30.
+- A service can hold a show in some countries and not in others where it has the network's other shows. The hint is
+  wrong there until 4 days after the service's first offer.
+- The first offer's day comes from `availability_history` and covers stays that have ended. It is the day we first saw
+  the offer, so it can be a day or two after the service started the show.
 - The country rule needs another show of the network, so a network's first show gets no hint.
 
 ## License

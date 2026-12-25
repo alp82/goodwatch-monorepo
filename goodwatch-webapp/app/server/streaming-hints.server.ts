@@ -1,6 +1,7 @@
 // The streaming hints that f/sync/streaming_hints stores (docs/streaming-hints.md), read as one small table: a few
 // hundred titles at most. Like the title page's "What's new on" links, a request only reads the last hints this process
 // loaded: it never waits for them, and a missing table or a failed read means no hints and nothing else.
+import { familyOf } from "~/domain/new-on-services"
 import { serviceSite } from "~/domain/service-sites"
 import { type HintClaim, type HintType, streamingHint } from "~/domain/streaming-hint"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
@@ -32,6 +33,14 @@ export interface CatalogService {
 	order_by_country?: Record<string, number> | null
 }
 
+/** The first day a service had an offer to stream a title, in any country. */
+export interface FirstOfferRow {
+	media_type: "movie" | "show"
+	media_tmdb_id: number
+	streaming_service_id: number
+	first_on: number
+}
+
 /** The ids the offers show first ("Netflix" before its tier with ads), then the one that serves the most countries. */
 const mostUsedFirst = (a: CatalogService, b: CatalogService) =>
 	Number(ignoredProviders.includes(a.tmdb_id)) - Number(ignoredProviders.includes(b.tmdb_id)) ||
@@ -42,7 +51,11 @@ const mostUsedFirst = (a: CatalogService, b: CatalogService) =>
 export function claimsByTitle(
 	rows: readonly HintRow[],
 	services: readonly CatalogService[],
+	firstOffers: readonly FirstOfferRow[] = [],
 ): HintClaims {
+	const offersByTitle = Map.groupBy(firstOffers, (offer) =>
+		titleKey(offer.media_type, offer.media_tmdb_id),
+	)
 	const catalog = new Map(services.map((service) => [service.tmdb_id, service]))
 	const claims = new Map<TitleKey, HintClaim[]>()
 	for (const row of rows) {
@@ -51,6 +64,11 @@ export function claimsByTitle(
 			.sort(mostUsedFirst)
 		if (!service) continue
 		const key = titleKey(row.media_type, row.media_tmdb_id)
+		// The same service as the rule sees it: `familyOf`, so not its Amazon channel.
+		const family = new Set(row.streaming_service_ids.map(familyOf))
+		const days = (offersByTitle.get(key) ?? [])
+			.filter((offer) => family.has(familyOf(offer.streaming_service_id)))
+			.map((offer) => offer.first_on)
 		claims.set(key, [
 			...(claims.get(key) ?? []),
 			{
@@ -65,6 +83,7 @@ export function claimsByTitle(
 				type: row.streaming_type,
 				countries: row.country_codes,
 				premiere: row.premiered_at,
+				firstOffer: days.length ? Math.min(...days) : null,
 			},
 		])
 	}
@@ -85,7 +104,18 @@ async function readClaims(): Promise<HintClaims> {
 				ids,
 			)
 		: []
-	return claimsByTitle(rows, services)
+	// Every stay counts, also one that has ended since. The history's days are UTC midnights.
+	const titles = [...new Set(rows.map((row) => row.media_tmdb_id))]
+	const firstOffers = titles.length
+		? await query<FirstOfferRow>(
+				`SELECT media_type, media_tmdb_id, streaming_service_id, min(appeared_on) AS first_on
+				   FROM availability_history
+				  WHERE media_tmdb_id = ANY(?) AND streaming_type IN ('flatrate', 'free', 'ads')
+				  GROUP BY media_type, media_tmdb_id, streaming_service_id LIMIT 100000`,
+				[titles],
+			)
+		: []
+	return claimsByTitle(rows, services, firstOffers)
 }
 
 const snapshot = lastGood(readClaims, { maxAgeMs: MAX_AGE_MS, retryMs: RETRY_MS })

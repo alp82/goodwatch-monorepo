@@ -56,6 +56,20 @@ test("a hint ends 30 days after the premiere", () => {
 	assert.equal(hint({}, PREMIERE + 31 * DAY), null)
 })
 
+test("once the service has the show in any country, the hint ends in the others 4 days later", () => {
+	const germany = (firstOffer: number | null, now: number) =>
+		hint({}, now, [{ ...potter, firstOffer }])
+	assert.ok(germany(PREMIERE, PREMIERE + 4 * DAY + DAY / 2))
+	assert.equal(germany(PREMIERE, PREMIERE + 5 * DAY), null)
+	// The offer can come later than the premiere, and never makes a hint last past its 30 days.
+	assert.ok(germany(PREMIERE + 10 * DAY, PREMIERE + 14 * DAY))
+	assert.equal(germany(PREMIERE + 28 * DAY, PREMIERE + 31 * DAY), null)
+	assert.ok(germany(null, PREMIERE + 20 * DAY))
+	// In the country of the offer it ends at once.
+	const claims = [{ ...potter, firstOffer: PREMIERE }]
+	assert.equal(hint({ country: "US", offers: [offer(1899)] }, NOON, claims), null)
+})
+
 test("the first claim that holds wins, so a source can be put before another", () => {
 	const manual = { ...potter, source: "manual", service: service([8], "Netflix") }
 	assert.equal(hint({}, NOON, [manual, potter])?.service.name, "Netflix")
