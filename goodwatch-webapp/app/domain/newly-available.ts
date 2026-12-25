@@ -5,8 +5,8 @@
 // what the navigation is told and what it says are in domain/newly-available-signal.ts and
 // newly-available-words.ts (docs/implementation/tracking/newly-available/README.md).
 
-import { duplicateProviderMapping } from "~/utils/streaming-links"
-import { type TitleKey, parseTitleKey, titleKey } from "~/utils/title-key"
+import { duplicateProviderMapping } from "../utils/streaming-links.ts"
+import { type TitleKey, parseTitleKey, titleKey } from "../utils/title-key.ts"
 import type { Landings, NewOnServices } from "./newly-available-signal"
 
 // Duplicate service ids are one service: Amazon Video and the second Amazon Prime Video are Amazon Prime Video,
@@ -108,15 +108,8 @@ export function* firstSeenSteps(
 			let exact = open.some((stay) => stay.at === at && stay.exact === true)
 			// Descending starts join consecutive stays back to the oldest connected stay.
 			for (const closed of [...history].sort((a, b) => b.at - a.at)) {
-				if (
-					closed.droppedOn !== null &&
-					closed.at <= at &&
-					closed.droppedOn >= at - DAY_MS
-				) {
-					exact =
-						closed.at === at
-							? exact || closed.exact === true
-							: closed.exact === true
+				if (closed.droppedOn !== null && closed.at <= at && closed.droppedOn >= at - DAY_MS) {
+					exact = closed.at === at ? exact || closed.exact === true : closed.exact === true
 					at = closed.at
 					learnedAt = Math.min(learnedAt, closed.learnedAt)
 				}
@@ -126,10 +119,7 @@ export function* firstSeenSteps(
 					([previousService, previous]) =>
 						previousService !== service &&
 						previous.some(
-							(stay) =>
-								stay.droppedOn !== null &&
-								stay.at <= at &&
-								stay.droppedOn >= at - DAY_MS,
+							(stay) => stay.droppedOn !== null && stay.at <= at && stay.droppedOn >= at - DAY_MS,
 						),
 				)
 				.map(([id]) => id)
@@ -145,8 +135,7 @@ export function* firstSeenSteps(
 		earliest.set(key, times)
 	}
 	for (const [key, services] of earliest) {
-		for (const [service, landing] of services)
-			if (!(landing.at >= since)) services.delete(service)
+		for (const [service, landing] of services) if (!(landing.at >= since)) services.delete(service)
 		if (!services.size) earliest.delete(key)
 	}
 	return earliest
@@ -191,9 +180,7 @@ export function landingOn(
 	if (landing) landing.learnedAt = learnedAt
 	if (
 		landing &&
-		fresh
-			?.get(landing.service)
-			?.previousServices.some((service) => mine.has(service))
+		fresh?.get(landing.service)?.previousServices.some((service) => mine.has(service))
 	) {
 		return null
 	}
@@ -223,8 +210,7 @@ export function titlesThatCanLand(
 	const titles: TitleThatCanLand[] = []
 	for (const [key, added] of wishlist)
 		titles.push({ key, addedAt: watched.has(key) ? null : added.getTime() })
-	for (const key of watched)
-		if (!wishlist.has(key)) titles.push({ key, addedAt: null })
+	for (const key of watched) if (!wishlist.has(key)) titles.push({ key, addedAt: null })
 	return titles
 }
 
@@ -260,10 +246,7 @@ export function newlyAvailableOf(
 			rule.visits[mediaType] ?? Number.NEGATIVE_INFINITY,
 			addedAt ?? Number.NEGATIVE_INFINITY,
 		)
-		if (
-			landing.at >= Math.floor(rule.launch / DAY_MS) * DAY_MS &&
-			landing.learnedAt > after
-		)
+		if (landing.at >= Math.floor(rule.launch / DAY_MS) * DAY_MS && landing.learnedAt > after)
 			news[mediaType].push({
 				key,
 				tmdbId,
@@ -303,8 +286,7 @@ export function recentlyLandedOf(
 		launch: rule.launch,
 		visits: { movie: null, show: null },
 	})
-	const counts = ({ at }: Landed) =>
-		daysSinceLanding(at, rule.now) < LANDED_DAYS
+	const counts = ({ at }: Landed) => daysSinceLanding(at, rule.now) < LANDED_DAYS
 	return {
 		movies: landed.movies.filter(counts),
 		shows: landed.shows.filter(counts),

@@ -21,9 +21,9 @@ import {
 	firstSeenOf,
 	landingOn,
 	titlesThatCanLand,
-} from "./newly-available"
-import { withArticle } from "~/utils/country-article"
-import { duplicateProviderMapping } from "~/utils/streaming-links"
+} from "./newly-available.ts"
+import { withArticle } from "../utils/country-article.ts"
+import { duplicateProviderMapping } from "../utils/streaming-links.ts"
 
 const DAY_MS = 86_400_000
 
