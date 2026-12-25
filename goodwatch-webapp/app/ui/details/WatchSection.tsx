@@ -25,7 +25,9 @@ import { SegmentedTabs } from "~/ui/details/SegmentedTabs"
 import { UNDER_HEADERS } from "~/ui/details/header-height"
 import { LogoStack } from "~/ui/details/hero/LogoStack"
 import {
+	NO_STREAMING_INFO,
 	OFFER_VERB,
+	awaitsStreamingInfo,
 	countriesWithOffers,
 	plural,
 	topCountries,
@@ -81,8 +83,7 @@ const BRAND_GLOW: Record<string, string> = {
 	crunchyroll: "#f47521",
 	mubi: "#a8a29e",
 }
-const glowOf = (id: number) =>
-	BRAND_GLOW[brandOfService(id)?.slug ?? ""] ?? "#fcd34d"
+const glowOf = (id: number) => BRAND_GLOW[brandOfService(id)?.slug ?? ""] ?? "#fcd34d"
 /** Rows before "All N services". */
 const SHOWN = 5
 
@@ -112,10 +113,7 @@ export function WatchSection({
 	const byTab = useMemo(
 		() =>
 			Object.fromEntries(
-				OFFER_TABS.map((t) => [
-					t,
-					streamingLinks(media, country, TAB_TYPES[t], owned),
-				]),
+				OFFER_TABS.map((t) => [t, streamingLinks(media, country, TAB_TYPES[t], owned)]),
 			) as Record<OfferTab, StreamingLink[]>,
 		[media, country, owned],
 	)
@@ -137,10 +135,7 @@ export function WatchSection({
 		},
 	)
 	const shown = all ? links : links.slice(0, SHOWN)
-	const countries = useMemo(
-		() => countriesWithOffers(media, type),
-		[media, type],
-	)
+	const countries = useMemo(() => countriesWithOffers(media, type), [media, type])
 	const others = countries.filter((c) => c.code !== country)
 	const verb = OFFER_VERB[type]
 	const here = regionName(shownCountry)
@@ -160,12 +155,7 @@ export function WatchSection({
 			? links
 					.flatMap((l) => {
 						const brand = brandOfService(l.id)
-						if (
-							!brand ||
-							seen.has(brand.slug) ||
-							!newPages.brands.includes(brand.slug)
-						)
-							return []
+						if (!brand || seen.has(brand.slug) || !newPages.brands.includes(brand.slug)) return []
 						seen.add(brand.slug)
 						return [{ brand, logoPath: l.logoPath }]
 					})
@@ -210,11 +200,7 @@ export function WatchSection({
 					aria-label={`${shownCountry}. Country: ${here}. Change`}
 					className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-sm text-gray-300 hover:bg-white/5 hover:text-white disabled:cursor-wait disabled:opacity-50 sm:gap-2 sm:px-2"
 				>
-					<img
-						src={countryFlagUrl(shownCountry)}
-						alt=""
-						className="h-3 rounded-[1px]"
-					/>
+					<img src={countryFlagUrl(shownCountry)} alt="" className="h-3 rounded-[1px]" />
 					<span className="max-sm:hidden">{here}</span>
 					<span className="font-semibold sm:hidden">{shownCountry}</span>
 					<ChevronDownIcon className="h-4 w-4 text-gray-500" />
@@ -235,10 +221,7 @@ export function WatchSection({
 						aria-label="Set your services"
 						className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm text-gray-400 transition-colors duration-150 hover:bg-white/5 hover:text-white max-sm:-mr-2 max-sm:w-9 max-sm:justify-center"
 					>
-						<Cog6ToothIcon
-							className="h-5 w-5 text-gray-400 sm:hidden"
-							aria-hidden="true"
-						/>
+						<Cog6ToothIcon className="h-5 w-5 text-gray-400 sm:hidden" aria-hidden="true" />
 						<span className="max-sm:hidden">Set your services</span>
 						<ChevronRightIcon className="h-4 w-4 text-gray-500 max-sm:hidden" />
 					</Link>
@@ -300,10 +283,7 @@ export function WatchSection({
 										<span className="block truncate text-xs text-gray-400">
 											{TYPE_LABEL[l.type] ?? TAB_LABEL[type]}
 											{l.owned && (
-												<span className="font-semibold text-green-300">
-													{" "}
-													· Your service
-												</span>
+												<span className="font-semibold text-green-300"> · Your service</span>
 											)}
 										</span>
 									</span>
@@ -314,10 +294,7 @@ export function WatchSection({
 									>
 										<span>
 											Open
-											<span className="max-sm:hidden">
-												{" "}
-												{l.name.length <= 14 ? l.name : ""}
-											</span>
+											<span className="max-sm:hidden"> {l.name.length <= 14 ? l.name : ""}</span>
 										</span>
 										<ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
 									</span>
@@ -402,10 +379,7 @@ export function WatchSection({
 								/>
 							</span>
 							<span className="min-w-0 flex-1 truncate">
-								What's new on{" "}
-								<span className="font-semibold text-gray-200">
-									{brand.name}
-								</span>
+								What's new on <span className="font-semibold text-gray-200">{brand.name}</span>
 							</span>
 							<ChevronRightIcon className="h-4 w-4 shrink-0 text-gray-500 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-gray-300" />
 						</Link>
@@ -437,13 +411,13 @@ function NotHere({
 	onAll: () => void
 }) {
 	const top = topCountries(media, type, country)
-	const others = countriesWithOffers(media, type).filter(
-		(c) => c.code !== country,
-	)
+	const others = countriesWithOffers(media, type).filter((c) => c.code !== country)
 	if (!top.length)
 		return (
 			<p className="text-[15px] text-gray-300">
-				Not {verb} in any country yet.
+				{type === "flatrate" && awaitsStreamingInfo(media)
+					? `${NO_STREAMING_INFO}.`
+					: `Not ${verb} in any country yet.`}
 			</p>
 		)
 	return (
@@ -460,11 +434,7 @@ function NotHere({
 							onClick={() => onChoose(c.code)}
 							className={`${ROW} h-14 disabled:cursor-wait`}
 						>
-							<img
-								src={countryFlagUrl(c.code)}
-								alt=""
-								className="h-4 rounded-[1px]"
-							/>
+							<img src={countryFlagUrl(c.code)} alt="" className="h-4 rounded-[1px]" />
 							<span className="min-w-0 flex-1 truncate text-[15px] font-medium text-white">
 								{c.name}
 							</span>

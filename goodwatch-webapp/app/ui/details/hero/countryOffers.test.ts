@@ -2,7 +2,8 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import "../../../server/title-filter/test-alias.ts"
 
-const { countriesWithOffers, topCountries } = await import("./countryOffers.ts")
+const { awaitsStreamingInfo, countriesWithOffers, topCountries } =
+	await import("./countryOffers.ts")
 const { servicesByCountry } = await import("../../../utils/streaming-links.ts")
 
 const media = {
@@ -93,8 +94,23 @@ test("services per country put the free offers under stream and keep one service
 		streaming_type: streaming_type as string,
 		streaming_service_id: streaming_service_id as number,
 	}))
-	assert.deepEqual(
-		[...servicesByCountry(offers, catalog)],
-		[["US", [[4, 8], [2], []]]],
-	)
+	assert.deepEqual([...servicesByCountry(offers, catalog)], [["US", [[4, 8], [2], []]]])
+})
+
+test("a show without offers anywhere awaits streaming info until 30 days after its premiere", () => {
+	const now = Date.parse("2026-12-25T19:00:00Z")
+	const show = (first_air_date: string | null, counts = {}) =>
+		({
+			mediaType: "show",
+			details: { tmdb_id: 1, first_air_date },
+			streaming_countries: { counts, top: {} },
+		}) as unknown as typeof media
+	assert.equal(awaitsStreamingInfo(show("2026-12-25"), now), true)
+	assert.equal(awaitsStreamingInfo(show("2027-01-10"), now), true)
+	assert.equal(awaitsStreamingInfo(show("2026-11-26"), now), true)
+	assert.equal(awaitsStreamingInfo(show("2026-11-20"), now), false)
+	assert.equal(awaitsStreamingInfo(show(null), now), false)
+	// Listed somewhere: the source knows the show, so "Not streaming in Germany" holds.
+	assert.equal(awaitsStreamingInfo(show("2026-12-25", { US: [1, 0, 0] }), now), false)
+	assert.equal(awaitsStreamingInfo(media, now), false)
 })

@@ -26,10 +26,7 @@ export interface CountryCount {
 export type CountryService = { id: number; name: string; logoPath: string }
 
 /** The countries that have the title for the tab, most services first, then by name. */
-export function countriesWithOffers(
-	media: Media,
-	tab: OfferTab,
-): CountryCount[] {
+export function countriesWithOffers(media: Media, tab: OfferTab): CountryCount[] {
 	return rankCountries(media.streaming_countries?.counts ?? {}, tab)
 }
 
@@ -55,9 +52,7 @@ export function topCountries(
 	tab: OfferTab,
 	current: string,
 ): (CountryCount & { services: CountryService[] })[] {
-	const catalog = new Map(
-		(media.streaming_services ?? []).map((s) => [s.tmdb_id, s]),
-	)
+	const catalog = new Map((media.streaming_services ?? []).map((s) => [s.tmdb_id, s]))
 	return (media.streaming_countries?.top[tab] ?? [])
 		.filter((c) => c.country_code !== current)
 		.slice(0, 3)
@@ -86,6 +81,23 @@ export function toServices(
 				]
 			: []
 	})
+}
+
+/** How long after a show's premiere missing offers more likely mean the source is late than that it isn't streaming. */
+const PREMIERE_LAG_MS = 30 * 24 * 60 * 60 * 1000
+
+export const NO_STREAMING_INFO = "No streaming info yet"
+
+/**
+ * True for a show that is about to premiere or did so in the last 30 days, while no country has any offer. The offer
+ * source often lists a show days after its premiere, so "Not streaming" would claim more than is known.
+ */
+export function awaitsStreamingInfo(media: Media, now = Date.now()): boolean {
+	if (media.mediaType !== "show" || !media.details.first_air_date) return false
+	const premiere = new Date(media.details.first_air_date).getTime()
+	if (Number.isNaN(premiere) || now - premiere > PREMIERE_LAG_MS) return false
+	const counts = Object.values(media.streaming_countries?.counts ?? {})
+	return !counts.some((perTab) => perTab.some((count) => count > 0))
 }
 
 export const plural = (count: number, word: string, words: string) =>

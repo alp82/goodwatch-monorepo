@@ -4,6 +4,7 @@
 import { ChevronRightIcon } from "@heroicons/react/24/outline"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { TmdbImage } from "~/ui/TmdbImage"
+import { NO_STREAMING_INFO, awaitsStreamingInfo } from "~/ui/details/hero/countryOffers"
 import { LIST, ROW } from "~/ui/details/page-ui"
 import { useStreamNames } from "~/ui/details/streaming"
 import { countryName } from "~/ui/details/title-words"
@@ -16,7 +17,11 @@ function WatchRow({
 	media,
 	country,
 	onWatch,
-}: { media: Media; country: string; onWatch: () => void }) {
+}: {
+	media: Media
+	country: string
+	onWatch: () => void
+}) {
 	const { stream, rentBuy } = useStreamNames(media, country)
 	const list = stream.length ? stream : rentBuy
 	const first = list[0]
@@ -48,13 +53,13 @@ function WatchRow({
 					<>
 						<span className="text-gray-400">{verb} </span>
 						<span className="font-semibold text-white">{first.name}</span>
-						{list.length > 1 && (
-							<span className="text-gray-400"> +{list.length - 1}</span>
-						)}
+						{list.length > 1 && <span className="text-gray-400"> +{list.length - 1}</span>}
 					</>
 				) : (
 					<span className="text-gray-300">
-						Not streaming in {countryName(country)}
+						{awaitsStreamingInfo(media)
+							? NO_STREAMING_INFO
+							: `Not streaming in ${countryName(country)}`}
 					</span>
 				)}
 			</span>
@@ -67,7 +72,11 @@ export function YouBlock({
 	media,
 	country,
 	onWatch,
-}: { media: Media; country: string; onWatch: () => void }) {
+}: {
+	media: Media
+	country: string
+	onWatch: () => void
+}) {
 	return (
 		<div className="flex flex-col gap-2.5">
 			<TitleControl media={media} />
