@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { InboxLineView } from "../../domain/inbox.ts"
-import { weekWindow, weeklyContent } from "../../domain/weekly-email.ts"
+import { type WeeklyPremiere, weekWindow, weeklyContent } from "../../domain/weekly-email.ts"
 import { weeklyEmail } from "./weekly-email-html.ts"
 
 const window = weekWindow("2026-W51") as { start: number; end: number }
@@ -161,4 +161,24 @@ test("the headline only promises visible arrivals and both parts identify Wishli
 	assert.doesNotMatch(preheader + html + text, /Wildwood|Wishlist/)
 	for (const part of [html, text]) assert.match(part, /1 more arrival in/)
 	assert.match(render([arrival]).text, /It's on your Want to See list/)
+})
+
+test("a premiere stands among the arrivals with its tag, and is never one of those counted in the Inbox", () => {
+	const premiere: WeeklyPremiere = {
+		...arrival,
+		id: "available:show:224377",
+		at: at - 1000,
+		title: { name: "Harry Potter", poster: "/p.jpg" },
+		service: "HBO Max",
+		premiere: true,
+		serviceIds: [1899],
+	}
+	const lines = Array.from({ length: 7 }, (_, i) => ({ ...arrival, id: `available:movie:${i}` }))
+	const c = weeklyContent(lines, window, { premieres: [premiere] })
+	assert.ok(c)
+	const { html, text } = weeklyEmail(c, { site, offUrl })
+	assert.match(html, /Harry Potter<\/a> is on HBO Max now\. <span[^>]*>Premiere<\/span>/)
+	assert.equal(html.match(/>Premiere</g)?.length, 1)
+	assert.match(text, /- Premiere: Harry Potter is on HBO Max now\. It's on your Want to See list\./)
+	for (const part of [html, text]) assert.match(part, /And 2 more arrivals in/)
 })

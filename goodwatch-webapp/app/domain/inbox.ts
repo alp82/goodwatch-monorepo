@@ -276,6 +276,8 @@ export interface InboxLineView {
 	badge?: { id?: string; index: number; label: string }
 	title?: { name: string; poster: string | null }
 	service?: string
+	/** The brand of `service`, as one id for all its plans (`familyOf`). */
+	serviceId?: number
 	/** Recently landed also includes shows being watched or on hold. */
 	onWishlist?: boolean
 	about?: string

@@ -115,10 +115,25 @@ export function rangeLabel({ start, end }: WeekWindow) {
 
 export type Face = InboxLineView["actors"][number]
 
+/**
+ * A Want to See show that premiered on one of the member's services, by a streaming hint (docs/streaming-hints.md).
+ * Only the email tells it, in the shape of an arrival: it is never an Inbox line.
+ */
+export interface WeeklyPremiere extends InboxLineView {
+	premiere: true
+	/** The ids the service's own offer can arrive under, as `serviceId` has them. */
+	serviceIds: readonly number[]
+}
+
+export const isPremiere = (line: InboxLineView): line is WeeklyPremiere => "premiere" in line
+
+/** A premiere an earlier email told the member about. */
+export type ToldPremiere = Pick<WeeklyPremiere, "id" | "serviceIds">
+
 /** One week's email, part by part; each part is newest first. */
 export interface WeeklyContent {
 	window: WeekWindow
-	/** Wishlist titles that landed on the member's services. */
+	/** Wishlist titles that landed on the member's services, and premieres. */
 	arrivals: InboxLineView[]
 	/** Everyone who followed, gathered across the week's follow lines, and up to three faces to draw. */
 	followers: { handles: string[]; faces: Face[] }
@@ -135,12 +150,27 @@ export interface WeeklyContent {
 
 const FACES = 3
 
-/** The week's email, or null when nothing in it is worth sending. */
+/**
+ * The week's email, or null when nothing in it is worth sending. A show is told once: a premiere whose offer arrived
+ * in the same week is the arrival, and the offer of a premiere that an earlier email told (`told`) is left out.
+ */
 export function weeklyContent(
 	lines: readonly InboxLineView[],
 	window: WeekWindow,
+	{
+		premieres = [],
+		told = [],
+	}: { premieres?: readonly WeeklyPremiere[]; told?: readonly ToldPremiere[] } = {},
 ): WeeklyContent | null {
-	const week = lines
+	const news = lines.filter(
+		({ id, serviceId }) =>
+			serviceId === undefined || !told.some((t) => t.id === id && t.serviceIds.includes(serviceId)),
+	)
+	const known = new Set(told.map((t) => t.id))
+	const week = [
+		...news,
+		...premieres.filter((p) => !known.has(p.id) && !news.some((l) => l.id === p.id)),
+	]
 		.filter((l) => l.at >= window.start && l.at < window.end)
 		.sort((a, b) => b.at - a.at)
 	if (!week.length) return null
@@ -170,7 +200,13 @@ export function weeklyContent(
 export const QUIET_WEEK =
 	"A quiet week among members, but something you wanted landed on your services."
 
-export const visibleArrivals = (c: WeeklyContent) => c.arrivals.slice(0, 6)
+const ARRIVALS = 6
+
+/** The arrivals the email names. The rest are counted "in your Inbox", which has no premieres, so those all show. */
+export function visibleArrivals(c: WeeklyContent) {
+	let room = ARRIVALS - c.arrivals.filter(isPremiere).length
+	return c.arrivals.filter((l) => isPremiere(l) || room-- > 0)
+}
 
 const PREFIX = "GoodWatch Weekly · "
 const fits = (hook: string) => PREFIX.length + hook.length <= 40

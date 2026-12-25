@@ -16,6 +16,7 @@ import {
 	type Face,
 	QUIET_WEEK,
 	type WeeklyContent,
+	isPremiere,
 	rangeLabel,
 	type WeeklyDetails,
 	visibleArrivals,
@@ -173,6 +174,9 @@ function more(site: string, n: number, what: string) {
 
 // ---------- Parts ----------
 
+/** "Premiere" after the name of a show that premiered on the service: the pages' PremiereTag. */
+const premiereTag = `<span class="gw-pill" style="display:inline-block;padding:0 7px;border-radius:6px;background-color:${C.pill};${type(12, 20, 700)}color:${C.text};white-space:nowrap;">Premiere</span>`
+
 const arrivalNoun = (n: number) => (n === 1 ? "arrival" : "arrivals")
 
 function arrivalsPart(site: string, c: WeeklyContent) {
@@ -186,7 +190,7 @@ function arrivalsPart(site: string, c: WeeklyContent) {
 						46,
 						link(site, l.href, poster(l)),
 						P(
-							`${link(site, l.href, esc(l.title?.name ?? ""))} is on ${esc(l.service ?? "your services")} now.`,
+							`${link(site, l.href, esc(l.title?.name ?? ""))} is on ${esc(l.service ?? "your services")} now.${isPremiere(l) ? ` ${premiereTag}` : ""}`,
 							"padding-top:2px;",
 						) +
 							(l.onWishlist === false
@@ -379,7 +383,7 @@ function plain(site: string, c: WeeklyContent, offUrl: string, picks: readonly W
 		const shown = visibleArrivals(c)
 		for (const l of shown)
 			out.push(
-				`- ${l.title?.name} is on ${l.service ?? "your services"} now.${l.onWishlist === false ? "" : " It's on your Want to See list."} ${absolute(site, l.href)}`,
+				`- ${isPremiere(l) ? "Premiere: " : ""}${l.title?.name} is on ${l.service ?? "your services"} now.${l.onWishlist === false ? "" : " It's on your Want to See list."} ${absolute(site, l.href)}`,
 			)
 		const rest = c.arrivals.length - shown.length
 		if (rest) out.push(`And ${rest} more ${arrivalNoun(rest)} in your Inbox.`)

@@ -7,7 +7,10 @@
 import type { InboxLineView } from "../../domain/inbox.ts"
 import {
 	type WeekWindow,
+	type ToldPremiere,
 	type WeeklyContent,
+	type WeeklyPremiere,
+	isPremiere,
 	lastDays,
 	nextSendWeek,
 	weekKey,
@@ -74,9 +77,21 @@ export interface WeeklyDeps {
 	aiRating(userId: string, window: WeekWindow): Promise<"movie" | "show" | null>
 	picks(userId: string, week: string): Promise<WeeklyPick[]>
 	record(userId: string, week: string, keys: number[]): Promise<void>
+	/** The member's Want to See shows that premiered in the window on one of their services, by a streaming hint. */
+	premieres(userId: string, window: WeekWindow): Promise<WeeklyPremiere[]>
+	told: ToldLog
 	enabled(userId: string): Promise<boolean>
 	sent(userId: string, lines: number, kinds: string[]): Promise<void>
 	log: SentLog
+}
+
+/** The premieres the emails told each member about, so that the offer that follows isn't told as news. */
+export interface ToldLog {
+	/** From the weeks before `week`. */
+	before(userId: string, week: string): Promise<ToldPremiere[]>
+	add(userId: string, week: string, premieres: readonly WeeklyPremiere[]): Promise<void>
+	/** The week's email didn't go out. */
+	remove(userId: string, week: string): Promise<void>
 }
 
 type Execute = (
@@ -208,6 +223,20 @@ export const appWeeklyDeps: WeeklyDeps = {
 		const { historyStore } = await import("./weekly-picks.server.ts")
 		await historyStore.record(userId, week, keys)
 	},
+	async premieres(userId, window) {
+		return (await import("./weekly-premieres.server.ts")).weeklyPremieres(userId, window)
+	},
+	told: {
+		async before(userId, week) {
+			return (await import("./weekly-premieres.server.ts")).toldStore.before(userId, week)
+		},
+		async add(userId, week, premieres) {
+			return (await import("./weekly-premieres.server.ts")).toldStore.add(userId, week, premieres)
+		},
+		async remove(userId, week) {
+			return (await import("./weekly-premieres.server.ts")).toldStore.remove(userId, week)
+		},
+	},
 	log: crateSentLog(async (sql, args) =>
 		// Crate takes a null parameter as NULL; the driver's type leaves it out.
 		(await import("../../utils/crate.ts")).execute(sql, args as (string | number | Date)[]),
@@ -276,7 +305,20 @@ export async function weekFor(
 	deps: WeeklyDeps = appWeeklyDeps,
 	sendKey = nextSendWeek(window.end),
 ): Promise<RenderedWeek | null> {
-	const content = weeklyContent(await deps.lines(userId, window), window)
+	// Without these two reads the member still gets the rest of the week.
+	const [lines, premieres, told] = await Promise.all([
+		deps.lines(userId, window),
+		deps.premieres(userId, window).catch(() => {
+			console.warn("Weekly premieres unavailable")
+			return []
+		}),
+		deps.told.before(userId, sendKey).catch(() => {
+			console.warn("Weekly premiere history unavailable")
+			return null
+		}),
+	])
+	// Unknown history could repeat a premiere, so none is told.
+	const content = weeklyContent(lines, window, told ? { premieres, told } : {})
 	if (!content) return null
 	const offUrl = weeklyOffUrl(deps.site, userId, secretOf(deps))
 	let picks: WeeklyPick[] = []
@@ -358,6 +400,41 @@ async function deliver(message: WeeklyMessage, deps: WeeklyDeps, memberId?: stri
 
 export type SendResult = "sent" | "empty" | "failed" | "already" | "not-in-audience"
 
+/**
+ * Notes the week's premieres as told, before the send: an email that went out without the note would tell them again
+ * once their offers arrive. Without the note the week goes out without them.
+ */
+async function notePremieres(
+	userId: string,
+	week: string,
+	rendered: RenderedWeek,
+	window: WeekWindow,
+	deps: WeeklyDeps,
+) {
+	const premieres = rendered.content.arrivals.filter(isPremiere)
+	if (!premieres.length) return rendered
+	try {
+		await deps.told.add(userId, week, premieres)
+		return rendered
+	} catch {
+		console.warn("Weekly premieres left out: not noted")
+		return weekFor(userId, window, { ...deps, premieres: async () => [] }, week)
+	}
+}
+
+/** For an email that surely didn't go out. One that may have gone out keeps its note. */
+async function forgetPremieres(
+	userId: string,
+	week: string,
+	rendered: RenderedWeek | null,
+	deps: WeeklyDeps,
+) {
+	if (!rendered?.content.arrivals.some(isPremiere)) return
+	await deps.told
+		.remove(userId, week)
+		.catch(() => console.warn("Weekly premieres still noted as told"))
+}
+
 /** Send one member's week once: claim it in the sent log, then send, log it empty, or log the failure. */
 export async function sendWeek(
 	userId: string,
@@ -368,20 +445,23 @@ export async function sendWeek(
 	const window = weekWindow(week)
 	if (!window) throw new Error(`Not an ISO week: ${week}`)
 	if (!(await deps.log.claim(userId, week))) return "already"
-	let rendered: RenderedWeek | null
+	let rendered: RenderedWeek | null = null
 	let ok = false
 	let lines = 0
 	try {
 		rendered = await weekFor(userId, window, deps, week)
+		const to = rendered && (await deps.address(userId))
+		if (rendered && to) rendered = await notePremieres(userId, week, rendered, window, deps)
 		if (rendered) {
 			lines = lineCount(rendered.content)
-			const to = await deps.address(userId)
 			const delivered = !!to && (await deliver(messageOf(to, rendered), deps, userId))
 			// Keep the unresolved claim so pick history also treats this week as uncertain.
 			if (delivered === null) return "failed"
 			ok = delivered
+			if (!ok) await forgetPremieres(userId, week, rendered, deps)
 		}
 	} catch (error) {
+		await forgetPremieres(userId, week, rendered, deps)
 		await deps.log.finish(userId, week, "failed", lines)
 		throw error
 	}
@@ -392,7 +472,9 @@ export async function sendWeek(
 	if (ok) {
 		const c = rendered.content
 		const kinds = new Set(
-			[...c.arrivals, ...c.replies, ...c.reactions, ...c.badges].map((l) => l.kind),
+			[...c.arrivals, ...c.replies, ...c.reactions, ...c.badges].map((l) =>
+				isPremiere(l) ? "premiere" : l.kind,
+			),
 		)
 		if (c.memberLines > c.replies.length + c.reactions.length) kinds.add("follow")
 		await deps

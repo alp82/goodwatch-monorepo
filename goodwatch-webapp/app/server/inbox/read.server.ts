@@ -22,6 +22,7 @@ import {
 	lineOrder,
 	parseBadgeObject,
 } from "~/domain/inbox"
+import { familyOf } from "~/domain/new-on-services"
 import { hiddenFrom } from "~/server/community/block.server"
 import { followerIds, followingIds } from "~/server/community/follow.server"
 import { getRecentlyLanded } from "~/server/newly-available.server"
@@ -239,6 +240,7 @@ async function arrivals(request: Request, userId: string, now: number): Promise<
 				href: titlePath(t.mediaType, t.tmdbId, t.title),
 				title: { name: t.title, poster: t.poster_path },
 				service: t.service?.name ?? "your services",
+				serviceId: t.service ? familyOf(t.service.id) : undefined,
 				onWishlist: wishlist.has(titleKey(t.mediaType, t.tmdbId)),
 			}))
 	} catch (error) {

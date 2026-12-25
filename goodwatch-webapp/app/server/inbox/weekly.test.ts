@@ -1,7 +1,12 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { InboxLineView } from "../../domain/inbox.ts"
-import { lastDays, weekWindow } from "../../domain/weekly-email.ts"
+import {
+	type ToldPremiere,
+	type WeeklyPremiere,
+	lastDays,
+	weekWindow,
+} from "../../domain/weekly-email.ts"
 import {
 	type SentState,
 	type WeeklyDeps,
@@ -48,6 +53,8 @@ function deps({
 		aiRating: async () => null,
 		picks: async () => [],
 		record: async () => {},
+		premieres: async () => [],
+		told: { before: async () => [], add: async () => {}, remove: async () => {} },
 		env: {
 			FEEDBACK_STAFF_MEMBER_IDS: ` ${owner ?? "owner"} , staff-2`,
 			BETTER_AUTH_SECRET: secret,
@@ -593,4 +600,142 @@ test("delivery requires a live, verified, unblocked recipient looked up only by 
 		),
 		null,
 	)
+})
+
+// ---------- Premieres ----------
+
+const potter = (at = "2026-12-25T00:00:00Z"): WeeklyPremiere => ({
+	...arrival(at),
+	premiere: true,
+	serviceIds: [1899],
+})
+function arrival(at: string, serviceId = 1899): InboxLineView {
+	return {
+		id: "available:show:224377",
+		kind: "available",
+		at: Date.parse(at),
+		unread: false,
+		actors: [],
+		handles: [],
+		total: 0,
+		href: "/show/224377-harry-potter",
+		title: { name: "Harry Potter", poster: "/p.jpg" },
+		service: serviceId === 1899 ? "HBO Max" : "Netflix",
+		serviceId,
+		onWishlist: true,
+	}
+}
+
+/** A told log in memory, shared by the weeks of one test. */
+function toldLog() {
+	const rows: (ToldPremiere & { week: string })[] = []
+	return {
+		rows,
+		before: async (_: string, week: string) => rows.filter((r) => r.week < week),
+		add: async (_: string, week: string, premieres: readonly WeeklyPremiere[]) => {
+			rows.push(...premieres.map(({ id, serviceIds }) => ({ id, serviceIds, week })))
+		},
+		remove: async (_: string, week: string) => {
+			rows.splice(0, rows.length, ...rows.filter((r) => r.week !== week))
+		},
+	}
+}
+
+test("a premiere is told once: its own offer is no news in a later week", async () => {
+	const told = toldLog()
+	const first = deps({ week: [], premieres: async () => [potter()], told })
+	assert.equal(await sendWeek("owner", "2026-W53", first.d), "sent")
+	assert.match(first.sent[0].text, /Harry Potter is on HBO Max now/)
+	assert.deepEqual(told.rows, [
+		{ id: "available:show:224377", serviceIds: [1899], week: "2026-W53" },
+	])
+
+	const next = deps({ week: [arrival("2026-12-31T00:00:00Z")], told })
+	assert.equal(await sendWeek("owner", "2027-W01", next.d), "empty")
+	assert.equal(next.sent.length, 0)
+
+	const other = deps({ week: [arrival("2026-12-31T00:00:00Z", 8)], told })
+	assert.equal(await sendWeek("owner", "2027-W01", other.d), "sent")
+	assert.match(other.sent[0].text, /Harry Potter is on Netflix now/)
+})
+
+test("a premiere that moved to a later day isn't told again", async () => {
+	const told = toldLog()
+	const { d } = deps({ week: [], premieres: async () => [potter()], told })
+	await sendWeek("owner", "2026-W53", d)
+	const moved = deps({ week: [], premieres: async () => [potter("2026-12-31T00:00:00Z")], told })
+	assert.equal(await sendWeek("owner", "2027-W01", moved.d), "empty")
+})
+
+test("an offer that arrives in the premiere's week is one line, the arrival", async () => {
+	const told = toldLog()
+	const { d, sent } = deps({
+		week: [arrival("2026-12-27T00:00:00Z")],
+		premieres: async () => [potter()],
+		told,
+	})
+	assert.equal(await sendWeek("owner", "2026-W53", d), "sent")
+	assert.equal(sent[0].text.match(/Harry Potter is on HBO Max now/g)?.length, 1)
+	assert.doesNotMatch(sent[0].html, /Premiere/)
+	assert.deepEqual(told.rows, [])
+})
+
+test("a premiere waits for its day", async () => {
+	const { d } = deps({ week: [], premieres: async () => [potter("2026-12-30T00:00:00Z")] })
+	assert.equal(await sendWeek("owner", "2026-W53", d), "empty")
+})
+
+test("an email that surely didn't go out leaves the offer's arrival to be told; one that may have doesn't", async () => {
+	for (const [error, kept] of [
+		[Object.assign(new Error("no"), { responseCode: 550 }), 0],
+		[Object.assign(new Error("lost"), { code: "ETIMEDOUT" }), 1],
+	] as const) {
+		const told = toldLog()
+		const { d } = deps({
+			week: [],
+			premieres: async () => [potter()],
+			told,
+			send: async () => {
+				throw error
+			},
+		})
+		assert.equal(await sendWeek("owner", "2026-W53", d), "failed")
+		assert.equal(told.rows.length, kept)
+	}
+	const told = toldLog()
+	const { d } = deps({
+		week: [],
+		premieres: async () => [potter()],
+		told,
+		address: async () => null,
+	})
+	assert.equal(await sendWeek("owner", "2026-W53", d), "failed")
+	assert.equal(told.rows.length, 0)
+})
+
+test("premieres that can't be noted, or checked against the history, are left out of the email", async () => {
+	const broken = async () => {
+		throw new Error("no table")
+	}
+	for (const over of [{ add: broken }, { before: broken }]) {
+		const { d, sent } = deps({
+			premieres: async () => [potter()],
+			told: { ...toldLog(), ...over },
+			week: [{ ...follow, at: Date.parse("2026-12-25T10:00:00Z") }],
+		})
+		assert.equal(await sendWeek("owner", "2026-W53", d), "sent")
+		assert.doesNotMatch(sent[0].text, /Harry Potter/)
+		assert.match(sent[0].text, /followed you/)
+	}
+})
+
+test("the owner's test and a preview note nothing", async () => {
+	const told = toldLog()
+	const { d } = deps({
+		week: [],
+		premieres: async () => [potter("2026-12-13T00:00:00Z")],
+		told,
+	})
+	assert.deepEqual((await sendTest("owner", d)).sent, true)
+	assert.deepEqual(told.rows, [])
 })

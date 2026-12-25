@@ -164,6 +164,12 @@ restart, `server/auth/mail.server.ts:50-116`).
 },
 ```
 
+### `doc.user_weekly_premiere`
+
+The premieres a member's Weekly emails told by a streaming hint (`docs/streaming-hints.md`), so that the offer that
+follows isn't told again: `user_id`, `title_key`, `week` and `service_ids`, one row per member and title. Rows older than
+a year are deleted with the Inbox's.
+
 ### Settings
 
 Key/value rows in `user_setting` (`crate_schemas.py:867`), written through `setUserSettings`
@@ -179,8 +185,8 @@ Key/value rows in `user_setting` (`crate_schemas.py:867`), written through `setU
 
 ### Account deletion
 
-`deleteMemberData` (`server/account-deletion.server.ts:34`) deletes the member's `user_inbox` and `user_weekly_email`
-rows. Lines in other members' Inboxes where they were an actor drop them at read time (section 1), so no array rewrite
+`deleteMemberData` (`server/account-deletion.server.ts:34`) deletes the member's `user_inbox`, `user_weekly_email`
+and `user_weekly_premiere` rows. Lines in other members' Inboxes where they were an actor drop them at read time (section 1), so no array rewrite
 is needed.
 
 ## 3. Server
@@ -329,6 +335,8 @@ From the prototype's email mock:
   Fallback "Your week on GoodWatch".
 - Heading "Your week on GoodWatch", then sections in order: New followers, Replies, Reactions, Your Wishlist (Recently
   landed titles with `w92` posters), Badges. Button **Open your Inbox** (opens the site with the bell open).
+- A Want to See show that premiered in the week on one of the member's services by a streaming hint is among the newly
+  available titles, with the tag "Premiere". It follows the same switch (`inbox_available`) and isn't an Inbox line.
 - A week with only arrivals: "A quiet week among members, but something you wanted landed on your services." A week
   with nothing: no email.
 - Footer links **Choose what's in it** · **Turn it off**.

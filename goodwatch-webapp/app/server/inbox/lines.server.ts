@@ -5,9 +5,11 @@
 import { FOLLOW_REPEAT_DAYS, INBOX_KEEP_DAYS, type StoredKind, gatherId } from "~/domain/inbox"
 import { previousPickWeeks, weekKey } from "../../domain/weekly-email.ts"
 import { execute, query } from "~/utils/crate"
+import { toldPremieres } from "./weekly-premieres.ts"
 import { resetInboxCount } from "./count-cache.server"
 
 const DAY = 86_400_000
+const toldStore = toldPremieres(query, execute)
 
 export interface NewLine {
 	kind: StoredKind
@@ -143,9 +145,10 @@ export async function deleteInbox(userId: string) {
 	await execute("DELETE FROM doc.user_weekly_pick WHERE user_id = ?", [userId])
 	await execute("DELETE FROM doc.user_inbox WHERE user_id = ?", [userId])
 	await execute("DELETE FROM doc.user_weekly_email WHERE user_id = ?", [userId])
+	await toldStore.forget(userId)
 }
 
-/** Keep lines for a year and picks for the current and previous eight ISO weeks. */
+/** Keep lines and told premieres for a year, and picks for the current and previous eight ISO weeks. */
 export async function pruneInbox(now = Date.now()) {
 	await execute("REFRESH TABLE doc.user_inbox", [])
 	const result = await execute("DELETE FROM doc.user_inbox WHERE updated_at < ?", [
@@ -154,6 +157,7 @@ export async function pruneInbox(now = Date.now()) {
 	const weeks = previousPickWeeks(weekKey(now))
 	await execute("REFRESH TABLE doc.user_weekly_pick", [])
 	await execute("DELETE FROM doc.user_weekly_pick WHERE week < ?", [weeks[weeks.length - 1]])
+	await toldStore.prune(weekKey(now - INBOX_KEEP_DAYS * DAY))
 	return result
 }
 
