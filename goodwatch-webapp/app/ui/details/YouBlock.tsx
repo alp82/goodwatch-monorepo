@@ -51,7 +51,7 @@ function WatchRow({
 					</span>
 				)}
 			</span>
-			<span className="min-w-0 flex-1 truncate text-sm">
+			<span className={`min-w-0 flex-1 text-sm ${first?.hint ? "leading-tight" : "truncate"}`}>
 				{first ? (
 					<>
 						{first.hint ? (
