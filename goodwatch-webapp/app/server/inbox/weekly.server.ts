@@ -41,6 +41,12 @@ export function weeklyProduction(env: Record<string, string | undefined>) {
 	)
 }
 
+/**
+ * Whether members' Weekly emails tell premieres (docs/streaming-hints.md). Off until the owner has approved a test email
+ * with one. The owner's preview and test always have them.
+ */
+export const PREMIERES_IN_WEEKLY_EMAIL = false
+
 /** The account emails' sender (Q93). */
 const FROM = "GoodWatch <hello@goodwatch.app>"
 
@@ -77,6 +83,8 @@ export interface WeeklyDeps {
 	aiRating(userId: string, window: WeekWindow): Promise<"movie" | "show" | null>
 	picks(userId: string, week: string): Promise<WeeklyPick[]>
 	record(userId: string, week: string, keys: number[]): Promise<void>
+	/** `PREMIERES_IN_WEEKLY_EMAIL`: off, a member's email neither reads nor notes premieres. */
+	premieresInWeeklyEmail: boolean
 	/** The member's Want to See shows that premiered in the window on one of their services, by a streaming hint. */
 	premieres(userId: string, window: WeekWindow): Promise<WeeklyPremiere[]>
 	told: ToldLog
@@ -223,6 +231,7 @@ export const appWeeklyDeps: WeeklyDeps = {
 		const { historyStore } = await import("./weekly-picks.server.ts")
 		await historyStore.record(userId, week, keys)
 	},
+	premieresInWeeklyEmail: PREMIERES_IN_WEEKLY_EMAIL,
 	async premieres(userId, window) {
 		return (await import("./weekly-premieres.server.ts")).weeklyPremieres(userId, window)
 	},
@@ -435,12 +444,19 @@ async function forgetPremieres(
 		.catch(() => console.warn("Weekly premieres still noted as told"))
 }
 
+const withoutPremieres = (deps: WeeklyDeps): WeeklyDeps => ({
+	...deps,
+	premieres: async () => [],
+	told: { ...deps.told, before: async () => [] },
+})
+
 /** Send one member's week once: claim it in the sent log, then send, log it empty, or log the failure. */
 export async function sendWeek(
 	userId: string,
 	week: string,
-	deps: WeeklyDeps = appWeeklyDeps,
+	appDeps: WeeklyDeps = appWeeklyDeps,
 ): Promise<SendResult> {
+	const deps = appDeps.premieresInWeeklyEmail ? appDeps : withoutPremieres(appDeps)
 	if (!(await deps.enabled(userId))) return "not-in-audience"
 	const window = weekWindow(week)
 	if (!window) throw new Error(`Not an ISO week: ${week}`)
@@ -506,7 +522,8 @@ export async function sendWeek(
 
 /**
  * The owner's test (spec, The owner's test first): the owner's last 7 days to the owner's own address, as often as
- * the owner asks, outside the sent log. Anyone else is refused.
+ * the owner asks, outside the sent log and with premieres whatever `PREMIERES_IN_WEEKLY_EMAIL` says. Anyone else is
+ * refused.
  */
 export async function sendTest(
 	userId: string,

@@ -10,6 +10,8 @@ import {
 import {
 	type SentState,
 	type WeeklyDeps,
+	PREMIERES_IN_WEEKLY_EMAIL,
+	appWeeklyDeps,
 	crateSentLog,
 	sendTest,
 	sendWeek,
@@ -53,6 +55,7 @@ function deps({
 		aiRating: async () => null,
 		picks: async () => [],
 		record: async () => {},
+		premieresInWeeklyEmail: true,
 		premieres: async () => [],
 		told: { before: async () => [], add: async () => {}, remove: async () => {} },
 		env: {
@@ -738,4 +741,49 @@ test("the owner's test and a preview note nothing", async () => {
 	})
 	assert.deepEqual((await sendTest("owner", d)).sent, true)
 	assert.deepEqual(told.rows, [])
+})
+
+test("until the owner approves, no member's email tells or notes a premiere, and an offer's arrival is news as before", async () => {
+	assert.equal(PREMIERES_IN_WEEKLY_EMAIL, false)
+	assert.equal(appWeeklyDeps.premieresInWeeklyEmail, PREMIERES_IN_WEEKLY_EMAIL)
+	const never = async () => assert.fail("read or wrote a premiere")
+	const off = {
+		premieresInWeeklyEmail: false,
+		premieres: never,
+		told: { before: never, add: never, remove: never },
+	}
+	const alone = deps({ ...off, week: [] })
+	assert.equal(await sendWeek("owner", "2026-W53", alone.d), "empty")
+
+	// An email with the switch off is the one a member without premieres gets, to the letter.
+	const week = [
+		{ ...follow, at: Date.parse("2026-12-26T10:00:00Z") },
+		arrival("2026-12-27T00:00:00Z"),
+	]
+	const [before, now] = [deps({ week }), deps({ ...off, week })]
+	assert.equal(await sendWeek("owner", "2026-W53", before.d), "sent")
+	assert.equal(await sendWeek("owner", "2026-W53", now.d), "sent")
+	assert.deepEqual(now.sent, before.sent)
+	assert.match(now.sent[0].text, /Harry Potter is on HBO Max now/)
+
+	const failed = deps({
+		...off,
+		week,
+		send: async () => {
+			throw Object.assign(new Error("no"), { responseCode: 550 })
+		},
+	})
+	assert.equal(await sendWeek("owner", "2026-W53", failed.d), "failed")
+})
+
+test("the owner's test and preview show a premiere while members' emails don't", async () => {
+	const { d, sent, log } = deps({
+		premieresInWeeklyEmail: false,
+		week: [],
+		premieres: async () => [potter("2026-12-13T00:00:00Z")],
+	})
+	assert.match((await weekFor("owner", lastDays(d.now()), d))?.email.text ?? "", /Harry Potter/)
+	assert.equal((await sendTest("owner", d)).sent, true)
+	assert.match(sent[0].html, /Premiere/)
+	assert.equal(log.size, 0)
 })

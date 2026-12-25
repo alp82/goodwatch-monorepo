@@ -48,6 +48,10 @@ The Weekly email tells of a premiere once. `doc.user_weekly_premiere` notes the 
 goes out, and the arrival of the same service's offer is then left out of later emails. The arrival still stands in the
 Inbox and in Newly available. If the note can't be written or read, the email goes out without the premiere.
 
+Members' emails have no premieres while `PREMIERES_IN_WEEKLY_EMAIL` in `app/server/inbox/weekly.server.ts` is `false`:
+the owner approves a test email first. The preview and "Send it to me" on `/admin/weekly-email` always have them, and
+note nothing. To switch premieres on, set it to `true` and deploy.
+
 ## Where hints come from
 
 `f/sync/streaming_hints` (Windmill, daily at 05:00 UTC) takes every show that premieres between 30 days ago and 30 days
