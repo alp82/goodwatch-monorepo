@@ -1,69 +1,69 @@
 {
-	"urls": {
-		"https://goodwatch.app/": {
-			"date": "2026-12-19",
-			"hash": "17debafeb154fc6bcf5bfdeb89346cfc"
-		},
-		"https://goodwatch.app/about": {
-			"date": "2026-11-18",
-			"hash": "aa96cded2bbe766b5d596837712805eb"
-		},
-		"https://goodwatch.app/awards": {
-			"date": "2026-11-06",
-			"hash": "7524aec6872f985ef5c206715af16925"
-		},
-		"https://goodwatch.app/community": {
-			"date": "2026-12-22",
-			"hash": "6e072e765207e725cceb02f97d7ef85b"
-		},
-		"https://goodwatch.app/discover": {
-			"date": "2026-12-19",
-			"hash": "556a26da33f782179506aaf406de427f"
-		},
-		"https://goodwatch.app/hot": {
-			"date": "2026-12-12",
-			"hash": "e03af4f83ae12f16f542fc40f9dede35"
-		},
-		"https://goodwatch.app/how-it-works": {
-			"date": "2026-11-18",
-			"hash": "cfe4f9db02e890f197d72b38e23b69b8"
-		},
-		"https://goodwatch.app/map": {
-			"date": "2026-10-30",
-			"hash": "7051e1fe544b9b0cf6b33c0a0da626eb"
-		},
-		"https://goodwatch.app/movies": {
-			"date": "2026-12-19",
-			"hash": "9d9ebed22ab4cd10fa52fb075f5b11fd"
-		},
-		"https://goodwatch.app/movies/top": {
-			"date": "2026-12-19",
-			"hash": "44992dac7c65981e4a55fe30b7112843"
-		},
-		"https://goodwatch.app/shows": {
-			"date": "2026-12-19",
-			"hash": "9d9ebed22ab4cd10fa52fb075f5b11fd"
-		},
-		"https://goodwatch.app/shows/top": {
-			"date": "2026-12-19",
-			"hash": "44992dac7c65981e4a55fe30b7112843"
-		},
-		"https://goodwatch.app/stats": {
-			"date": "2026-11-15",
-			"hash": "cbfba7503c0d78d00f4af8bc1d90302b"
-		},
-		"https://goodwatch.app/streaming-changes": {
-			"date": "2026-12-14",
-			"hash": "97a12ab9c1117c304336a37cb8679c07"
-		},
-		"https://goodwatch.app/use-with-ai": {
-			"date": "2026-12-19",
-			"hash": "8ab88d316651d47ad20c673af567917a"
-		},
-		"https://goodwatch.app/yepwatch": {
-			"date": "2026-12-22",
-			"hash": "3aebd596dd0e705ec066a19c4db6429e"
-		}
-	},
-	"version": 1
+"urls": {
+"https://goodwatch.app/": {
+"date": "2026-12-19",
+"hash": "17debafeb154fc6bcf5bfdeb89346cfc"
+},
+"https://goodwatch.app/about": {
+"date": "2026-11-18",
+"hash": "aa96cded2bbe766b5d596837712805eb"
+},
+"https://goodwatch.app/awards": {
+"date": "2026-11-06",
+"hash": "7524aec6872f985ef5c206715af16925"
+},
+"https://goodwatch.app/community": {
+"date": "2026-12-22",
+"hash": "6e072e765207e725cceb02f97d7ef85b"
+},
+"https://goodwatch.app/discover": {
+"date": "2026-12-19",
+"hash": "556a26da33f782179506aaf406de427f"
+},
+"https://goodwatch.app/hot": {
+"date": "2026-12-12",
+"hash": "e03af4f83ae12f16f542fc40f9dede35"
+},
+"https://goodwatch.app/how-it-works": {
+"date": "2026-11-18",
+"hash": "cfe4f9db02e890f197d72b38e23b69b8"
+},
+"https://goodwatch.app/map": {
+"date": "2026-10-30",
+"hash": "7051e1fe544b9b0cf6b33c0a0da626eb"
+},
+"https://goodwatch.app/movies": {
+"date": "2026-12-19",
+"hash": "9d9ebed22ab4cd10fa52fb075f5b11fd"
+},
+"https://goodwatch.app/movies/top": {
+"date": "2026-12-19",
+"hash": "44992dac7c65981e4a55fe30b7112843"
+},
+"https://goodwatch.app/shows": {
+"date": "2026-12-19",
+"hash": "9d9ebed22ab4cd10fa52fb075f5b11fd"
+},
+"https://goodwatch.app/shows/top": {
+"date": "2026-12-19",
+"hash": "44992dac7c65981e4a55fe30b7112843"
+},
+"https://goodwatch.app/stats": {
+"date": "2026-11-15",
+"hash": "cbfba7503c0d78d00f4af8bc1d90302b"
+},
+"https://goodwatch.app/streaming-changes": {
+"date": "2026-12-14",
+"hash": "97a12ab9c1117c304336a37cb8679c07"
+},
+"https://goodwatch.app/use-with-ai": {
+"date": "2026-12-26",
+"hash": "646ab7f9021ab40650f74ed948f733ca"
+},
+"https://goodwatch.app/yepwatch": {
+"date": "2026-12-22",
+"hash": "3aebd596dd0e705ec066a19c4db6429e"
+}
+},
+"version": 1
 }
