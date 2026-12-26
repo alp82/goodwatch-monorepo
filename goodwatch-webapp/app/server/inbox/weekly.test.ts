@@ -683,6 +683,45 @@ test("an offer that arrives in the premiere's week is one line, the arrival", as
 	assert.deepEqual(told.rows, [])
 })
 
+test("a premiere is told exactly once, whatever day its offer arrives", async () => {
+	const DAY = 86_400_000
+	const told: Record<string, string> = {}
+	for (let offer = Date.parse("2026-12-26"); offer <= Date.parse("2027-01-08"); offer += DAY) {
+		const log = toldLog()
+		const mails: string[] = []
+		for (const week of ["2026-W53", "2027-W01", "2027-W02"]) {
+			// Sent on Wednesday at 14:00: the offer of that very day has ended the hint, and is the next week's news.
+			const { end } = weekWindow(week) as { end: number }
+			const arrived = offer < end + 14 * 3_600_000
+			const { d, sent } = deps({
+				week: arrived && offer < end ? [arrival(new Date(offer).toISOString())] : [],
+				premieres: async () => (arrived ? [] : [potter()]),
+				told: log,
+			})
+			await sendWeek("owner", week, d)
+			for (const { html } of sent)
+				mails.push(`${week} ${/Premiere/.test(html) ? "premiere" : "arrival"}`)
+		}
+		told[new Date(offer).toISOString().slice(5, 10)] = mails.join(", ")
+	}
+	assert.deepEqual(told, {
+		"12-26": "2026-W53 arrival",
+		"12-27": "2026-W53 arrival",
+		"12-28": "2026-W53 arrival",
+		"12-29": "2026-W53 arrival",
+		"12-30": "2027-W01 arrival",
+		"12-31": "2026-W53 premiere",
+		"01-01": "2026-W53 premiere",
+		"01-02": "2026-W53 premiere",
+		"01-03": "2026-W53 premiere",
+		"01-04": "2026-W53 premiere",
+		"01-05": "2026-W53 premiere",
+		"01-06": "2026-W53 premiere",
+		"01-07": "2026-W53 premiere",
+		"01-08": "2026-W53 premiere",
+	})
+})
+
 test("a premiere waits for its day", async () => {
 	const { d } = deps({ week: [], premieres: async () => [potter("2026-12-30T00:00:00Z")] })
 	assert.equal(await sendWeek("owner", "2026-W53", d), "empty")
@@ -743,9 +782,12 @@ test("the owner's test and a preview note nothing", async () => {
 	assert.deepEqual(told.rows, [])
 })
 
-test("until the owner approves, no member's email tells or notes a premiere, and an offer's arrival is news as before", async () => {
-	assert.equal(PREMIERES_IN_WEEKLY_EMAIL, false)
+test("members' emails tell premieres", () => {
+	assert.equal(PREMIERES_IN_WEEKLY_EMAIL, true)
 	assert.equal(appWeeklyDeps.premieresInWeeklyEmail, PREMIERES_IN_WEEKLY_EMAIL)
+})
+
+test("switched off, no member's email tells or notes a premiere, and an offer's arrival is news as before", async () => {
 	const never = async () => assert.fail("read or wrote a premiere")
 	const off = {
 		premieresInWeeklyEmail: false,
@@ -776,7 +818,7 @@ test("until the owner approves, no member's email tells or notes a premiere, and
 	assert.equal(await sendWeek("owner", "2026-W53", failed.d), "failed")
 })
 
-test("the owner's test and preview show a premiere while members' emails don't", async () => {
+test("the owner's test and preview show a premiere even when members' emails don't", async () => {
 	const { d, sent, log } = deps({
 		premieresInWeeklyEmail: false,
 		week: [],

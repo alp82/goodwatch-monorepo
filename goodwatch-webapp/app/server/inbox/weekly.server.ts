@@ -42,10 +42,9 @@ export function weeklyProduction(env: Record<string, string | undefined>) {
 }
 
 /**
- * Whether members' Weekly emails tell premieres (docs/streaming-hints.md). Off until the owner has approved a test email
- * with one. The owner's preview and test always have them.
+ * Whether members' Weekly emails tell premieres (docs/streaming-hints.md). The owner's preview and test always have them.
  */
-export const PREMIERES_IN_WEEKLY_EMAIL = false
+export const PREMIERES_IN_WEEKLY_EMAIL = true
 
 /** The account emails' sender (Q93). */
 const FROM = "GoodWatch <hello@goodwatch.app>"
