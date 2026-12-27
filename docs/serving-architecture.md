@@ -283,7 +283,7 @@ Each process serves its counters on a private port, and Alloy sends them to Graf
 - **The search roles' capacity on production** wasn't measured. The load run at 20 searches per second was removed from the checklist, because it would write history rows to production and could start paid calls. The figures come from a benchmark build.
 - **Whether a search role sees the visitor's address** in production isn't verified. The local proxy test shows it.
 - **The search roles' series in Grafana Cloud** weren't read after Alloy started to scrape them.
-- **Adding a search role on a worker host** has a runbook that isn't rehearsed: [search-role-runbook.md](search-role-runbook.md). The route to a second host isn't written or tested.
+- **Adding a search role on a worker host** was done once, for search role B on gw-worker5: [Two hosts](search-role-deploy.md#two-hosts).
 
 ### Deploys and data
 

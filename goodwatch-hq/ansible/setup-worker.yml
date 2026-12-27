@@ -138,7 +138,8 @@
     - name: Write the metrics settings
       copy:
         dest: "{{ repo }}/goodwatch-metrics/.env"
-        content: "{{ reference_files.results[2].content | b64decode | regex_replace('(?m)^VPS_INSTANCE_NAME=.*$', 'VPS_INSTANCE_NAME=gw-' ~ inventory_hostname) }}"
+        content: "{{ (reference_files.results[2].content | b64decode | regex_replace('(?m)^VPS_INSTANCE_NAME=.*$', 'VPS_INSTANCE_NAME=gw-' ~ inventory_hostname)).rstrip() }}
+          {%- for name, value in (metrics_env | default({})).items() %}{{ '\n' ~ name ~ '=' ~ value }}{% endfor %}{{ '\n' }}"
         mode: "0600"
       no_log: true
 

@@ -1,5 +1,5 @@
 [Unit]
-Description=Check the deployed GoodWatch page image on vector1
+Description=Check which GoodWatch release this host's search role must run
 
 [Timer]
 OnActiveSec=15s

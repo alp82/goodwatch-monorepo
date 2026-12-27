@@ -121,6 +121,17 @@ other_role_note() {
   echo "  Note: ${said:-This host has one role and .env names no other host. }No role answers searches while $1 is away."
 }
 
+# remove_old_images IMAGE COMMIT PREVIOUS: keeps the image that runs and the one before it. Only on a host without a
+# page instance: elsewhere Coolify cleans up, and other containers use the same images. A release is about 3 GB.
+remove_old_images() {
+  local image=$1 tag
+  [[ $(setting SEARCH_FOLLOW) == peer && -n $3 && $3 != "$2" ]] || return 0
+  for tag in $(docker image ls "$image" --format '{{.Tag}}'); do
+    [[ ! $tag =~ ^[0-9a-f]{40}$ || $tag == "$2" || $tag == "$3" ]] && continue
+    docker image rm "$image:$tag" > /dev/null 2>&1 && echo "  Removed the image of ${tag:0:8}" || true
+  done
+}
+
 deploy() {
   local commit=$1 image previous service index
   [[ $commit =~ ^[0-9a-f]{40}$ ]] || die "A commit is 40 hexadecimal characters: the image's tag is the full commit. Got \"$commit\"."
@@ -158,6 +169,7 @@ deploy() {
     fi
   done
   echo "${ROLES[*]} on ${commit:0:8}: done."
+  remove_old_images "$image" "$commit" "$previous"
 }
 
 status() {

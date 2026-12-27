@@ -18,6 +18,8 @@ set -u
 echo "$*" >> "$FAKE/calls"
 value() { sed -n "s/^$1=//p" .env | tail -n 1; }
 case "$1 ${2:-}" in
+  'image ls') cat "$FAKE/images" 2>/dev/null || true ;;
+  'image rm') ;;
   'pull -q') [[ ! -e $FAKE/pull-fails ]] || { echo 'manifest unknown' >&2; exit 1; } ;;
   'compose config') exit 0 ;;
   'compose up')
@@ -164,6 +166,11 @@ expect 'a host with role A refuses to start role B' 1 $? 'doesn.t run a role "b"
 check '  nothing was started' test ! -e "$FAKE/calls"
 reset b; echo 'SEARCH_PEER_URL=http://peer.example/health/ready' >> "$work/dir/.env"; run "$NEW"
 expect 'role B with role A ready on the other host' 0 $? 'search-b on 22222222: done' '!No role answers'
+reset b; printf 'SEARCH_FOLLOW=peer\n' >> "$work/dir/.env"; printf '%s\n' "$NEW" "$OLD" 3333333333333333333333333333333333333333 latest > "$FAKE/images"; run "$NEW"
+expect 'a host without a page instance removes older images' 0 $? 'Removed the image of 33333333'
+check '  and keeps the running one, the one before, and other tags' test "$(grep '^image rm' "$FAKE/calls")" = 'image rm registry.example/webapp:3333333333333333333333333333333333333333'
+reset a; printf 'SEARCH_FOLLOW=page\n' >> "$work/dir/.env"; echo 3333333333333333333333333333333333333333 > "$FAKE/images"; run "$NEW"
+check 'a host with a page instance removes no image' test "$(calls '^image rm')" = 0
 reset b; echo 'SEARCH_PEER_URL=http://peer.example/health/ready' >> "$work/dir/.env"; touch "$FAKE/peer-away"; run stop b
 expect 'stop b with the other host away says that no role answers' 0 $? 'Note: The role on the other host is not ready. No role answers searches while search-b is away'
 reset ''; sed -i '/^COMPOSE_PROFILES/d' "$work/dir/.env"; run "$NEW"

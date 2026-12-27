@@ -7,7 +7,9 @@ cd "$tmp"
 export PATH="$tmp:$PATH" SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 cat >docker <<'STUB'
 #!/usr/bin/env bash
-if [[ $1 == ps ]]; then
+if [[ $1 == pull ]]; then
+ exit "${PULL:-0}"
+elif [[ $1 == ps ]]; then
  echo "ghcr.io/alp82/goodwatch-webapp:$SHA Up 1 minute (healthy)"
  if [[ -n ${DOUBLE:-} ]]; then echo "other"; fi
 else
@@ -30,7 +32,7 @@ printf '#!/bin/sh\nexit 0\n' >sleep
 chmod +x docker curl deploy.sh sleep
 
 # Both roles on one host, no other host.
-echo 'COMPOSE_PROFILES=a,b' >.env
+printf 'COMPOSE_PROFILES=a,b\nSEARCH_FOLLOW=page\n' >.env
 ./follow-page.sh
 export OLD=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 DOUBLE=yes ./follow-page.sh
@@ -38,7 +40,9 @@ STATUS=starting ./follow-page.sh && exit 1
 touch .pause-rollout
 ./follow-page.sh
 rm .pause-rollout
-[[ ! -e calls ]]
+# A failed pull is tried again: it doesn't halt the rollout.
+PULL=1 ./follow-page.sh && exit 1
+[[ ! -e calls && ! -e .failed-rollout ]]
 FAIL=1 ./follow-page.sh && exit 1
 ./follow-page.sh && exit 1
 [[ $(cat calls) == "$SHA" ]]
@@ -59,7 +63,7 @@ if grep -q search-b inspected; then exit 1; fi
 
 # gw-worker5: search-b follows search-a, whatever this host's containers say about a page.
 rm calls inspected
-printf 'COMPOSE_PROFILES=b\nSEARCH_FOLLOW=peer\nSEARCH_PEER_URL=http://peer.example/health/ready\n' >.env
+printf 'COMPOSE_PROFILES=b\nSEARCH_FOLLOW="peer"\nSEARCH_PEER_URL=http://peer.example/health/ready\n' >.env
 PEER='' ./follow-page.sh
 PEER=$OLD ./follow-page.sh
 PEER=$OLD PEER2=$SHA ./follow-page.sh
@@ -68,8 +72,13 @@ PEER=$SHA ./follow-page.sh
 [[ $(cat calls) == "$SHA" ]]
 if grep -q search-a inspected; then exit 1; fi
 
-# No role named: nothing happens, and the unit fails.
+# An unknown mode: nothing happens, and the unit fails.
 rm calls
+printf 'COMPOSE_PROFILES=b\nSEARCH_FOLLOW=pear\n' >.env
+./follow-page.sh && exit 1
+[[ ! -e calls ]]
+
+# No role named: nothing happens, and the unit fails.
 echo 'SEARCH_FOLLOW=page' >.env
 ./follow-page.sh && exit 1
 [[ ! -e calls ]]

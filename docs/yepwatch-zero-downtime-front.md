@@ -82,7 +82,7 @@ client ──DNS (Namecheap, A 159.69.247.66, TTL 1800)──▶ abio coolify-pr
 client ──DNS (Cloudflare, DNS only, A 159.69.247.66, TTL 300)──▶ abio coolify-proxy (Traefik 2.10.7, TLS)
         ──goodwatch-balance.yaml (priority 1000/1001, health check /health/ready every 5 s, retry 2)──┬─▶ abio: goodwatch-webapp:3000 (alias on the coolify network)
                                                                                                   └─▶ vector1 Traefik :80 (ClientIP 10.0.0.21) ─▶ goodwatch-webapp:3000
-        ──goodwatch-search.yaml (priority 1100: /api/combined-search, /api/command-palette, /mcp)──▶ vector1 search roles
+        ──goodwatch-search.yaml (priority 1100: /api/combined-search, /api/command-palette, /mcp)──▶ search roles on vector1 and worker5
 ```
 
 `static.goodwatch.app` is proxied by Cloudflare and reaches abio's Traefik as well.

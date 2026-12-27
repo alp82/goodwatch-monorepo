@@ -14,7 +14,12 @@ exec 9>.follow.lock
 flock -n 9 || exit 0
 [[ ! -e .pause-rollout ]] || exit 0
 image=ghcr.io/alp82/goodwatch-webapp
-setting() { sed -n "s/^$1=//p" .env | tail -n 1; }
+setting() {
+  local value
+  value=$(sed -n "s/^$1=//p" .env | tail -n 1)
+  value=${value#[\'\"]}; value=${value%[\'\"]}
+  printf '%s' "$value"
+}
 page() {
   docker ps --filter 'name=^/gk4owk8-' --format '{{.Image}} {{.Status}}'
 }
@@ -43,6 +48,7 @@ IFS=', ' read -ra roles <<< "$(setting COMPOSE_PROFILES)"
 ((${#roles[@]})) || { echo "COMPOSE_PROFILES in .env names no role for this host"; exit 1; }
 peer=$(setting SEARCH_PEER_URL)
 follow=$(setting SEARCH_FOLLOW)
+[[ $follow == page || $follow == peer ]] || { echo "SEARCH_FOLLOW in .env is page or peer, not \"$follow\""; exit 1; }
 [[ $follow != peer || -n $peer ]] || { echo "SEARCH_FOLLOW=peer needs SEARCH_PEER_URL in .env"; exit 1; }
 
 commit=$(target)
@@ -64,6 +70,8 @@ fi
 # In "peer" mode the target itself says that the other role is ready, and that it has nothing left to do.
 peer_settled() { [[ $follow == peer || -z $peer || $(peer_commit) == "$running" ]]; }
 peer_settled || { echo "Waiting for the role on the other host to be ready on ${running:0:8}"; exit 1; }
+# A registry error isn't a failed rollout: the next run tries again.
+docker pull -q "$image:$commit" > /dev/null || { echo "The image of $commit can't be pulled"; exit 1; }
 # Do not interrupt a rollback or an overlapping page replacement.
 sleep 15
 [[ $(target) == "$commit" && ! -e .pause-rollout ]] && peer_settled || exit 0

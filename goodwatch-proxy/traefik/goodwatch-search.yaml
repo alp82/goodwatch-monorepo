@@ -19,6 +19,8 @@
 #   8 seconds after SIGTERM), or gone gets no searches, and the other one carries on.
 # - The retry moves a request to the other role when the chosen one refuses the connection, for example between a crash
 #   and the next health check. It can't repeat a request that a role has started to answer.
+# - gw-search-fast-dial gives up on a connection after 1 second. After a reload of any dynamic file, Traefik v2.10 takes
+#   every server for healthy until the first check. A host that drops packets would hold a request for 30 seconds then.
 # - gw-search fails over: only when neither role answers there, the requests go to gw-search-vector1, the proxy on
 #   gw-vector1, as they did before search-b moved. goodwatch-search-instance.yaml there balances across the roles on
 #   that host. So search-b can go back to gw-vector1 without a change here (docs/search-role-deploy.md).
@@ -65,6 +67,13 @@ http:
         replacement: https://goodwatch.app/${1}
         permanent: true
 
+  serversTransports:
+    gw-search-fast-dial:
+      # The default of Traefik's own transport. Without the line, a new one keeps only 2 idle connections per host.
+      maxIdleConnsPerHost: 200
+      forwardingTimeouts:
+        dialTimeout: 1s
+
   services:
     gw-search:
       failover:
@@ -72,6 +81,7 @@ http:
         fallback: gw-search-vector1
     gw-search-roles:
       loadBalancer:
+        serversTransport: gw-search-fast-dial
         passHostHeader: true
         healthCheck:
           path: /health/ready
@@ -83,6 +93,7 @@ http:
           - url: http://WORKER5_PRIVATE_ADDRESS:3032
     gw-search-vector1:
       loadBalancer:
+        serversTransport: gw-search-fast-dial
         passHostHeader: true
         healthCheck:
           # The ping of gw-vector1's proxy, not a search role's readiness: that proxy checks the roles behind it.

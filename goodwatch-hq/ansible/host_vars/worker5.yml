@@ -3,3 +3,7 @@
 # The largest job on the default workers, f/tmdb_api/tmdb_init_details, needs 2.0 GB once a day.
 # setup-worker.yml writes this to goodwatch-remote/.env as WORKER_MEMORY.
 worker_memory: 2560M
+# setup-worker.yml adds these to goodwatch-metrics/.env: Alloy scrapes search-b.
+metrics_env:
+  COMPOSE_FILE: docker-compose.yml:docker-compose.search-role.yml
+  SEARCH_ROLES: b

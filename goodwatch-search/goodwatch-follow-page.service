@@ -1,5 +1,5 @@
 [Unit]
-Description=Roll GoodWatch search and MCP forward after the page rollout
+Description=Roll GoodWatch search and MCP forward after a release of the webapp
 After=docker.service
 Requires=docker.service
 
