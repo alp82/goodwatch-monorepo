@@ -97,6 +97,7 @@ For every such deployment, append the actual UTC deployment date/time, commit/ve
 | 2026-12-09 verified on the primary page instance by 14:39 UTC | `8fe6d5352`, initial layout | The shared footer, mobile dock and title shelves use browser observers for initial sizing. | Both arms receive the same client layout changes. |
 | 2026-12-09 follow-up prepared after the 14:39 UTC production benchmark | Shared title reading indicator and related shelves | Section visibility uses the browser layout already computed for resize notifications. Related shelf navigation no longer measures every heading when building the rail. | Shared client rendering change across both arms. |
 | 2026-12-09 mobile navigation follow-up | Title and person prefetch | A stationary mobile landing no longer requests four extra loader responses. Scrolling, focusing and pressing still warm destinations. | Sitewide change in speculative title traffic. Both arms use the same rule. |
+| 2026-12-27 | 2026-12-27, owner stopped the test early (Q160); write-ups removed in 49b11017f | The five test pages lose the write-up and the two single-title corrections (Reacher audience label, Dark Knight comparison score). Controls unchanged | Ends the treatment. All ten URLs stay pinned and indexable; the weekly inspection continues as a plain reading, and `editorial-v1` in later rows names the original assignment only |
 
 ## Decision rule
 
@@ -112,6 +113,7 @@ Similar gains in both arms or movement overlapping a core update suggest common 
 | --- | --- | --- | --- | --- |
 | 2026-12-04 | Baseline | 0 / 0 | Not applicable | No reported rows Nov 25–Dec 1; proceed with five-page treatment |
 | 2026-12-05 17:08 UTC | Per-URL sitemap lastmod from content fingerprints (2606b262b..e3dea2269), first dated sitemaps d3ca1d6d1 | Sitewide: every title, person, landing and Browse URL dated by the same rule; all ten cohort URLs got 2026-12-05 like every other title (first fingerprint run), no special-casing | Shared crawl-hint change for both arms; later dates move only when a page's fingerprint changes |
+| 2026-12-27 | Final reading of the test | 0 / 0 (of 5 each) | 0 / 0 | The 4 show pages were Crawled - currently not indexed with old crawls; the 6 movie pages were unknown to Google. Test and control look the same; owner stopped the test (Q160) |
 
 Planned first Saturday checks: December 5 (partial-day exposure only), 12, 19, 26; January 2, 9, 16, 23, 30. These are **planned**, not completed readings. Six-week checkpoint January 15, 2027, reviewed with January 16's Saturday reading; eight-week hard stop January 29, reviewed January 30. These checkpoints are anchored to the verified December 4 exposure timestamp.
 
