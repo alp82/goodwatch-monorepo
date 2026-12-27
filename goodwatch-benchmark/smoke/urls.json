@@ -222,11 +222,9 @@
       "id": "category-page-second",
       "path": "/movies/moods/scary?page=2",
       "client": "bot",
-      "header": { "x-robots-tag": "^(?!.*[Nn][Oo][Ii][Nn][Dd][Ee][Xx]).*$" },
-      "notContains": ["name=\"robots\" content=\"noindex"],
       "html": { "title": "Scary movies" },
-      "contains": ["<link rel=\"canonical\" href=\"https://goodwatch.app/movies/moods/scary?page=2\"/>"],
-      "guards": "The second page of a category page lists other titles, so its canonical address names the page and not the first one."
+      "contains": ["name=\"robots\" content=\"noindex, follow\"", "<link rel=\"canonical\" href=\"https://goodwatch.app/movies/moods/scary?page=2\"/>"],
+      "guards": "The second page of a category page lists other titles, so its canonical address names the page and not the first one. Only the pages the sitemap lists may be indexed, and it lists no second page."
     },
     {
       "id": "tv-shows-hub",
