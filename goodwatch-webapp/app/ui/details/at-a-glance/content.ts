@@ -48,8 +48,6 @@ export function ratings(media: Media, country: string) {
 
 /** Who the viewing guide says it suits, in a few words: for kids, teens and up, or adults. */
 function audienceWords(media: Media): string | null {
-	// Experiment A review: the inferred teen label conflicts with Reacher's US certification.
-	if (media.mediaType === "show" && media.details.tmdb_id === 108978) return "Adults (US: TV-MA)"
 	const t = fingerprintInput(media)
 	if (!t) return null
 	const who = goodFor(t)

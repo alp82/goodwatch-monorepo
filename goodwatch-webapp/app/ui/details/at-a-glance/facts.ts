@@ -5,7 +5,6 @@
 import type { BaseDetails, MovieResult, ShowResult } from "~/server/types/details-types"
 import { countriesWithOffers } from "~/ui/details/hero/countryOffers"
 import { languageName } from "~/utils/display-names"
-import { goodwatchScoreDisplay } from "~/utils/ratings"
 import { letterboxdScore } from "~/utils/letterboxd"
 
 type Media = MovieResult | ShowResult
@@ -206,12 +205,7 @@ export function spread(media: Media): Spread | null {
 		gap,
 		verdict,
 		short,
-		// Experiment A: keep the selected Dark Knight page consistent with its header.
-		goodwatch: positive(gw)
-			? media.mediaType === "movie" && d.tmdb_id === 155
-				? goodwatchScoreDisplay(gw)
-				: Math.round(gw)
-			: null,
+		goodwatch: positive(gw) ? Math.round(gw) : null,
 	}
 }
 

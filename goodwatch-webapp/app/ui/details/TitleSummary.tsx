@@ -8,8 +8,6 @@ import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { foldSynopsis } from "~/ui/details/synopsis-fold"
 import { mediaTextAttributes, presentedText } from "~/ui/media-text/media-text"
 
-import { TitleEditorial } from "~/ui/details/TitleEditorial"
-
 type Media = MovieResult | ShowResult
 
 /** A Discover search for a tag or a trope's name. */
@@ -38,7 +36,6 @@ export function TitleSummary({
 					<FitCard tone="skip" title="Skip it if" items={skip.map(cap)} />
 				</div>
 			)}
-			<TitleEditorial mediaType={media.mediaType} tmdbId={media.details.tmdb_id} />
 		</div>
 	)
 }
