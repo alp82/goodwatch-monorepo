@@ -6,17 +6,20 @@ x-logging: &default-logging
     max-size: "50m"
     max-file: "5"
 
-# The two search roles on vector1 (docs/search-role-deploy.md). A search role is the webapp image started with
-# WEBAPP_ROLE=search: it holds the query models and the indexes and answers the two search paths.
+# The two search roles: search-a on gw-vector1 and search-b on gw-worker5 (docs/search-role-deploy.md). A search role is
+# the webapp image started with WEBAPP_ROLE=search: it holds the query models and the indexes and answers the search
+# paths and /mcp.
+#
+# - COMPOSE_PROFILES in the host's .env names the roles that this host runs: "a" or "b". deploy.sh refuses every other
+#   role, and a plain "docker compose up" starts none of them.
 #
 # - The image is the one that Coolify builds on abio and pushes for every deploy of the webapp, tagged with the
-#   commit. Nothing is built here. SEARCH_COMMIT in .env picks the tag, and deploy.sh changes it: a push to main
-#   doesn't touch the roles.
-# - Both services are the same but for their names. The proxy file goodwatch-search-instance.yaml and the Alloy file
-#   search-role.alloy address them as goodwatch-search-a and goodwatch-search-b on the coolify network, on port 3000
-#   and on the metrics port 9464. No port is published, and no label makes a proxy route to them.
-# - Start, deploy, and stop them with ./deploy.sh, one role at a time. A plain "docker compose up -d" restarts both
-#   at once, and search answers busy until one is ready again.
+#   commit. Nothing is built here. SEARCH_COMMIT in .env picks the tag, and deploy.sh changes it. follow-page.sh
+#   runs deploy.sh after a release of the webapp.
+# - abio's proxy (goodwatch-search.yaml) reaches each role on its host's private address, SEARCH_BIND: search-a on port
+#   3031 and search-b on port 3032. The host's Alloy reaches the metrics port 9464 by the network alias. No label makes
+#   a proxy route to a role.
+# - Start, deploy, and stop them with ./deploy.sh.
 x-search-role: &search-role
   image: ${SEARCH_IMAGE:?Set SEARCH_IMAGE in .env to the registry image name of the webapp}:${SEARCH_COMMIT:?Set SEARCH_COMMIT in .env to a deployed commit, or run ./deploy.sh <commit>}
   restart: unless-stopped
@@ -37,9 +40,9 @@ x-search-role: &search-role
     PORT: "3000"
     METRICS_PORT: "9464"
   # A full role uses 2.2 to 2.6 cores and 2.8 to 3.4 GB. It loads a new index build before it drops the old one, so
-  # it holds both while it swaps; at 4 GB the morning swap got the role OOM-killed every two days or so.
+  # it holds both while it swaps, 4.6 GB at most so far; at 4 GB the morning swap got the role OOM-killed every two
+  # days or so.
   cpus: 4
-  mem_limit: 6g
   # On SIGTERM the app serves for 8 more seconds, drains, and exits by itself within 25 seconds
   # (lifecycle.server.ts). Coolify gives the page instances the same 30 seconds.
   stop_grace_period: 30s
@@ -56,21 +59,31 @@ x-search-role: &search-role
 services:
   search-a:
     <<: *search-role
+    profiles: [a]
     container_name: goodwatch-search-a
+    mem_limit: 6g
+    ports:
+      - "${SEARCH_BIND:?Set SEARCH_BIND in .env to the private address of this host}:3031:3000"
     networks:
-      coolify:
+      search:
         aliases:
           - goodwatch-search-a
 
   search-b:
     <<: *search-role
+    profiles: [b]
     container_name: goodwatch-search-b
+    # gw-worker5 has 7.5 GB, and its Windmill worker may use 2.5 GB of them (goodwatch-hq/ansible/host_vars/worker5.yml).
+    mem_limit: 5g
+    ports:
+      - "${SEARCH_BIND:?Set SEARCH_BIND in .env to the private address of this host}:3032:3000"
     networks:
-      coolify:
+      search:
         aliases:
           - goodwatch-search-b
 
-# Coolify's network on this host. The host's proxy and Alloy are attached to it.
+# A network that the host's Alloy is attached to: Coolify's on gw-vector1, and that of goodwatch-metrics on gw-worker5.
 networks:
-  coolify:
+  search:
+    name: ${SEARCH_NETWORK:-coolify}
     external: true

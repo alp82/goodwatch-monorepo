@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Starts, deploys, checks, and stops the two search roles of docker-compose.yml. Run it as root on the host that
-# runs them (vector1), in this directory's checkout. See README.md and docs/search-role-deploy.md.
+# Starts, deploys, checks, and stops the search roles of docker-compose.yml that this host runs: those that
+# COMPOSE_PROFILES in .env names, "a" on gw-vector1 and "b" on gw-worker5. Run it as root in this directory's
+# checkout. See README.md and docs/search-role-deploy.md.
 #
 #   ./deploy.sh <commit>        Deploy the webapp image of that commit (40 characters): pull it, write the commit to
-#                               .env, then restart search-a, wait until it's ready, and do the same for search-b.
-#                               Stops when a role doesn't become ready, and leaves the other role as it is.
+#                               .env, then restart this host's role and wait until it's ready. With two roles on the
+#                               host, one after the other: stops when the first doesn't become ready.
 #   ./deploy.sh status          Commit, health, uptime, and memory per role.
-#   ./deploy.sh stop <role>     Stop one role: a or b. Its container stays, stopped.
+#   ./deploy.sh stop <role>     Stop one of this host's roles. Its container stays, stopped.
 #   ./deploy.sh start <role>    Start one role with the commit in .env, and wait until it's ready.
 #   ./deploy.sh copy-env [container]
 #                               Write .env from the page instance's container on this host: the image name, its
@@ -20,7 +21,6 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-ROLES=(search-a search-b)
 READY_LINE='Search ranking: query models ready'
 READY_TIMEOUT=${SEARCH_READY_TIMEOUT:-300}
 READY_POLL=${SEARCH_READY_POLL:-3}
@@ -37,16 +37,28 @@ setting() {
   printf '%s' "$value"
 }
 
+# The host's roles, as service names. Empty without the setting, and then nothing starts.
+ROLES=()
+if [[ -f $ENV_FILE ]]; then
+  IFS=', ' read -ra ROLES <<< "$(setting COMPOSE_PROFILES)"
+  ROLES=("${ROLES[@]/#/search-}")
+fi
+
 need_env() {
   [[ -f $ENV_FILE ]] || die "No $ENV_FILE here. Write it with ./deploy.sh copy-env, or copy .env.example and fill it in."
   [[ -n $(setting SEARCH_IMAGE) ]] || die "SEARCH_IMAGE is empty in $ENV_FILE."
+  ((${#ROLES[@]})) || die "COMPOSE_PROFILES is empty in $ENV_FILE. It names the roles of this host: a on gw-vector1, b on gw-worker5. Nothing was changed."
+  local role
+  for role in "${ROLES[@]}"; do
+    [[ $role == search-[ab] ]] || die "COMPOSE_PROFILES in $ENV_FILE names \"${role#search-}\". Roles: a, b. Nothing was changed."
+  done
 }
 
-# service_of ROLE: the service name for a, b, search-a, or search-b.
+# service_of ROLE: the service name for a, b, search-a, or search-b, if this host runs that role.
 service_of() {
   local role=${1#search-} known
   for known in "${ROLES[@]}"; do [[ $known == "search-$role" ]] && { echo "$known"; return; }; done
-  die "Unknown role \"$1\". Roles: a, b."
+  die "This host doesn't run a role \"$1\". COMPOSE_PROFILES in $ENV_FILE names: ${ROLES[*]#search-}."
 }
 container_of() { echo "goodwatch-$1"; }
 
@@ -91,14 +103,22 @@ start_role() {
   wait_ready "$service"
 }
 
-# other_role_note SERVICE: one line about the other role, which carries the searches while this one is away.
+# other_role_note SERVICE: one line when no other role is there to carry the searches while this one is away: neither
+# on this host nor at SEARCH_PEER_URL.
 other_role_note() {
-  local other status health rest
+  local other status health rest peer said=''
   for other in "${ROLES[@]}"; do
     [[ $other == "$1" ]] && continue
     read -r status health rest <<< "$(state_of "$other")"
-    [[ $status == running && $health == healthy ]] || echo "  Note: $other is ${status:-absent}${health:+, health $health}. No role answers searches while $1 is away."
+    [[ $status == running && $health == healthy ]] && return
+    said+="$other is ${status:-absent}${health:+, health $health}. "
   done
+  peer=$(setting SEARCH_PEER_URL)
+  if [[ -n $peer ]]; then
+    curl -fsS -m 5 -o /dev/null "$peer" 2>/dev/null && return
+    said+='The role on the other host is not ready. '
+  fi
+  echo "  Note: ${said:-This host has one role and .env names no other host. }No role answers searches while $1 is away."
 }
 
 deploy() {
@@ -127,7 +147,7 @@ deploy() {
       echo >&2
       echo "deploy.sh: $service didn't become ready on ${commit:0:8}: $why." >&2
       if ((index == 0)); then
-        echo "  ${ROLES[*]:1} wasn't touched and runs what it ran before." >&2
+        ((${#ROLES[@]} == 1)) || echo "  ${ROLES[*]:1} wasn't touched and runs what it ran before." >&2
       else
         echo "  ${ROLES[*]:0:index} runs ${commit:0:8} and is ready." >&2
       fi
@@ -137,7 +157,7 @@ deploy() {
       exit 1
     fi
   done
-  echo "Both roles run ${commit:0:8}."
+  echo "${ROLES[*]} on ${commit:0:8}: done."
 }
 
 status() {
@@ -170,7 +190,8 @@ copy_env() {
   fi
   image=$(docker inspect -f '{{.Config.Image}}' "$source") || die "No container \"$source\"."
   [[ $image == *:* ]] || die "The image of $source has no tag."
-  names=$(sed -n 's/^\([A-Z][A-Z0-9_]*\)=.*/\1/p' .env.example | grep -v -x -e SEARCH_IMAGE -e SEARCH_COMMIT)
+  names=$(sed -n 's/^\([A-Z][A-Z0-9_]*\)=.*/\1/p' .env.example | grep -v -x -e SEARCH_IMAGE -e SEARCH_COMMIT \
+    -e COMPOSE_PROFILES -e SEARCH_BIND -e SEARCH_NETWORK -e SEARCH_PEER_URL -e SEARCH_FOLLOW)
   declare -A values=()
   while IFS= read -r line; do
     if [[ $line =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]]; then values[${BASH_REMATCH[1]}]=${BASH_REMATCH[2]}; fi
@@ -201,6 +222,7 @@ copy_env() {
   done
   echo "Wrote $ENV_FILE (mode $(stat -c %a "$ENV_FILE")) from $source: SEARCH_IMAGE, SEARCH_COMMIT (${image##*:}), and ${#copied[@]} variables."
   echo "Copied: ${copied[*]:-none}"
+  echo "Add this host's own settings by hand: COMPOSE_PROFILES, SEARCH_BIND, SEARCH_NETWORK, SEARCH_PEER_URL, SEARCH_FOLLOW."
   ((${#quoted[@]} == 0)) || echo "Written in single quotes: ${quoted[*]}"
   ((${#missing[@]} == 0)) || echo "Not set on $source, left out: ${missing[*]}"
 }

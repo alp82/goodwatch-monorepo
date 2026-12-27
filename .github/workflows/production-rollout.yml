@@ -25,12 +25,16 @@ jobs:
         run: |
           node --test goodwatch-search/verify-release.test.mjs
           bash goodwatch-search/test-follow-page.sh
+          bash goodwatch-search/test-deploy.sh
       - name: Exercise authenticated MCP contracts with test identities
         working-directory: goodwatch-webapp
         run: |
           npm ci --ignore-scripts
           node --test app/server/mcp/endpoint.test.ts app/server/mcp/discover-metadata.test.ts app/server/mcp/title-details.test.ts
       - name: Check both production pages and both public MCP responders
+        env:
+          # While search-b moves to gw-worker5, it takes all requests and gw-vector1's roles stand by. Back to 2 after the move.
+          MCP_RESPONDERS: "1"
         run: node goodwatch-search/verify-release.mjs "$GITHUB_SHA"
       - if: failure()
-        run: echo "::error::Production verification failed. Check Coolify and goodwatch-follow-page.service on vector1. See docs/search-role-deploy.md."
+        run: echo "::error::Production verification failed. Check Coolify and goodwatch-follow-page.service on gw-vector1 and gw-worker5. See docs/search-role-deploy.md."

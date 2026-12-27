@@ -2,6 +2,8 @@
 
 The steps that put search into its own processes in production, for [Deploy two search roles on vector1 and route the search paths to them](https://github.com/alp82/goodwatch-monorepo/issues/400). Prepared and carried out on October 9, 2026: both search roles run on vector1, both proxy files are installed, the two search paths reach the roles, and the page instances run as `WEBAPP_ROLE=page`. The ticket's resolution has the results. Sections below that describe a state "today" or a step to come were written before the deploy and are kept as the record of it. To add a role on another host, see [search-role-runbook.md](search-role-runbook.md).
 
+**Since December 2026 the roles run on two hosts:** search-a on gw-vector1 and search-b on gw-worker5. [Two hosts](#two-hosts) is the current state. The sections that place both roles on vector1 are the record of the first deploy.
+
 The decision is in [Decide whether search becomes its own service](https://github.com/alp82/goodwatch-monorepo/issues/251) and in [ADR 0011](adr/0011-search-runs-as-a-role-of-the-webapp-image.md). The measurements are in the [search role benchmark](https://github.com/alp82/goodwatch-monorepo/blob/bench/search-role/docs/benchmarks/search-role.md) on branch `bench/search-role`.
 
 ## The target
@@ -10,6 +12,41 @@ The decision is in [Decide whether search becomes its own service](https://githu
 - **The route.** abio's proxy sends `POST /api/combined-search`, `GET /api/command-palette` and `/mcp` to the search roles. Every other request keeps going to the page instances.
 - **The page instances** run with `WEBAPP_ROLE=page` afterward, and each one gets about 1.76 GB lighter.
 - **Order:** search roles up, route on, checks, then the page role. Each step is undone by itself.
+
+## Two hosts
+
+search-b moved to gw-worker5 to free about 3.4 GB on gw-vector1. The palette and `/mcp` now also survive the loss of gw-vector1. Ranked search doesn't: Qdrant runs there alone.
+
+| | gw-vector1 | gw-worker5 |
+| --- | --- | --- |
+| Role | `search-a`, port 3031 on the private address, limit 6 GB | `search-b`, port 3032 on the private address, limit 5 GB |
+| `COMPOSE_PROFILES` | `a` | `b` |
+| `SEARCH_FOLLOW` | `page`: the commit of the page instance on this host | `peer`: the commit that search-a serves |
+| `SEARCH_PEER_URL` | search-b's `/health/ready` | search-a's `/health/ready` |
+| `SEARCH_NETWORK` | `coolify` | `goodwatch-metrics_default` |
+| Alloy (`goodwatch-metrics/.env`) | `SEARCH_ROLES=a` | `SEARCH_ROLES=b` |
+| Next to it | The page instance, Qdrant, aistack | One Windmill worker, limited to 2.5 GB (`goodwatch-hq/ansible/host_vars/worker5.yml`) |
+
+- **The route:** abio's proxy checks both roles itself and balances across them. When neither answers, it falls back to gw-vector1's proxy. See the header of [`goodwatch-search.yaml`](../goodwatch-proxy/traefik/goodwatch-search.yaml).
+- **A deploy:** `goodwatch-follow-page.timer` runs on both hosts. search-a follows the page instance, then search-b follows search-a. Neither restarts while the other one is away. search-b never starts on gw-vector1, because `deploy.sh` starts only the roles that `COMPOSE_PROFILES` names.
+- **When search-b stays away,** search-a doesn't follow new releases, and the unit on gw-vector1 fails with "Waiting for the role on the other host". Repair search-b, or deploy by hand on gw-vector1: `./deploy.sh <commit>`. Search is away for about 35 seconds then.
+- **Memory on gw-worker5:** 7.5 GB and no swap. The worker's limit covers the largest default job (`f/tmdb_api/tmdb_init_details`, 2.0 GB, once a day from 08:30 UTC), and search-b peaks at 4.6 GB in the index swap around 05:15 to 05:40 UTC.
+- **Settings with secrets** exist twice now: a change to the search `.env` goes to both hosts.
+- **Both ports** are open to the private network only. Docker publishes them past ufw, so ufw has no rule for them.
+- **The registry:** gw-worker5 must be logged in to ghcr.io, because the image is private.
+
+### Test the failover
+
+Send one palette lookup per second to `https://goodwatch.app/api/command-palette?q=mat` and one `POST /mcp`, then on one host `./deploy.sh stop <role>`, wait 30 seconds, `./deploy.sh start <role>`. Every lookup answers 200 and every anonymous `/mcp` call 401. Then the same on the other host.
+
+### Put search-b back on gw-vector1
+
+1. On gw-vector1, in `.env`: `COMPOSE_PROFILES=a,b`, and remove `SEARCH_PEER_URL`. Then `./deploy.sh start b`.
+2. On gw-worker5: `systemctl disable --now goodwatch-follow-page.timer`, then `./deploy.sh stop b`.
+
+abio's proxy needs no change: search-a answers directly, and while it's away the fallback reaches search-b through gw-vector1's proxy. To balance across both again, replace gw-worker5's address with gw-vector1's in `goodwatch-search.yaml`. Until then the release check sees one MCP responder: run it with `MCP_RESPONDERS=1`.
+
+search-a alone also carries the traffic: skip step 1's start, and accept about 35 seconds without search per deploy.
 
 ## What's prepared
 
@@ -134,11 +171,11 @@ vector1 has 16 cores and 30 GB, with about 14 GB available on October 9, 2026, a
 
 ## Deploy the roles after a change to search
 
-Coolify builds once and updates the page instances on abio and then vector1. On vector1, `goodwatch-follow-page.timer` watches the local page every 30 seconds. Once a single healthy page holds the same image tag across two checks, it runs the existing rolling deploy below. Both roles must be healthy before it starts. The Production rollout workflow checks the public page readiness and MCP OAuth challenge for two distinct processes each, all on the pushed SHA. Authenticated tool tests use test identities in CI. A green check does not establish that production member data is complete.
+Coolify builds once and updates the page instances on abio and then vector1. `goodwatch-follow-page.timer` runs every 30 seconds on gw-vector1 and gw-worker5. On gw-vector1 it watches the local page: once a single healthy page holds the same image tag across two checks, and both roles are healthy, it deploys search-a. On gw-worker5 it watches search-a and deploys search-b once search-a is ready on the new commit. The Production rollout workflow checks the public page readiness and MCP OAuth challenge for two distinct processes each, all on the pushed SHA. Authenticated tool tests use test identities in CI. A green check does not establish that production member data is complete.
 
-Check `journalctl -u goodwatch-follow-page.service` when a rollout stalls. The script leaves `.failed-rollout` after failure. Inspect both roles, fix the cause, then remove that file to retry. For manual recovery, first stop the timer and wait for any active service run to finish. Create `.pause-rollout` in the host search directory before rolling back manually. Remove the pause file and start the timer after the pages and search roles agree.
+Check `journalctl -u goodwatch-follow-page.service` when a rollout stalls. The script leaves `.failed-rollout` after failure. Inspect both roles, fix the cause, then remove that file to retry. For manual recovery, first stop the timer and wait for any active service run to finish. Create `.pause-rollout` in the search directory on gw-vector1 before rolling back manually: search-b follows search-a back by itself. Remove the pause file and start the timer after the pages and search roles agree.
 
-Install from reviewed files on vector1. Copy `follow-page.sh` beside the existing `deploy.sh` in `/root/goodwatch/goodwatch-monorepo/goodwatch-search`. Install both `goodwatch-follow-page.*` units under `/etc/systemd/system`, run `systemctl daemon-reload` and `systemctl enable --now goodwatch-follow-page.timer`. The timer never pulls repository scripts. Update those files explicitly when changing deployment logic.
+Install from reviewed files on each of the two hosts. Copy `follow-page.sh` beside the existing `deploy.sh` in `/root/goodwatch/goodwatch-monorepo/goodwatch-search`. Install both `goodwatch-follow-page.*` units under `/etc/systemd/system`, run `systemctl daemon-reload` and `systemctl enable --now goodwatch-follow-page.timer`. The timer never pulls repository scripts. Update those files explicitly when changing deployment logic.
 
 ### Manual recovery
 
@@ -148,21 +185,21 @@ privately from the page instance. Setting them in Coolify updates only the page
 instances; redeploy the search roles after updating their environment.
 
 1. Wait until the page instances run the commit: `./bench.sh smoke --commit <sha>` passes. Only then does the registry have the image.
-2. On vector1, in the checkout's `goodwatch-search/`:
+2. On gw-vector1, then on gw-worker5, in the checkout's `goodwatch-search/`:
 
    ```sh
    ./deploy.sh <full commit>
    ```
 
-   It pulls the image, writes the commit to `.env`, restarts `search-a`, waits until it's ready, and then does the same for `search-b`. Ready means that the health check passes and that the log says `Search ranking: query models ready`.
+   It pulls the image, writes the commit to `.env`, restarts the host's role, and waits until it's ready. Ready means that the health check passes and that the log says `Search ranking: query models ready`.
 3. On the development machine: `./bench.sh smoke`. Both `search-role:` lines pass, and `deploy:search-code` says that the roles run the page instances' commit.
 
 - **One role is away for about a minute at a time.** The other one answers, at about 9 ranked searches per second instead of 16. The proxy's health check takes the restarting role out within 2 seconds.
 - **When a role doesn't become ready,** the script stops and says which role runs what. The other role isn't touched. Read the log, then deploy the commit before: the script prints the command.
 - **For some minutes, pages and searches run different commits.** The only contract between them is the search response that the browser's script reads. A change that breaks it needs both shapes accepted for one deploy.
 - **A change to `.env`** takes the same command with the commit that already runs: compose recreates a service whose settings changed (compose's documented behavior, not tried here).
-- **A change to `goodwatch-search/` itself** needs the files on vector1 first: `git fetch origin main && git checkout FETCH_HEAD -- goodwatch-search` in the checkout, which is at an old commit with local changes.
-- **Don't run `docker compose up -d` by hand** after a change: it restarts both roles at once, and search answers busy until one is ready.
+- **A change to `goodwatch-search/` itself** needs the files on both hosts first: `git fetch origin main && git checkout FETCH_HEAD -- goodwatch-search` in the checkout, which is at an old commit with local changes.
+- **Don't run `docker compose up -d` by hand** after a change: it doesn't wait for the other role.
 
 ### Tell that the roles are behind
 

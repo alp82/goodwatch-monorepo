@@ -3,16 +3,16 @@
 #
 # It runs the two proxies as processes on loopback addresses: Traefik v2.10.7 like abio's and Traefik v3.6.25 like
 # vector1's, with the entry points and settings of the real ones, next to goodwatch-balance.yaml and
-# goodwatch-instance.yaml as they are in this directory. Behind them run four stubs: a page instance per host and
-# two search roles on vector1. No Docker: test-local.sh covers what needs containers (network aliases, a deploy
-# that runs two containers of one instance).
+# goodwatch-instance.yaml as they are in this directory. Behind them run stubs: a page instance per host, search-a on
+# vector1, search-b on worker5, and old-b, the container that search-b was on vector1 before it moved. No Docker:
+# test-local.sh covers what needs containers (network aliases, a deploy that runs two containers of one instance).
 #
 # The addresses of the files become loopback addresses, and nothing else in them changes:
 #   vector1's proxy listens on 127.0.0.20. abio's proxy listens on 127.0.0.21.
 #   A connection between two loopback addresses comes from 127.0.0.1, so that is abio's address as vector1 sees it.
 #   The visitor is 127.0.0.9, and another client on the private network is 127.0.0.77.
 #
-# Usage: ./test-search-local.sh        Needs curl, tar, sha256sum, and node. Listens on ports 38420 to 38434.
+# Usage: ./test-search-local.sh        Needs curl, tar, sha256sum, and node. Listens on ports 38420 to 38435.
 # The first run downloads the two Traefik releases from GitHub into TRAEFIK_CACHE (default: ~/.cache/gw-proxy-test)
 # and checks them against the SHA-256 sums below. Every process it starts is stopped at the end.
 set -euo pipefail
@@ -45,7 +45,9 @@ abio_bin=$(traefik 2.10.7 c65813ad79ad8b719fbd2526f91098578849611d6ce1160260dd03
 vector1_bin=$(traefik 3.6.25 32c003ad49f22f9e65b6d63cf60589bc8a4e8217abfd1661ebf5cb227b642c53)
 
 vector1=127.0.0.20; abio=127.0.0.21; abio_seen=127.0.0.1; visitor=127.0.0.9; other=127.0.0.77
-declare -A port=([page-abio]=38431 [page-vector1]=38432 [search-a]=38433 [search-b]=38434)
+declare -A port=([page-abio]=38431 [page-vector1]=38432 [search-a]=38433 [search-b]=38434 [old-b]=38435)
+# Where abio reaches search-a directly. A closed port until search-a is published on vector1.
+a_direct=38439
 # stub NAME: a page instance or a search role, on its own port.
 stub() { NAME=$1 PORT=${port[$1]} HOST=127.0.0.1 DRAIN_SECONDS=8 node "$here/test-stub.mjs" & pid[$1]=$!; }
 for name in "${!port[@]}"; do stub "$name"; done
@@ -71,7 +73,8 @@ to_loopback() {
   sed -e "s#http://[0-9.]*:80#http://$vector1:38420#; s/VECTOR1_PRIVATE_ADDRESS:80/$vector1:38420/" \
       -e "s/ClientIP(\`[0-9.]*\`)/ClientIP(\`$abio_seen\`)/; s/ABIO_PRIVATE_ADDRESS/$abio_seen/" \
       -e "s/goodwatch-webapp:3000/127.0.0.1:${port[page-$1]}/" \
-      -e "s/goodwatch-search-a:3000/127.0.0.1:${port[search-a]}/; s/goodwatch-search-b:3000/127.0.0.1:${port[search-b]}/" "$2"
+      -e "s/goodwatch-search-a:3000/127.0.0.1:${port[search-a]}/; s/goodwatch-search-b:3000/127.0.0.1:${port[old-b]}/" \
+      -e "s/VECTOR1_PRIVATE_ADDRESS:3031/127.0.0.1:$a_direct/; s/WORKER5_PRIVATE_ADDRESS:3032/127.0.0.1:${port[search-b]}/" "$2"
 }
 # install HOST FILE and uninstall HOST FILE: what adding and deleting a dynamic configuration in Coolify does.
 install() { to_loopback "$1" "$here/$2" > "$work/$1/$2.new"; mv "$work/$1/$2.new" "$work/$1/$2"; sleep 5; }
@@ -117,11 +120,24 @@ install vector1 goodwatch-search-instance.yaml
 check 'palette lookups still alternate between the page instances' "$(who 20 "$palette")" "$pages"
 check 'searches still alternate between the page instances' "$(who 20 "${search[@]}")" "$pages"
 
-echo '== 3. goodwatch-search.yaml installed on abio: the three paths reach the search roles'
+echo '== 3a. goodwatch-search.yaml installed on abio before search-a is published: search-b on worker5 serves'
+install abio goodwatch-search.yaml; sleep 3
+check 'palette lookups reach search-b on worker5' "$(who 20 "$palette")" 'search-b=20'
+check 'searches too' "$(who 20 "${search[@]}")" 'search-b=20'
+kill "${pid[search-b]}"
+result=$(during 14 "$palette"); echo "      14 s from a SIGTERM to search-b: $result"
+check 'no failed request while it drains and after it is gone' "$(grep -cE '(^| )[0-9]{3}=' <<< "$result")" '0'
+check 'the roles on vector1 answer through its proxy' "$(who 20 "$palette")" 'old-b=10 search-a=10'
+stub search-b; sleep 5
+check 'search-b answers again' "$(who 20 "$palette")" 'search-b=20'
+
+echo '== 3. search-a published on vector1 and the old search-b stopped: the three paths alternate between both hosts'
+crash old-b
+a_direct=${port[search-a]}
 install abio goodwatch-search.yaml
 # File-watch reloads and health checks can outlast five seconds under local build/test load.
 for _ in {1..80}; do
-  [[ $(get "$palette" -o /dev/null -w '%header{x-instance}') == search-* ]] && break
+  [[ $(get "$palette" -o /dev/null -w '%header{x-instance}') == search-a ]] && break
   sleep 0.25
 done
 check 'palette lookups alternate between the search roles' "$(who 20 "$palette")" "$roles"
@@ -197,26 +213,28 @@ crash search-a search-b
 result=$(during 5 "$palette"); echo "      5 s from the kill: $result"
 got=$(answer "${search[@]}"); echo "      a search is answered after $(sed -n 3p <<< "$got") s"
 check 'a search gets 503 without Retry-After' "$(sed -n 2p <<< "$got")" '503 type=text/plain; charset=utf-8 retry-after='
-check 'with the text of vector1 proxy as the body' "$(sed -n 1p <<< "$got")" 'no available server'
+check 'with the text of a proxy as the body' "$(sed -n 1p <<< "$got")" 'no available server'
 check 'a palette lookup gets the same' "$(answer "$palette" | sed -n 1,2p | tr '\n' '|')" 'no available server|503 type=text/plain; charset=utf-8 retry-after=|'
 check 'pages are unaffected' "$(who 20 /)" "$pages"
+stub old-b; sleep 5
+check 'search-b back on vector1: it answers through the proxy there, without a change on abio' "$(who 10 "${search[@]}")" 'old-b=10'
+crash old-b
 stub search-a; sleep 5
 check 'one role back: it answers every search' "$(who 10 "${search[@]}")" 'search-a=10'
 stub search-b; sleep 5
 
-echo '== 8. vector1 proxy down'
-crash proxy-vector1
+echo '== 8. vector1 gone: its proxy, its page instance and search-a'
+crash proxy-vector1 page-vector1 search-a
 result=$(during 6 "$palette"); echo "      6 s from the kill: $result"
-got=$(answer "${search[@]}"); echo "      a search is answered after $(sed -n 3p <<< "$got") s"
-check 'a search gets 503 without Retry-After' "$(sed -n 2p <<< "$got")" '503 type=text/plain; charset=utf-8 retry-after='
-check 'with the text of abio proxy as the body' "$(sed -n 1p <<< "$got")" 'Service Unavailable'
+check 'no failed search in those 6 s' "$(grep -cE '(^| )[0-9]{3}=' <<< "$result")" '0'
+check 'search-b on worker5 answers every search' "$(who 10 "${search[@]}")" 'search-b=10'
 check 'pages come from abio alone' "$(who 10 /)" 'page-abio=10'
-start_vector1; sleep 12
+stub page-vector1; stub search-a; start_vector1; sleep 12
 check 'the search roles answer again' "$(who 20 "$palette")" "$roles"
 
 echo '== 9. Undo'
 uninstall vector1 goodwatch-search-instance.yaml
-check 'vector1 file deleted first: the page instance on vector1 gets every search' "$(who 10 "${search[@]}")" 'page-vector1=10'
+check 'vector1 file deleted first: abio still reaches both roles directly' "$(who 10 "${search[@]}")" 'search-a=5 search-b=5'
 install vector1 goodwatch-search-instance.yaml
 uninstall abio goodwatch-search.yaml
 check 'abio file deleted: searches alternate between the page instances again' "$(who 20 "${search[@]}")" "$pages"

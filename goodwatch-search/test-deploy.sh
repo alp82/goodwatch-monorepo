@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests deploy.sh on this machine against a stand-in for the docker command. Nothing is started, pulled, or contacted:
 # the stand-in keeps each container's state in files, and deploy.sh runs from a copy in a temporary directory.
+# Most cases run two roles on one host, which is the way back for search-b; the last ones run one role per host.
 # Usage: ./test-deploy.sh        Needs bash 4.3 or newer. Takes about 10 seconds.
 set -uo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -51,11 +52,12 @@ export PATH="$work/bin:$PATH" SEARCH_READY_TIMEOUT=2 SEARCH_READY_POLL=1
 
 OLD=1111111111111111111111111111111111111111; NEW=2222222222222222222222222222222222222222
 failures=0
-# reset [none]: both roles run OLD and are ready, and .env names OLD. With "none": no container and no .env.
+# reset [ROLES|none]: both containers run OLD and are ready, and .env names OLD and the host's roles (default a,b).
+# With "none": no container and no .env.
 reset() {
   rm -rf "$FAKE" "$work/dir/.env"; mkdir -p "$FAKE"
   [[ ${1:-} != none ]] || return 0
-  printf 'SEARCH_IMAGE=registry.example/webapp\nSEARCH_COMMIT=%s\nCRATE_PASS=x\n' "$OLD" > "$work/dir/.env"
+  printf 'SEARCH_IMAGE=registry.example/webapp\nSEARCH_COMMIT=%s\nCRATE_PASS=x\nCOMPOSE_PROFILES=%s\n' "$OLD" "${1:-a,b}" > "$work/dir/.env"
   for name in goodwatch-search-a goodwatch-search-b; do
     echo "registry.example/webapp:$OLD" > "$FAKE/$name.image"; echo running > "$FAKE/$name.status"
     echo healthy > "$FAKE/$name.health"; echo 0 > "$FAKE/$name.restarts"; echo 'Search ranking: query models ready in 1 ms, 2 encoder threads' > "$FAKE/$name.log"
@@ -79,7 +81,7 @@ calls() { grep -cE -- "$1" "$FAKE/calls" || true; }
 env_commit() { sed -n 's/^SEARCH_COMMIT=//p' "$work/dir/.env"; }
 
 reset; run "$NEW"
-expect 'a deploy restarts role A, then role B' 0 $? 'search-a is ready: healthy, query models loaded, commit 22222222' 'search-b is ready' 'Both roles run 22222222'
+expect 'a deploy restarts role A, then role B' 0 $? 'search-a is ready: healthy, query models loaded, commit 22222222' 'search-b is ready' 'search-a search-b on 22222222: done'
 check '  the image is pulled before anything changes, and A comes before B' test "$(grep -E '^(pull|compose (config|up)) ' "$FAKE/calls" | awk '{print ($1 == "pull" || $2 == "config") ? $1 $2 : $NF}' | tr '\n' ' ')" = 'pull-q composeconfig search-a search-b '
 check '  .env names the new commit and keeps its other lines' test "$(env_commit) $(grep -c '^CRATE_PASS=x$' "$work/dir/.env")" = "$NEW 1"
 
@@ -118,7 +120,7 @@ expect 'a deploy without .env is refused' 1 $? 'No .env here'
 reset; echo "registry.example/webapp:$NEW" > "$FAKE/goodwatch-search-b.image"; run status
 expect 'status prints a line per role' 0 $? "^\.env names $OLD" '^search-a  commit 11111111  Up 5 minutes \(healthy\), query models ready  memory 2.1GiB / 4GiB  restarts 0$' '^search-b  commit 22222222  .*NOT the commit in .env'
 
-reset none; run status
+reset; rm -f "$FAKE"/goodwatch-search-*; run status
 expect 'status without containers' 0 $? '^search-a  no container' '^search-b  no container'
 
 reset; run stop b
@@ -133,7 +135,7 @@ expect 'start b starts role B and waits for it' 0 $? 'search-b is ready'
 check '  role A was not restarted' test "$(calls '^compose up .* search-a')" = 0
 
 reset; run start c
-expect 'an unknown role is refused' 1 $? 'Unknown role "c"'
+expect 'an unknown role is refused' 1 $? 'doesn.t run a role "c"'
 reset; run
 expect 'no argument prints the usage' 2 $? 'deploy.sh <commit>' 'copy-env'
 
@@ -151,5 +153,21 @@ expect 'copy-env does not overwrite .env' 1 $? '.env exists'
 reset none; echo "registry.example/webapp:$OLD" > "$FAKE/c.image"; printf '%s\n' "CRATE_PASS=it's" > "$FAKE/c.env"; run copy-env c
 expect 'copy-env refuses a value with a single quote, by name' 1 $? 'The value of CRATE_PASS contains a single quote' "!it's"
 check '  and leaves no .env' test ! -e "$work/dir/.env"
+
+# One role per host. curl stands for the role on the other host: it answers unless $FAKE/peer-away exists.
+printf '#!/bin/sh\n[ ! -e "$FAKE/peer-away" ]\n' > "$work/bin/curl"; chmod +x "$work/bin/curl"
+reset a; run "$NEW"
+expect 'a host with role A deploys role A alone' 0 $? 'search-a is ready' 'search-a on 22222222: done' '!search-b'
+check '  search-b was never started' test "$(calls '^compose up .* search-b')" = 0
+reset a; run start b
+expect 'a host with role A refuses to start role B' 1 $? 'doesn.t run a role "b". COMPOSE_PROFILES in .env names: a'
+check '  nothing was started' test ! -e "$FAKE/calls"
+reset b; echo 'SEARCH_PEER_URL=http://peer.example/health/ready' >> "$work/dir/.env"; run "$NEW"
+expect 'role B with role A ready on the other host' 0 $? 'search-b on 22222222: done' '!No role answers'
+reset b; echo 'SEARCH_PEER_URL=http://peer.example/health/ready' >> "$work/dir/.env"; touch "$FAKE/peer-away"; run stop b
+expect 'stop b with the other host away says that no role answers' 0 $? 'Note: The role on the other host is not ready. No role answers searches while search-b is away'
+reset ''; sed -i '/^COMPOSE_PROFILES/d' "$work/dir/.env"; run "$NEW"
+expect 'an .env without COMPOSE_PROFILES deploys nothing' 1 $? 'COMPOSE_PROFILES is empty' 'Nothing was changed'
+check '  nothing was called' test ! -e "$FAKE/calls"
 
 echo; if ((failures)); then echo "$failures tests FAILED"; exit 1; fi; echo 'All tests passed'

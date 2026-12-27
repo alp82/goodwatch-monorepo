@@ -54,17 +54,17 @@ All are environment variables of the webapp, read while the process runs. A chan
 
 ## How the roles run
 
-In production, two search roles run on vector1 from a compose file,
+In production, two search roles run from a compose file, search-a on gw-vector1 and search-b on gw-worker5:
 [`goodwatch-search/docker-compose.yml`](../goodwatch-search/docker-compose.yml), not as Coolify applications.
 
-- **Names:** the containers `goodwatch-search-a` and `goodwatch-search-b` on the `coolify` network. vector1's proxy
-  balances search traffic across them and asks `/health/ready` every 2 seconds.
+- **Names:** the containers `goodwatch-search-a` and `goodwatch-search-b`. Each publishes a port on its host's private
+  address. abio's proxy balances search traffic across them and asks `/health/ready` every 2 seconds.
 - **Image:** the one that Coolify builds and pushes for every deploy of the webapp, tagged with the commit. The
   compose file sets `WEBAPP_ROLE=search`, `SEARCH_MAX_IN_FLIGHT=4`, and `SOURCE_COMMIT`. The rest comes from a
   `.env` file on the host.
-- **Deploys are explicit.** A push to `main` deploys the page instances only. `./deploy.sh <commit>` in
-  `goodwatch-search/` on vector1 restarts one role at a time and waits for each to be ready.
-- **Behind is normal, and checked.** The roles can run an older commit than the page instances. `./bench.sh smoke`
+- **Deploys follow the page instances.** `goodwatch-follow-page.timer` on each host runs `./deploy.sh <commit>` after a
+  release, search-a first and search-b once search-a is ready.
+- **Behind is normal for some minutes, and checked.** The roles can run an older commit than the page instances. `./bench.sh smoke`
   warns when a role is behind in a file that a search role runs.
 
 The steps, the checks, and what Coolify can and can't do to these containers:

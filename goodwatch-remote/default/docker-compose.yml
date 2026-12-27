@@ -33,7 +33,8 @@ services:
       resources:
         limits:
           cpus: "2"
-          memory: 4096M
+          # Lower on a host that shares its memory: worker_memory in goodwatch-hq/ansible/host_vars/.
+          memory: ${WORKER_MEMORY:-4096M}
     restart: unless-stopped
     logging: *default-logging
     environment:

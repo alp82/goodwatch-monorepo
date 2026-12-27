@@ -393,7 +393,7 @@ No request starts a search. Every search that runs writes a row to `search_histo
 The default run includes the search roles once `config.env` lists them:
 
 ```sh
-SMOKE_SEARCH_ROLES='vector1:goodwatch-search-a,vector1:goodwatch-search-b'
+SMOKE_SEARCH_ROLES='vector1:goodwatch-search-a,worker5:goodwatch-search-b'
 ```
 
 `./bench.sh smoke` then runs the check above for each entry after the public checks, and prints one `search-role:` line per entry. While the list is empty, it prints `SKIP  search-roles` and passes. `--skip search-roles` leaves the roles out.

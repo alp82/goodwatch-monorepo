@@ -2,7 +2,9 @@
 
 How search gets more capacity than the two search roles on vector1 give: what a further role needs, what it buys, when to add one, how to check it, and how to remove it. Written on October 10, 2026 for [Write the runbook for adding a search role on a worker host](https://github.com/alp82/goodwatch-monorepo/issues/401).
 
-**This procedure isn't rehearsed.** The ticket asks for one rehearsal with a role on worker1. It wasn't done: it needs the owner to register the host in Coolify and to change the live proxy configuration. Every step below is derived from the two roles on vector1, from the benchmark, and from the files in the repository. [Not rehearsed](#not-rehearsed) lists what is therefore unverified. Read that section before you start, and write down what differs.
+**Read this first:** since December 2026 search-b runs on gw-worker5, and that move used the other shape of [The route to a second host](#the-route-to-a-second-host): each role publishes a port on its host's private address, abio's proxy checks the roles itself, and the host isn't registered in Coolify. [Two hosts](search-role-deploy.md#two-hosts) has the working setup. Copy that for a further role. The figures below still hold; the steps for a Coolify-registered host with its own proxy were never used.
+
+**The procedure below isn't rehearsed.** The ticket asks for one rehearsal with a role on worker1. It wasn't done: it needs the owner to register the host in Coolify and to change the live proxy configuration. Every step below is derived from the two roles on vector1, from the benchmark, and from the files in the repository. [Not rehearsed](#not-rehearsed) lists what is therefore unverified. Read that section before you start, and write down what differs.
 
 Background:
 

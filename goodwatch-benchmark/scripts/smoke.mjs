@@ -599,7 +599,7 @@ finish()
 
 /**
  * The default production run also checks each search role in SMOKE_SEARCH_ROLES, a list of host:container pairs
- * separated by commas, such as "vector1:goodwatch-search-a,vector1:goodwatch-search-b". Each one is this script
+ * separated by commas, such as "vector1:goodwatch-search-a,worker5:goodwatch-search-b". Each one is this script
  * again, for that container alone. The roles don't get --commit: they are deployed by hand and may run an older
  * commit. They get the page instances' commit instead, to compare their own with.
  */
@@ -607,7 +607,7 @@ async function checkSearchRoles() {
 	if (local || options.host) return
 	if (skipped.has("search-roles")) return report("skip", "search-roles", "skipped with --skip")
 	const production = new URL(baseUrl).hostname === "goodwatch.app"
- const listed = parseSearchRoles(process.env.SMOKE_SEARCH_ROLES ?? (production ? "vector1:goodwatch-search-a,vector1:goodwatch-search-b" : ""))
+ const listed = parseSearchRoles(process.env.SMOKE_SEARCH_ROLES ?? (production ? "vector1:goodwatch-search-a,worker5:goodwatch-search-b" : ""))
  if (production && new Set(listed.map(item => item.item)).size < 2) return report("fail", "search-roles", "Expected both production search roles")
 	if (!listed.length) return report("skip", "search-roles", "no search role is listed: set SMOKE_SEARCH_ROLES in config.env once the search roles run")
 	for (const { item, host, container: name, valid } of listed) {

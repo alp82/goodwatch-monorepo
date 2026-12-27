@@ -129,7 +129,9 @@
     - name: Write the worker settings
       copy:
         dest: "{{ repo }}/goodwatch-remote/.env"
-        content: "{{ reference_files.results[1].content | b64decode }}"
+        # The reference host's limit isn't this host's: worker_memory comes from host_vars, or the compose default holds.
+        content: "{{ (reference_files.results[1].content | b64decode | regex_replace('(?m)^WORKER_MEMORY=.*\\n?', '')).rstrip() }}
+          {{- '\nWORKER_MEMORY=' ~ worker_memory if worker_memory is defined else '' }}\n"
         mode: "0600"
       no_log: true
 

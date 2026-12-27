@@ -1,18 +1,28 @@
-// Loaded on vector1 since October 9, 2026. Loaded only on a host that runs search roles (vector1), by the Compose override
-// docker-compose.search-role.yml. The host's Alloy scrapes each search role on the coolify network, by the network
-// alias that goodwatch-search/docker-compose.yml gives the role. See docs/search-role-deploy.md.
+// Loaded only on a host that runs a search role (gw-vector1 and gw-worker5), by the Compose override
+// docker-compose.search-role.yml. The host's Alloy scrapes the role on a shared Docker network, by the network alias
+// that goodwatch-search/docker-compose.yml gives it. See docs/search-role-deploy.md.
+//
+// SEARCH_ROLES in goodwatch-metrics/.env names the host's roles: "a" or "b". Unset means both.
 //
 // A search role is the webapp image with WEBAPP_ROLE=search, so it serves the same metrics on the same port as a
 // page instance. Its series get a job of their own, goodwatch_search: the queries for job="goodwatch_webapp" keep
 // describing the page instances. The instance label is the host's name and the role's letter, such as
 // gw-vector1-search-a, and search_role carries the letter alone.
-//
-// To add a role on this host: add its service to that compose file, and its alias here as one more target.
-prometheus.scrape "search_role" {
+discovery.relabel "search_role" {
 	targets = [
 		{"__address__" = "goodwatch-search-a:9464", "search_role" = "a"},
 		{"__address__" = "goodwatch-search-b:9464", "search_role" = "b"},
 	]
+
+	rule {
+		action        = "keep"
+		source_labels = ["search_role"]
+		regex         = coalesce(env("SEARCH_ROLES"), "a|b")
+	}
+}
+
+prometheus.scrape "search_role" {
+	targets         = discovery.relabel.search_role.output
 	scrape_interval = "15s"
 	scrape_timeout  = "5s"
 	metrics_path    = "/metrics"

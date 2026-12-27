@@ -11,7 +11,7 @@ Read [Not verified and open](#not-verified-and-open) before you rely on a number
 | Proxy | abio (8 cores), Traefik, managed by Coolify | Ends TLS for the site, balances across the page instances, and sends the two search paths to the search roles |
 | Page instance 1 | abio, a Coolify application | The webapp image: documents, loader data, the API, OG images, and files |
 | Page instance 2 | vector1 (16 cores), the same Coolify application on an additional server, reached through vector1's proxy over the private network | The same |
-| Search roles A and B | vector1, from [`goodwatch-search/docker-compose.yml`](../goodwatch-search/docker-compose.yml), not Coolify applications | The same image started with `WEBAPP_ROLE=search`: ranked search and the command palette lookup |
+| Search roles A and B | A on gw-vector1, B on gw-worker5, from [`goodwatch-search/docker-compose.yml`](../goodwatch-search/docker-compose.yml), not Coolify applications | The same image started with `WEBAPP_ROLE=search`: ranked search and the command palette lookup |
 | Static hostname | A `static` subdomain, proxied by Cloudflare's free plan. Its origin is the webapp behind abio's proxy | Build files and `public/` files, from Cloudflare's cache |
 | Cache cluster | cache1, cache2, cache3: three Valkey 8 masters, no replicas | The data cache, OG images, build files of running builds, the title snapshot, and rate counters |
 | Data stores | Crate (three nodes), Qdrant (one node, on vector1), Supabase for sessions | Titles and member data, related titles and search vectors, sign-in |
@@ -20,7 +20,7 @@ Read [Not verified and open](#not-verified-and-open) before you rely on a number
 ```text
 visitor ── documents, API, OG images ──> proxy on abio ──> page instance on abio
    │                                        │         └──> vector1's proxy ──> page instance on vector1
-   │                                        └── two search paths ──> vector1's proxy ──> search role A or B
+   │                                        └── search paths, /mcp ──> search role A (vector1) or B (worker5)
    └── build files, public/ files ──> Cloudflare ── on a cache miss ──> proxy on abio ──> a page instance
 ```
 
@@ -74,11 +74,11 @@ request -> browser gate -> static files -> page cache -> health endpoints -> Exp
 
 ### Search
 
-- **Route:** the proxy on abio sends `POST /api/combined-search` and `GET /api/command-palette` to vector1's proxy, which balances them across the two search roles and asks each role's `/health/ready` every 2 seconds. The files are [`goodwatch-search.yaml`](../goodwatch-proxy/traefik/goodwatch-search.yaml) and [`goodwatch-search-instance.yaml`](../goodwatch-proxy/traefik/goodwatch-search-instance.yaml).
+- **Route:** the proxy on abio sends `POST /api/combined-search`, `GET /api/command-palette` and `/mcp` to search role A on gw-vector1 and B on gw-worker5, balanced, and asks each role's `/health/ready` every 2 seconds. The file is [`goodwatch-search.yaml`](../goodwatch-proxy/traefik/goodwatch-search.yaml).
 - **State on October 9, 2026, from the resolution of [Deploy two search roles on vector1 and route the search paths to them](https://github.com/alp82/goodwatch-monorepo/issues/400):** both roles run, both proxy files are installed, the two paths reach the roles and no page instance, and both page instances run as `WEBAPP_ROLE=page`. A page instance used about 1.1 GB shortly after its start, against 2.4 to 2.6 GB before (single readings).
 - **A search role** holds one query encoder with 2 threads and runs at most 4 searches at once. One more gets the busy answer, 503 with `Retry-After`. See [search-role.md](search-role.md) and [ADR 0011](adr/0011-search-runs-as-a-role-of-the-webapp-image.md).
 - **The browser treats a bare 502, 503, or 504 on the two paths as the busy answer,** so a search that no role can take shows "busy" and not an error.
-- **The search roles are deployed by a command, not by a push:** `./deploy.sh <commit>` on vector1, one role at a time. They can run an older commit than the page instances. See [search-role-deploy.md](search-role-deploy.md).
+- **The search roles follow each webapp release:** a timer on each host deploys A after the page instance on vector1, and B after A. See [search-role-deploy.md](search-role-deploy.md#two-hosts).
 
 ## Capacity and what limits it
 
@@ -128,7 +128,7 @@ What the figures say together:
 - **What is lost:** that process's page cache and whatever it remembered for members. The other instance renders each hot URL once.
 - **Capacity on one instance:** not measured on production. One process answers a hot URL more than 1,300 times per second on a local build.
 - **abio is more than an instance.** It also holds the proxy, the site's TLS, and the address that Cloudflare pulls from. If abio fails, the site is down, whatever vector1 does. This follows from the layout and wasn't tested.
-- **vector1 is more than an instance too.** It holds both search roles and Qdrant. Not tested as a whole.
+- **vector1 is more than an instance too.** It holds search role A and Qdrant. Not tested as a whole.
 
 ### One cache node
 
@@ -140,8 +140,8 @@ What the figures say together:
 
 ### A search role
 
-- **One role down:** vector1's proxy takes it out within 2 seconds, and a retry moves a refused connection to the other role. The other role carries the searches at about 9 per second, and the overflow gets the busy answer. In production, one role was stopped for 30 seconds and 110 of 110 command palette lookups answered. In the benchmark, a killed role cost 9 failed searches of 601 within one second.
-- **Both roles down, or vector1's proxy down:** the two paths answer a bare 503, in the first seconds a 502, and the browser shows the busy state. Pages aren't affected.
+- **One role down:** abio's proxy takes it out within 2 seconds, and a retry moves a refused connection to the other role. The other role carries the searches at about 9 per second, and the overflow gets the busy answer. In production, one role was stopped for 30 seconds and 110 of 110 command palette lookups answered. In the benchmark, a killed role cost 9 failed searches of 601 within one second.
+- **Both roles down:** the search paths answer a bare 503, in the first seconds a 502, and the browser shows the busy state. Pages aren't affected.
 - **To send searches back to the page instances:** the owner deletes `goodwatch-search.yaml` on abio's proxy. That works only while the page instances run as `both`. After the switch to `WEBAPP_ROLE=page`, set them back to `both` first. The order is in [search-role-deploy.md](search-role-deploy.md#10-switch-the-page-instances-to-the-page-role-owner-in-coolify).
 
 ### A deploy
@@ -180,8 +180,8 @@ Agents don't change Coolify settings, DNS, the proxy's configuration, or firewal
 | --- | --- | --- |
 | `goodwatch-balance.yaml` | abio | Balances the site across both page instances, with the readiness check, the retry, the sticky cookie for members, the in-flight cap and the crawler rate limit ([limits](../goodwatch-proxy/traefik/README.md)). Deleting it leaves abio's instance alone |
 | `goodwatch-instance.yaml` | vector1 | Lets abio's proxy reach the page instance on vector1 |
-| `goodwatch-search.yaml` | abio | Sends the two search paths to vector1. Deleting it sends them back to the page instances |
-| `goodwatch-search-instance.yaml` | vector1 | Balances across the two search roles. Install it before the file on abio, and delete it after that one |
+| `goodwatch-search.yaml` | abio | Balances the search paths and `/mcp` across search role A on vector1 and B on worker5. Falls back to vector1's proxy when neither answers. Deleting it sends them back to the page instances |
+| `goodwatch-search-instance.yaml` | vector1 | The fallback route: balances across the search roles on vector1 |
 
 - The sources are in [`goodwatch-proxy/traefik/`](../goodwatch-proxy/traefik/), with placeholders where a private address belongs. `test-local.sh` and `test-search-local.sh` there test them against throwaway containers.
 - The key type of the proxy's certificates is an argument of the proxy itself. See [proxy-certificates.md](proxy-certificates.md).
@@ -201,8 +201,8 @@ Agents don't change Coolify settings, DNS, the proxy's configuration, or firewal
 
 ### Agents, after the owner's go-ahead: the search roles
 
-- `goodwatch-search/docker-compose.yml` sets `WEBAPP_ROLE=search`, `SEARCH_MAX_IN_FLIGHT=4`, and 4 CPUs and 4 GB per role. `SEARCH_ENCODER_THREADS` stays unset, which gives a search role 2 threads.
-- `./deploy.sh <commit>` in `goodwatch-search/` on vector1 deploys them. Don't run `docker compose up -d` by hand: it restarts both roles at once. See [goodwatch-search/README.md](../goodwatch-search/README.md).
+- `goodwatch-search/docker-compose.yml` sets `WEBAPP_ROLE=search`, `SEARCH_MAX_IN_FLIGHT=4`, 4 CPUs per role, 6 GB for search-a and 5 GB for search-b. `SEARCH_ENCODER_THREADS` stays unset, which gives a search role 2 threads.
+- `./deploy.sh <commit>` in `goodwatch-search/` deploys a host's role by hand. See [goodwatch-search/README.md](../goodwatch-search/README.md).
 
 ## Checks that guard it
 

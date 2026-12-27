@@ -1,6 +1,7 @@
-# Balances the search requests from abio's proxy across the search roles on vector1. Installed on vector1's proxy on
-# October 9, 2026.
-# The #569 /mcp extension is not installed: upgrade the role image and configure #566 authorization first.
+# The fallback route on vector1: balances search requests from abio's proxy across the search roles on this host.
+# Installed on vector1's proxy on October 9, 2026. Since search-b moved to gw-worker5, abio's proxy reaches both roles
+# directly and comes here only when neither answers (gw-search-vector1 in goodwatch-search.yaml). The search-b line stays
+# for the way back: while that container doesn't exist here, the health check keeps it out.
 #
 # Where it goes: the proxy on vector1 (Traefik v3.6), as a dynamic configuration. In Coolify: Servers > vector1 >
 # Proxy > Dynamic Configurations > + Add, file name goodwatch-search-instance.yaml. Traefik loads it without a
@@ -16,7 +17,6 @@
 #   goodwatch-instance.yaml (1000), which keeps sending everything else from abio to the page instance.
 # - Each server is one search role, addressed by its network alias on the coolify network. The roles are the two
 #   services of goodwatch-search/docker-compose.yml, with the aliases goodwatch-search-a and goodwatch-search-b.
-#   A deploy restarts one role at a time, so the other one carries the searches meanwhile.
 # - The health check asks each role's readiness endpoint every 2 seconds, with a timeout of 1 second: the setting of
 #   the search role benchmark. A role that is starting, draining (the first 8 seconds after SIGTERM), or gone gets no
 #   searches, and the other one carries on. With both out, the answer is 503 with the body "no available server".
@@ -27,9 +27,6 @@
 # - No compression here and none on abio's proxy: the app compresses its own responses.
 # - The visitor's address and scheme arrive because this proxy trusts abio's address for forwarded headers. That
 #   setting is already in the proxy's configuration, for the page instance (see goodwatch-instance.yaml).
-#
-# To add a role on this host: add its alias as a third server. A role on another host needs its own route from
-# abio's proxy, in goodwatch-search.yaml: see docs/search-role-runbook.md.
 #
 # Test it before installing it: ./test-search-local.sh in this directory.
 http:
