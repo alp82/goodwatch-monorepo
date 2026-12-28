@@ -39,6 +39,12 @@ export interface FeedbackRequest {
 		note?: string
 	}
 	metadata?: {
+		titleRef?: {
+			mediaType: "movie" | "show"
+			tmdbId: number
+			seasonNumber?: number
+			episodeNumber?: number
+		}
 		url?: string
 		routeId?: string
 		viewport?: { width: number; height: number }
@@ -93,10 +99,10 @@ export async function undoCorrection(
 ): Promise<{ status: "reverted" | "withdrawn" }> {
 	let response: Response
 	try {
-		response = await fetch(
-			`/api/feedback/corrections/${encodeURIComponent(correctionId)}/undo`,
-			{ method: "POST", credentials: "same-origin" },
-		)
+		response = await fetch(`/api/feedback/corrections/${encodeURIComponent(correctionId)}/undo`, {
+			method: "POST",
+			credentials: "same-origin",
+		})
 	} catch {
 		throw new FeedbackError(0)
 	}
@@ -104,9 +110,7 @@ export async function undoCorrection(
 	return response.json()
 }
 
-export async function submitFeedback(
-	report: FeedbackRequest,
-): Promise<FeedbackResponse> {
+export async function submitFeedback(report: FeedbackRequest): Promise<FeedbackResponse> {
 	let response: Response
 	try {
 		response = await fetch("/api/feedback", {

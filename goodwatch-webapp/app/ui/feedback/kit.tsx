@@ -4,6 +4,7 @@ import { ArrowUturnLeftIcon, CheckCircleIcon, ClockIcon, FlagIcon } from "@heroi
 import { Link, useMatches, useRevalidator } from "@remix-run/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { type ReactNode, createContext, useContext, useRef, useState } from "react"
+import { useFeedbackSubject } from "./subject"
 import { PrimaryButton } from "~/ui/button/PrimaryButton"
 import { CAPTION } from "~/ui/eyebrow"
 import { holdBeforeSend, newIdempotencyKey } from "~/ui/support/contact"
@@ -168,11 +169,40 @@ export function FailureLine({ failure }: { failure: SendFailure | null }) {
 	)
 }
 
+function activeTitle(
+	subject: ReturnType<typeof useFeedbackSubject>,
+): NonNullable<FeedbackRequest["metadata"]>["titleRef"] {
+	// A drawer can render neighboring cards while swiping. Only its active card publishes this marker.
+	const overlay = Array.from(document.querySelectorAll<HTMLElement>("[data-feedback-overlay]"))
+		.filter((el) => el.getClientRects().length)
+		.at(-1)?.dataset
+	if (overlay?.feedbackOverlay === "movie" || overlay?.feedbackOverlay === "show")
+		return { mediaType: overlay.feedbackOverlay, tmdbId: Number(overlay.feedbackId) }
+	if (subject?.kind !== "title") return
+	const { mediaType, tmdbId } = subject
+	const grid =
+		mediaType === "show"
+			? document.querySelector<HTMLElement>(`[data-feedback-show="${tmdbId}"]`)?.dataset
+			: undefined
+	return {
+		mediaType,
+		tmdbId,
+		...(grid?.feedbackSeason && Number(grid.feedbackSeason) >= 0
+			? { seasonNumber: Number(grid.feedbackSeason) }
+			: {}),
+		...(grid?.feedbackEpisode && Number(grid.feedbackEpisode) > 0
+			? { episodeNumber: Number(grid.feedbackEpisode) }
+			: {}),
+	}
+}
+
 /** Where the report came from: the page, the screen, the language. No form contents. */
 function useMetadata(): () => FeedbackRequest["metadata"] {
+	const subject = useFeedbackSubject()
 	const matches = useMatches()
 	const routeId = matches[matches.length - 1]?.id
 	return () => ({
+		titleRef: activeTitle(subject),
 		url: `${window.location.pathname}${window.location.search}`.slice(0, 4000),
 		...(routeId ? { routeId: routeId.slice(0, 200) } : {}),
 		viewport: {
@@ -205,13 +235,14 @@ export function useSender() {
 		if (sending) return null
 		const now = Date.now()
 		if (now - startedAt.current > 86_400_000) startedAt.current = now
+		const context = metadata()
 		const envelope = (k: string): Envelope => ({
 			idempotencyKey: k,
 			startedAt: startedAt.current,
 			email,
-			metadata: metadata(),
+			metadata: context,
 		})
-		const signature = JSON.stringify({ ...build(envelope("")), metadata: 0 })
+		const signature = JSON.stringify({ ...build(envelope("")), metadata: context?.titleRef })
 		if (signature !== last.current) key.current = null
 		last.current = signature
 		key.current ??= newIdempotencyKey(window.crypto)

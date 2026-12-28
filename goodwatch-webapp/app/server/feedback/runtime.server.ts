@@ -9,10 +9,7 @@ import { feedbackMail } from "./mail.server"
 import { createFeedbackStore } from "./store.server"
 
 // The shared helper types only scalar bindings; node-crate also supports null and object parameters.
-const run = execute as (
-	sql: string,
-	params: unknown[],
-) => ReturnType<typeof execute>
+const run = execute as (sql: string, params: unknown[]) => ReturnType<typeof execute>
 
 export const feedbackStore = createFeedbackStore(run)
 export function submit(request: Request) {
@@ -21,9 +18,16 @@ export function submit(request: Request) {
 		corrections: correctionStore,
 		isTrusted: (id) => isTrusted(id, createdAt),
 		store: feedbackStore,
+		async lookupTitle(type, id) {
+			const result = await execute(
+				`SELECT title, release_year FROM ${type === "movie" ? "movie" : "show"} WHERE tmdb_id = ? LIMIT 1`,
+				[id],
+			)
+			const row = result.json?.[0] as { title: string; release_year: number | null } | undefined
+			return row ? { name: row.title, year: row.release_year } : null
+		},
 		limiter: rateLimiter,
-		memberHandle: async (id) =>
-			(await getCachedProfileByUserId(id))?.handle?.trim() || null,
+		memberHandle: async (id) => (await getCachedProfileByUserId(id))?.handle?.trim() || null,
 		memberId: async (request) => {
 			const user = await getUserFromRequest({ request, fresh: true })
 			createdAt = user?.created_at ? Date.parse(user.created_at) : undefined

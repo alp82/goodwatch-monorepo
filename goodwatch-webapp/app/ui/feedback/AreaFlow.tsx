@@ -1,5 +1,7 @@
 // A picked part's questions on pages without a title or person flow: one chip, a few words, a guest's optional email,
 // Send. These are reports for staff; nothing changes on the page.
+import { listPrompt } from "~/utils/feedback-list"
+import { useLocation } from "@remix-run/react"
 import { FlagIcon } from "@heroicons/react/20/solid"
 import { useState } from "react"
 import { type FeedbackOutcome, outcomeOf } from "~/utils/feedback"
@@ -33,7 +35,10 @@ export function AreaFlow({ area, subject }: { area: PageArea; subject: FeedbackS
 	} | null>(null)
 	const chips = chipsOf(area)
 	const picked = chip === null ? null : chips[chip]
+	const { pathname } = useLocation()
+	const prompt = picked ? listPrompt(picked.id, pathname) : null
 	const other = picked?.label === SOMETHING_ELSE
+	const noteRequired = other || !!prompt
 	if (sent)
 		return (
 			<Result
@@ -50,7 +55,7 @@ export function AreaFlow({ area, subject }: { area: PageArea; subject: FeedbackS
 			/>
 		)
 	const send = async () => {
-		if (!picked) return
+		if (!picked || (noteRequired && !note.trim())) return
 		const report: Report = {
 			area: area.id,
 			problem: picked.id,
@@ -90,18 +95,21 @@ export function AreaFlow({ area, subject }: { area: PageArea; subject: FeedbackS
 			{picked && (
 				<label className="flex flex-col gap-1.5">
 					<span className="text-sm font-medium text-gray-300">
-						{other ? "What's wrong?" : "Anything to add?"}{" "}
-						{!other && <span className="font-normal text-gray-500">(optional)</span>}
+						{prompt ?? (other ? "What's wrong?" : "Anything to add?")}{" "}
+						{!other && !prompt && <span className="font-normal text-gray-500">(optional)</span>}
 					</span>
 					<textarea
+						required={noteRequired}
 						value={note}
 						onChange={(e) => setNote(e.target.value)}
 						rows={3}
 						maxLength={2000}
 						placeholder={
-							picked.kind === "fix"
-								? "Which one, and what it should be"
-								: "Which one, and what looks off"
+							prompt
+								? undefined
+								: picked.kind === "fix"
+									? "Which one, and what it should be"
+									: "Which one, and what looks off"
 						}
 						className={`${INPUT} py-2.5`}
 					/>
@@ -120,7 +128,10 @@ export function AreaFlow({ area, subject }: { area: PageArea; subject: FeedbackS
 				<SendButton
 					sending={sender.sending}
 					disabled={
-						!picked || (other && !note.trim()) || (guest && emailProblem(email)) || sender.sending
+						!picked ||
+						(noteRequired && !note.trim()) ||
+						(guest && emailProblem(email)) ||
+						sender.sending
 					}
 					onClick={send}
 				/>

@@ -40,23 +40,14 @@ test("dedupe miss inserts the new model without screenshot bytes or a correction
 	})
 	assert.equal(calls[0].sql, "REFRESH TABLE doc.feedback_report")
 	const insert = calls.at(-1)!
-	assert.match(
-		insert.sql,
-		/dedupe_key, duplicate_count, updated_at, handled_by/,
-	)
+	assert.match(insert.sql, /dedupe_key, duplicate_count, updated_at, handled_by/)
 	assert.match(insert.sql, /has_screenshot/)
 	assert.doesNotMatch(insert.sql, /correction_id|\bscreenshot\b/)
 	assert.deepEqual(insert.params.slice(-4), [report.dedupeKey, 1, null, null])
 })
 
 test("only open statuses merge and the version guards count and triage changes", async () => {
-	for (const status of [
-		"new",
-		"in_progress",
-		"done",
-		"wont_fix",
-		"duplicate",
-	]) {
+	for (const status of ["new", "in_progress", "done", "wont_fix", "duplicate"]) {
 		const calls: { sql: string; params: unknown[] }[] = []
 		const row = candidate(status)
 		const store = createFeedbackStore(async (sql, params) => {
@@ -201,10 +192,7 @@ test("screenshot writes its table then marks the report; route reads the separat
 	assert.equal(response.status, 200)
 	assert.equal(response.headers.get("content-type"), "image/webp")
 	assert.equal(await response.text(), "webp bytes")
-	assert.match(
-		calls[2].sql,
-		/FROM doc.feedback_screenshot WHERE report_id = \?/,
-	)
+	assert.match(calls[2].sql, /FROM doc.feedback_screenshot WHERE report_id = \?/)
 })
 
 test("failed screenshot insert leaves has_screenshot false", async () => {
@@ -223,4 +211,26 @@ test("failed screenshot insert leaves has_screenshot false", async () => {
 		}),
 	)
 	assert.equal(calls, 1)
+})
+
+test("duplicate submissions keep their own title without overwriting the original page", async () => {
+	const title = {
+		tmdbId: 1396,
+		mediaType: "show",
+		name: "Breaking Bad",
+		year: 2008,
+		seasonNumber: 2,
+	}
+	const row = candidate()
+	let saved: unknown
+	const store = createFeedbackStore(async (sql, params) => {
+		if (sql.startsWith("UPDATE")) saved = params[1]
+		return { rowcount: 1, json: sql.startsWith("SELECT id, status") ? [row] : [] }
+	})
+	await store.insert({ ...report, metadata: { title } })
+	assert.deepEqual(saved, {
+		...row.metadata,
+		feedbackSubmissionIds: [report.id],
+		submissionTitles: { [report.id]: title },
+	})
 })

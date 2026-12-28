@@ -5,7 +5,7 @@
 // pick. No chips. Loaded on first use (TropeRecsPage).
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/20/solid"
 import { Link } from "@remix-run/react"
-import { motion } from "framer-motion"
+import { motion, useIsPresent } from "framer-motion"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { type RecKind, tropeRecsPath } from "~/domain/trope-recs"
@@ -68,10 +68,15 @@ export default function PickSheet({
 			document.body.style.overflow = before
 		}
 	}, [])
+	const present = useIsPresent()
 	if (!root) return null
 	const kindName = pick.kind === "show" ? "Show" : "Movie"
 	return createPortal(
-		<div className="fixed inset-0 z-[1200] flex items-end justify-center sm:items-center sm:p-6">
+		<div
+			data-feedback-overlay={present ? pick.kind : undefined}
+			data-feedback-id={cardTitle(pick).tmdb_id}
+			className="fixed inset-0 z-[1200] flex items-end justify-center sm:items-center sm:p-6"
+		>
 			<motion.div
 				aria-hidden
 				className="absolute inset-0 bg-black/70"

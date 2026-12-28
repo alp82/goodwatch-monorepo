@@ -1,10 +1,7 @@
 import type { FeedbackStore, Report, StoredReport } from "./handler.server.ts"
 import { feedbackStatusSchema } from "./schema.ts"
 
-type Sql = (
-	sql: string,
-	params: unknown[],
-) => Promise<{ rowcount: number; json?: unknown[] }>
+type Sql = (sql: string, params: unknown[]) => Promise<{ rowcount: number; json?: unknown[] }>
 interface Candidate {
 	id: string
 	status: unknown
@@ -24,10 +21,7 @@ export function createFeedbackStore(run: Sql): FeedbackStore {
 				// _version prevents lost counts and merging into a concurrently closed report.
 				for (let attempt = 0; attempt < 3; attempt++) {
 					await run("REFRESH TABLE doc.feedback_report", [])
-					const existing = await run(
-						"SELECT id FROM doc.feedback_report WHERE id = ?",
-						[r.id],
-					)
+					const existing = await run("SELECT id FROM doc.feedback_report WHERE id = ?", [r.id])
 					if (existing.json?.length) return { kind: "retry", reportId: r.id }
 					const result = await run(
 						`SELECT id, status, duplicate_count, discord_thread_id, metadata, _version, correction_id
@@ -67,10 +61,15 @@ export function createFeedbackStore(run: Sql): FeedbackStore {
 							r.createdAt,
 							{
 								...row.metadata,
-								feedbackSubmissionIds: [
-									...(Array.isArray(ids) ? ids : []),
-									r.id,
-								],
+								...(r.metadata.title
+									? {
+											submissionTitles: {
+												...(row.metadata.submissionTitles as Record<string, unknown>),
+												[r.id]: r.metadata.title,
+											},
+										}
+									: {}),
+								feedbackSubmissionIds: [...(Array.isArray(ids) ? ids : []), r.id],
 							},
 							row.id,
 							row._version,
@@ -84,8 +83,7 @@ export function createFeedbackStore(run: Sql): FeedbackStore {
 							threadId: row.discord_thread_id,
 							retry: false,
 						}
-					if (attempt === 2)
-						throw new Error("Feedback changed during duplicate merge")
+					if (attempt === 2) throw new Error("Feedback changed during duplicate merge")
 				}
 			}
 			const result = await run(
@@ -115,18 +113,9 @@ export function createFeedbackStore(run: Sql): FeedbackStore {
 			await run(
 				`INSERT INTO doc.feedback_screenshot (report_id, data, content_type, bytes, created_at)
  VALUES (?, ?, ?, ?, ?) ON CONFLICT (report_id) DO NOTHING`,
-				[
-					id,
-					screenshot.data,
-					screenshot.contentType,
-					screenshot.bytes,
-					screenshot.createdAt,
-				],
+				[id, screenshot.data, screenshot.contentType, screenshot.bytes, screenshot.createdAt],
 			)
-			await run(
-				"UPDATE doc.feedback_report SET has_screenshot = true WHERE id = ?",
-				[id],
-			)
+			await run("UPDATE doc.feedback_report SET has_screenshot = true WHERE id = ?", [id])
 		},
 		async discordId(id, messageId, threadId) {
 			await run(

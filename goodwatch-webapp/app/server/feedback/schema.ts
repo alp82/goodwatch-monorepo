@@ -1,3 +1,4 @@
+import { missingListNote, titleProblems } from "../../utils/feedback-list.ts"
 import { z } from "zod"
 export const FEEDBACK_STATUSES = ["new", "in_progress", "done", "wont_fix", "duplicate"] as const
 export const feedbackStatusSchema = z.enum(FEEDBACK_STATUSES)
@@ -70,6 +71,14 @@ export const feedbackSchema = z
 			.optional(),
 		metadata: z
 			.object({
+				titleRef: z
+					.object({
+						mediaType: z.enum(["movie", "show"]),
+						tmdbId: z.number().int().positive().max(2147483647),
+						seasonNumber: z.number().int().min(0).max(99999).optional(),
+						episodeNumber: z.number().int().positive().max(99999).optional(),
+					})
+					.optional(),
 				url: z.string().max(4000).optional(),
 				routeId: text.optional(),
 				viewport: z
@@ -98,6 +107,14 @@ export const feedbackSchema = z
 	})
 	.strict()
 	.superRefine((v, ctx) => {
+		if (
+			(v.kind === "bug" && missingListNote(v.message)) ||
+			(v.data?.problem &&
+				titleProblems.has(v.data.problem) &&
+				!v.data.note?.trim() &&
+				v.data.area !== "watch")
+		)
+			ctx.addIssue({ code: "custom", message: "Title required" })
 		if (v.kind === "contact" && !v.email)
 			ctx.addIssue({ code: "custom", message: "Contact email required" })
 		if ((v.kind === "data") !== Boolean(v.data))

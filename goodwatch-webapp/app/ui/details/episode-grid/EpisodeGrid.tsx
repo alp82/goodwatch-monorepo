@@ -18,7 +18,10 @@ const EMPTY_WATCHED = new Set<number>()
 export default function EpisodeGrid({
 	grid,
 	notice,
-}: { grid: EpisodeGridData; notice?: ReactNode }) {
+}: {
+	grid: EpisodeGridData
+	notice?: ReactNode
+}) {
 	const seasons = useMemo(() => gridSeasons(grid), [grid])
 	const chart = useEpisodeChart(grid.showId)
 	const [open, setOpen] = useState<number | null>(null)
@@ -37,8 +40,7 @@ export default function EpisodeGrid({
 				done: false,
 			}),
 			seasonScore: (number) =>
-				grid.seasons.find((s) => s.number === number)?.scores.imdb?.score ??
-				null,
+				grid.seasons.find((s) => s.number === number)?.scores.imdb?.score ?? null,
 		}),
 		[grid],
 	)
@@ -46,10 +48,7 @@ export default function EpisodeGrid({
 		setOpen(open === number ? null : number)
 		setSelected(null)
 	}
-	const regular = useMemo(
-		() => seasons.filter((s) => s.number !== 0),
-		[seasons],
-	)
+	const regular = useMemo(() => seasons.filter((s) => s.number !== 0), [seasons])
 	useEpisodeLink(regular, (season, episode) => {
 		setOpen(season)
 		setSelected(episode.id)
@@ -61,6 +60,11 @@ export default function EpisodeGrid({
 	}
 	return (
 		<section
+			data-feedback-show={grid.showId}
+			data-feedback-season={open ?? undefined}
+			data-feedback-episode={
+				seasons.find((s) => s.number === open)?.episodes.find((e) => e.id === selected)?.number
+			}
 			id={EPISODE_GRID_ANCHOR}
 			aria-labelledby="episode-grid-title"
 			style={{ scrollMarginTop: `calc(${HEADER_HEIGHT} + 80px)` }}
@@ -88,9 +92,7 @@ export default function EpisodeGrid({
 					renderOpen={(season) => (
 						<Suspense
 							fallback={
-								<output className="block p-3 text-sm text-gray-400">
-									Loading episodes…
-								</output>
+								<output className="block p-3 text-sm text-gray-400">Loading episodes…</output>
 							}
 						>
 							<SeasonDetails
@@ -116,8 +118,7 @@ export default function EpisodeGrid({
 							onClick={() => toggle(0)}
 							className={`mt-2 flex min-h-10 w-full items-center rounded-lg border border-white/10 px-3 text-xs text-gray-400 ${FOCUS}`}
 						>
-							{seasonTitle(0)}{" "}
-							<span className="ml-2">{grid.specials.length}</span>
+							{seasonTitle(0)} <span className="ml-2">{grid.specials.length}</span>
 						</button>
 						{open === 0 && (
 							<Suspense fallback={<output>Loading specials…</output>}>

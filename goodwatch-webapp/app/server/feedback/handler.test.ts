@@ -27,8 +27,7 @@ function memoryLimiter(): Limiter {
 		async take(name, client, windows) {
 			const key = `${name}:${client}`
 			const count = (counts.get(key) ?? 0) + 1
-			if (count > windows[0].limit)
-				return { allowed: false, retryAfterSeconds: windows[0].seconds }
+			if (count > windows[0].limit) return { allowed: false, retryAfterSeconds: windows[0].seconds }
 			counts.set(key, count)
 			return { allowed: true }
 		},
@@ -47,12 +46,12 @@ function fixture(member: string | null = null) {
 		storeScreenshot: mock.fn(async (id: string, screenshot: Screenshot) => {
 			screenshots.set(id, screenshot)
 		}),
-		discordId: mock.fn(
-			async (_id: string, _m: string, _t: string | null) => {},
-		),
+		discordId: mock.fn(async (_id: string, _m: string, _t: string | null) => {}),
 		screenshot: mock.fn(async (id: string) => screenshots.get(id) ?? null),
 	} satisfies FeedbackStore
 	const deps = {
+		lookupTitle: async (_type: "movie" | "show", id: number) =>
+			id === 1396 ? { name: "Breaking Bad", year: 2008 } : null,
 		store,
 		limiter: memoryLimiter(),
 		email: mock.fn(async (_r: Report) => {}),
@@ -70,10 +69,7 @@ function fixture(member: string | null = null) {
 		} as Record<string, string | undefined>,
 	}
 	let sequence = 0
-	const submit = (
-		overrides: Record<string, unknown> = {},
-		headers: Record<string, string> = {},
-	) =>
+	const submit = (overrides: Record<string, unknown> = {}, headers: Record<string, string> = {}) =>
 		handleFeedback(
 			new Request("https://goodwatch.app/api/feedback", {
 				method: "POST",
@@ -98,8 +94,7 @@ function fixture(member: string | null = null) {
 		)
 	return { rows, screenshots, deps, submit }
 }
-const quiet = (t: { mock: typeof mock }) =>
-	t.mock.method(console, "error", () => {})
+const quiet = (t: { mock: typeof mock }) => t.mock.method(console, "error", () => {})
 
 test("validates schema, contact email, honeypot and minimum/maximum time", async () => {
 	const f = fixture()
@@ -134,22 +129,10 @@ test("validates schema, contact email, honeypot and minimum/maximum time", async
 
 test("checks origin, fetch site, media type, malformed JSON and body cap", async () => {
 	const f = fixture()
-	assert.equal(
-		(await f.submit({}, { origin: "https://evil.test" })).status,
-		403,
-	)
-	assert.equal(
-		(await f.submit({}, { "sec-fetch-site": "same-site" })).status,
-		403,
-	)
-	assert.equal(
-		(await f.submit({}, { "content-type": "text/plain" })).status,
-		415,
-	)
-	assert.equal(
-		(await f.submit({ screenshot: "a".repeat(2900000) })).status,
-		413,
-	)
+	assert.equal((await f.submit({}, { origin: "https://evil.test" })).status, 403)
+	assert.equal((await f.submit({}, { "sec-fetch-site": "same-site" })).status, 403)
+	assert.equal((await f.submit({}, { "content-type": "text/plain" })).status, 415)
+	assert.equal((await f.submit({ screenshot: "a".repeat(2900000) })).status, 413)
 	const request = new Request("https://goodwatch.app/api/feedback", {
 		method: "POST",
 		headers: {
@@ -158,10 +141,7 @@ test("checks origin, fetch site, media type, malformed JSON and body cap", async
 		},
 		body: "{",
 	})
-	assert.equal(
-		(await handleFeedback(request, f.deps as unknown as Dependencies)).status,
-		400,
-	)
+	assert.equal((await handleFeedback(request, f.deps as unknown as Dependencies)).status, 400)
 })
 
 test("limits guests to five an hour by address and members to twenty by member and by address", async () => {
@@ -173,14 +153,8 @@ test("limits guests to five an hour by address and members to twenty by member a
 
 	const m = fixture("server-member")
 	for (let i = 0; i < 20; i++)
-		assert.equal(
-			(await m.submit({}, { "x-forwarded-for": `10.0.0.${i}` })).status,
-			200,
-		)
-	assert.equal(
-		(await m.submit({}, { "x-forwarded-for": "another" })).status,
-		429,
-	)
+		assert.equal((await m.submit({}, { "x-forwarded-for": `10.0.0.${i}` })).status, 200)
+	assert.equal((await m.submit({}, { "x-forwarded-for": "another" })).status, 429)
 
 	const a = fixture("member")
 	for (let i = 0; i < 20; i++) {
@@ -217,10 +191,7 @@ test("strips URL secrets and derives identity, country, agent and commit on the 
 	assert.equal(r.metadata.userAgent, "test")
 	assert.equal(r.metadata.country, "DE")
 	assert.equal(r.metadata.buildCommit, "abc123")
-	assert.equal(
-		safePath("/?api_key=x&password=x&session=x&name=ok"),
-		"/?name=ok",
-	)
+	assert.equal(safePath("/?api_key=x&password=x&session=x&name=ok"), "/?name=ok")
 	const guest = fixture()
 	await guest.submit()
 	assert.equal([...guest.rows.values()][0].memberId, null)
@@ -257,10 +228,7 @@ test("sends a tagged forum payload with mentions disabled and sanitized display 
 		'"member"',
 	])
 		assert.ok(!text.includes(forbidden), forbidden)
-	assert.deepEqual(f.deps.store.discordId.mock.calls[0].arguments.slice(1), [
-		"123",
-		"456",
-	])
+	assert.deepEqual(f.deps.store.discordId.mock.calls[0].arguments.slice(1), ["123", "456"])
 	assert.equal(f.deps.email.mock.callCount(), 0)
 })
 
@@ -290,10 +258,7 @@ test("emails on Discord failure or an unset webhook, always emails contact, and 
 	const contact = fixture()
 	await contact.submit({ kind: "contact", email: "sender@example.com" })
 	assert.equal(contact.deps.email.mock.callCount(), 1)
-	assert.equal(
-		contact.deps.email.mock.calls[0].arguments[0].email,
-		"sender@example.com",
-	)
+	assert.equal(contact.deps.email.mock.calls[0].arguments[0].email, "sender@example.com")
 
 	const both = fixture()
 	both.deps.send.mock.mockImplementation(async () => {
@@ -353,39 +318,24 @@ test("normalizes PNG and JPEG screenshots to WebP and attaches them; staff autho
 	})
 		.png()
 		.toBuffer()
-	assert.equal(
-		(await f.submit({ screenshot: png.toString("base64") })).status,
-		200,
-	)
+	assert.equal((await f.submit({ screenshot: png.toString("base64") })).status, 200)
 	const jpeg = await sharp({
 		create: { width: 8, height: 8, channels: 3, background: "blue" },
 	})
 		.jpeg()
 		.toBuffer()
-	assert.equal(
-		(await f.submit({ screenshot: jpeg.toString("base64") })).status,
-		200,
-	)
+	assert.equal((await f.submit({ screenshot: jpeg.toString("base64") })).status, 200)
 	const r = [...f.rows.values()][0]
 	assert.equal(
-		(
-			await sharp(
-				Buffer.from(f.screenshots.get(r.id)!.data, "base64"),
-			).metadata()
-		).format,
+		(await sharp(Buffer.from(f.screenshots.get(r.id)!.data, "base64")).metadata()).format,
 		"webp",
 	)
 	// The webhook may not send files next to Components V2: the card goes first, the screenshot follows in the thread.
-	const card = JSON.parse(
-		f.deps.send.mock.calls[0].arguments[1]!.body as string,
-	)
+	const card = JSON.parse(f.deps.send.mock.calls[0].arguments[1]!.body as string)
 	assert.match(JSON.stringify(card), /Screenshot attached in the thread/)
 	const [followUrl, follow] = f.deps.send.mock.calls[2].arguments
 	assert.equal(new URL(String(followUrl)).searchParams.get("thread_id"), "456")
-	assert.equal(
-		new URL(String(followUrl)).searchParams.get("with_components"),
-		null,
-	)
+	assert.equal(new URL(String(followUrl)).searchParams.get("with_components"), null)
 	const form = follow!.body as unknown as {
 		get(name: string): unknown
 	}
@@ -400,8 +350,7 @@ test("normalizes PNG and JPEG screenshots to WebP and attaches them; staff autho
 	assert.equal(response.headers.get("content-type"), "image/webp")
 	assert.equal((await readScreenshot("nope", true, f.deps.store)).status, 404)
 	assert.equal(
-		(await f.submit({ screenshot: Buffer.from("invalid").toString("base64") }))
-			.status,
+		(await f.submit({ screenshot: Buffer.from("invalid").toString("base64") })).status,
 		400,
 	)
 	f.deps.store.screenshot.mock.mockImplementation(async () => {
@@ -474,10 +423,7 @@ test("data keys canonicalize identifier order and suggestion case and whitespace
 		data: { ...data, entityKind: "movie" as const },
 	}
 	for (const suggestedValue of [1, true, null, undefined])
-		assert.notEqual(
-			dedupeKey({ ...input, data: { ...input.data, suggestedValue } }),
-			a.dedupeKey,
-		)
+		assert.notEqual(dedupeKey({ ...input, data: { ...input.data, suggestedValue } }), a.dedupeKey)
 	assert.notEqual(
 		dedupeKey({ ...input, data: { ...input.data, suggestedValue: null } }),
 		dedupeKey({ ...input, data: { ...input.data, suggestedValue: undefined } }),
@@ -485,20 +431,10 @@ test("data keys canonicalize identifier order and suggestion case and whitespace
 })
 
 test("statuses have one validated definition and cannot be submitted by a visitor", async () => {
-	assert.deepEqual(FEEDBACK_STATUSES, [
-		"new",
-		"in_progress",
-		"done",
-		"wont_fix",
-		"duplicate",
-	])
-	for (const status of FEEDBACK_STATUSES)
-		assert.equal(feedbackStatusSchema.parse(status), status)
+	assert.deepEqual(FEEDBACK_STATUSES, ["new", "in_progress", "done", "wont_fix", "duplicate"])
+	for (const status of FEEDBACK_STATUSES) assert.equal(feedbackStatusSchema.parse(status), status)
 	assert.equal(feedbackStatusSchema.safeParse("closed").success, false)
-	assert.equal(
-		(await fixture().submit({ status: "done", handledBy: "staff" })).status,
-		400,
-	)
+	assert.equal((await fixture().submit({ status: "done", handledBy: "staff" })).status, 400)
 })
 
 test("a duplicate replies in the existing thread with the count and keeps the success shape", async () => {
@@ -570,22 +506,14 @@ test("screenshot storage follows the report and fails softly with the attachment
 	})
 		.png()
 		.toBuffer()
-	f.deps.store.storeScreenshot.mock.mockImplementation(
-		async (id, screenshot) => {
-			assert.ok(f.rows.has(id))
-			assert.equal(screenshot.contentType, "image/webp")
-			assert.equal(
-				screenshot.bytes,
-				Buffer.byteLength(screenshot.data, "base64"),
-			)
-			assert.equal(screenshot.createdAt, now)
-			throw new Error("RelationUnknown doc.feedback_screenshot")
-		},
-	)
-	assert.equal(
-		(await f.submit({ screenshot: png.toString("base64") })).status,
-		200,
-	)
+	f.deps.store.storeScreenshot.mock.mockImplementation(async (id, screenshot) => {
+		assert.ok(f.rows.has(id))
+		assert.equal(screenshot.contentType, "image/webp")
+		assert.equal(screenshot.bytes, Buffer.byteLength(screenshot.data, "base64"))
+		assert.equal(screenshot.createdAt, now)
+		throw new Error("RelationUnknown doc.feedback_screenshot")
+	})
+	assert.equal((await f.submit({ screenshot: png.toString("base64") })).status, 200)
 	assert.equal(f.deps.store.storeScreenshot.mock.callCount(), 1)
 	assert.equal(f.rows.size, 1)
 	assert.equal(f.screenshots.size, 0)
@@ -600,10 +528,7 @@ test("screenshot storage follows the report and fails softly with the attachment
 		),
 	)
 	const report = [...f.rows.values()][0]
-	assert.equal(
-		(await readScreenshot(report.id, true, f.deps.store)).status,
-		404,
-	)
+	assert.equal((await readScreenshot(report.id, true, f.deps.store)).status, 404)
 })
 
 test("a missing report table during the data lookup also fails softly", async (t) => {
@@ -639,8 +564,7 @@ for (const path of ["bot", "webhook"] as const) {
 		}
 		f.deps.send.mock.mockImplementation(async (_url, init) => {
 			const payload = JSON.parse(init!.body as string)
-			if (payload.flags & (1 << 12))
-				return new Response("Forbidden", { status: 403 })
+			if (payload.flags & (1 << 12)) return new Response("Forbidden", { status: 403 })
 			return new Response(
 				JSON.stringify({
 					id: "222222222222222222",
@@ -731,9 +655,53 @@ test("duplicates and accepted retries reuse the original correction without subm
 		kind: "retry",
 		reportId: "a".repeat(64),
 	}))
-	assert.equal(
-		(await (await f.submit(input)).json()).correctionId,
-		"c".repeat(64),
-	)
+	assert.equal((await (await f.submit(input)).json()).correctionId, "c".repeat(64))
 	assert.equal(submissions, 0)
+})
+
+test("list presets require a note but no title ID", async () => {
+	const f = fixture()
+	const message = "Page part: titles\nProblem: Wrong year (wrong-year)"
+	assert.equal((await f.submit({ message: message + "\n  " })).status, 400)
+	assert.equal(
+		(await f.submit({ message: "Page part: titles\nProblem: Wrong poster (wrong-poster)" })).status,
+		400,
+	)
+	assert.equal((await f.submit({ message: message + "\nBreaking Bad, 2008" })).status, 200)
+	assert.equal([...f.rows.values()][0].metadata.title, undefined)
+})
+test("a title overlay wins over the page and Discord gets catalog facts", async () => {
+	const f = fixture()
+	const titleRef = { mediaType: "show", tmdbId: 1396, seasonNumber: 5, episodeNumber: 14 }
+	await f.submit({
+		metadata: { url: "/movie/1-other", titleRef: { ...titleRef, name: "Fake", year: 2099 } },
+	})
+	assert.deepEqual([...f.rows.values()][0].metadata.title, {
+		...titleRef,
+		name: "Breaking Bad",
+		year: 2008,
+	})
+	const sent = JSON.stringify(f.deps.send.mock.calls[0].arguments[1]?.body)
+	assert.match(sent, /Breaking Bad \(2008\) TMDB 1396 S5E14/)
+	assert.match(sent, /goodwatch.app\/show\/1396\?episode=s5e14/)
+})
+test("subpages, episode links and unknown titles retain their identity", async () => {
+	for (const [url, expected] of [
+		["/movie/999-unknown/tropes", { mediaType: "movie", tmdbId: 999 }],
+		[
+			"/show/1396-breaking-bad/fingerprint?episode=s5e14",
+			{
+				mediaType: "show",
+				tmdbId: 1396,
+				name: "Breaking Bad",
+				year: 2008,
+				seasonNumber: 5,
+				episodeNumber: 14,
+			},
+		],
+	]) {
+		const f = fixture()
+		assert.equal((await f.submit({ kind: "idea", metadata: { url } })).status, 200)
+		assert.deepEqual([...f.rows.values()][0].metadata.title, expected)
+	}
 })

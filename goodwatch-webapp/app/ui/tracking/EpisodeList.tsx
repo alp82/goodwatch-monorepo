@@ -406,8 +406,14 @@ function List({
 		})
 	}, [asked, goEpisode, layOutAll, seasons, store])
 
+	const pickedEpisode = model.seasons
+		.find((s) => s.number === nav.open)
+		?.episodes.find((e) => e.id === nav.selected)
 	return (
 		<section
+			data-feedback-show={showId}
+			data-feedback-season={nav.open ?? undefined}
+			data-feedback-episode={pickedEpisode ? displayNumber(pickedEpisode) : undefined}
 			ref={section}
 			// The links to the episodes (the hero's, the page navigation's) lead here.
 			id={EPISODE_GRID_ANCHOR}

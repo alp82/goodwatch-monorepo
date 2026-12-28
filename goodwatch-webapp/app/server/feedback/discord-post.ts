@@ -1,3 +1,5 @@
+import { episodeLinkSearch } from "../../domain/episode-link.ts"
+import type { TitleContext } from "./title-context.ts"
 import { REPORT_REASONS, type ReportReason, type Spoiler } from "../../domain/talk.ts"
 import type { Correction } from "./corrections.ts"
 import { reviewButtons } from "./review-buttons.ts"
@@ -30,7 +32,7 @@ export interface PostReport {
 	kind: FeedbackKind
 	message: string
 	data?: DataReport
-	metadata: Record<string, unknown>
+	metadata: Record<string, unknown> & { title?: TitleContext }
 	memberId: string | null
 	createdAt: number
 	dedupeKey: string | null
@@ -169,6 +171,19 @@ const shortPath = (value: unknown, max = 60) => {
 	}
 	return code(decoded, max)
 }
+function titleLine(t: TitleContext) {
+	return [
+		t.mediaType === "movie" ? "Movie" : "Show",
+		t.name ? memberText(t.name, 120) : "Unknown title",
+		t.year ? `(${t.year})` : null,
+		`TMDB ${t.tmdbId}`,
+		t.seasonNumber !== undefined
+			? `S${t.seasonNumber}${t.episodeNumber ? `E${t.episodeNumber}` : ""}`
+			: null,
+	]
+		.filter(Boolean)
+		.join(" ")
+}
 /** "Guest · 🇩🇪 · `/support` · en-US · dark · 2 minutes ago" */
 export function contextLine(report: PostReport, handle?: string | null) {
 	const m = report.metadata
@@ -180,7 +195,7 @@ export function contextLine(report: PostReport, handle?: string | null) {
 	return [
 		who,
 		flag(m.country),
-		shortPath(m.url),
+		m.title ? titleLine(m.title) : shortPath(m.url),
 		str(m.locale) && /^[A-Za-z0-9-]{2,35}$/.test(m.locale as string) ? (m.locale as string) : null,
 		m.colorScheme === "dark" || m.colorScheme === "light" ? m.colorScheme : null,
 		ago(report.createdAt),
@@ -355,10 +370,18 @@ export function pageUrl(origin: string, path: unknown) {
 }
 /** Link buttons only, at most five per row. */
 function buttons(report: PostReport, options: { origin: string }): Component | null {
-	const page = pageUrl(options.origin, report.metadata.url)
+	const t = report.metadata.title
+	const episode =
+		t?.seasonNumber && t.episodeNumber
+			? `?${episodeLinkSearch(t.seasonNumber, t.episodeNumber)}`
+			: ""
+	const page = pageUrl(
+		options.origin,
+		t ? `/${t.mediaType}/${t.tmdbId}${episode}` : report.metadata.url,
+	)
 	const source = report.data?.sourceLink
 	const row = [
-		page ? linkButton("Open page", page) : null,
+		page ? linkButton(t ? "Open title" : "Open page", page) : null,
 		...(report.data ? referenceLinks(report.data) : []).map((l) => linkButton(l.label, l.url)),
 		source ? linkButton(`Source · ${hostname(source) ?? "link"}`, source) : null,
 	].filter(Boolean) as Component[]

@@ -4,15 +4,8 @@ import "../../server/title-filter/test-alias.ts"
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-const {
-	RICH_AREAS,
-	newDraft,
-	problemsOf,
-	reportOfDraft,
-	ready,
-	spotOf,
-	subjectOf,
-} = await import("./problems.ts")
+const { RICH_AREAS, newDraft, problemsOf, reportOfDraft, ready, spotOf, subjectOf } =
+	await import("./problems.ts")
 const {
 	buildMessageRequest,
 	buildReportRequest,
@@ -24,9 +17,7 @@ const {
 } = await import("./request.ts")
 const { feedbackSchema } = await import("../../server/feedback/schema.ts")
 const { mapCorrection } = await import("../../server/feedback/corrections.ts")
-const { applyCorrectionRows } = await import(
-	"../../server/feedback/apply-corrections.ts"
-)
+const { applyCorrectionRows } = await import("../../server/feedback/apply-corrections.ts")
 type Correction = import("../../server/feedback/corrections.ts").Correction
 const { outcomeOf } = await import("../../utils/feedback.ts")
 type Subjects = import("./subject.ts").FeedbackSubject
@@ -241,20 +232,14 @@ test("episode problems carry the season and the episode", () => {
 	assert.equal(date.problem, "ep-date")
 	assert.equal(date.suggestedValue, "2022-06-22")
 	assert.equal(date.field, "episode_air_date")
-	const score = data(
-		draft("episodes", "ep-score", show, { note: "Too low" }),
-		show,
-	)
+	const score = data(draft("episodes", "ep-score", show, { note: "Too low" }), show)
 	assert.equal(score.suggestedValue, undefined)
 	assert.equal(score.note, "Too low")
 	assert.equal(score.currentValue, "S1 E1 · IMDb 8.2")
 })
 
 test("a wrong date sends the full date", () => {
-	const out = data(
-		draft("details", "date", show, { suggested: "2022-06-22" }),
-		show,
-	)
+	const out = data(draft("details", "date", show, { suggested: "2022-06-22" }), show)
 	assert.equal(out.problem, "date")
 	assert.equal(out.currentValue, "First aired June 23, 2022")
 	assert.equal(out.suggestedValue, "2022-06-22")
@@ -269,10 +254,7 @@ test("scores and title analysis are flags; a score names its source", () => {
 	assert.deepEqual(out.target, { scoreSource: "imdb" })
 	assert.equal(out.currentValue, "IMDb: 8.5")
 	assert.equal(out.suggestedValue, undefined)
-	const analysis = reportOfDraft(
-		draft("analysis", "analysis-scale", show),
-		show,
-	)
+	const analysis = reportOfDraft(draft("analysis", "analysis-scale", show), show)
 	assert.equal(analysis.kind, "flag")
 	assert.equal(analysis.area, "analysis")
 })
@@ -290,10 +272,7 @@ test("credits on a person page point at the title by TMDB id and type", () => {
 		creditMediaType: "tv",
 	})
 	assert.equal(r.data?.currentValue, "Carmen Berzatto")
-	const gone = data(
-		draft("credits", "not-theirs", person, { credit: "tv:136315" }),
-		person,
-	)
+	const gone = data(draft("credits", "not-theirs", person, { credit: "tv:136315" }), person)
 	assert.equal(gone.suggestedValue, "Remove")
 	assert.equal(
 		spotOf(draft("credits", "role", person, { credit: "tv:136315" })),
@@ -323,10 +302,7 @@ test("Something else needs words and is never a correction", () => {
 	assert.equal(out.suggestedValue, undefined)
 	assert.equal(out.note, "Two Hulu tiles")
 	assert.equal(reportOfDraft({ ...d, note: "x" }, show).kind, "fix")
-	assert.equal(
-		reportOfDraft({ ...draft("scores", "other", show), note: "x" }, show).kind,
-		"flag",
-	)
+	assert.equal(reportOfDraft({ ...draft("scores", "other", show), note: "x" }, show).kind, "flag")
 })
 
 test("a part on a page without a title or person goes as a bug report naming the part", () => {
@@ -371,16 +347,13 @@ test("a generic part on a title page is a data report about the title", () => {
 })
 
 test("Send feedback sends the message, the kind and the screenshot only when taken", () => {
-	assert.deepEqual(
-		buildMessageRequest({ kind: "idea", message: "  Dark mode  " }, envelope),
-		{
-			kind: "idea",
-			message: "Dark mode",
-			idempotencyKey: KEY,
-			website: "",
-			startedAt: 1_000,
-		},
-	)
+	assert.deepEqual(buildMessageRequest({ kind: "idea", message: "  Dark mode  " }, envelope), {
+		kind: "idea",
+		message: "Dark mode",
+		idempotencyKey: KEY,
+		website: "",
+		startedAt: 1_000,
+	})
 	const withShot = buildMessageRequest(
 		{ kind: "bug", message: "Broken", screenshot: "AAAA" },
 		{ ...envelope, email: "not-an-email" },
@@ -392,18 +365,12 @@ test("Send feedback sends the message, the kind and the screenshot only when tak
 })
 
 test("the server's outcome wins; without one a fix is pending and a flag a flag", () => {
+	assert.deepEqual(outcomeOf({ reportId: "r", outcome: "live", correctionId: "c1" }, "pending"), {
+		outcome: "live",
+		correctionId: "c1",
+	})
 	assert.deepEqual(
-		outcomeOf(
-			{ reportId: "r", outcome: "live", correctionId: "c1" },
-			"pending",
-		),
-		{ outcome: "live", correctionId: "c1" },
-	)
-	assert.deepEqual(
-		outcomeOf(
-			{ reportId: "r", outcome: "pending", correctionId: null },
-			"pending",
-		),
+		outcomeOf({ reportId: "r", outcome: "pending", correctionId: null }, "pending"),
 		{ outcome: "pending", correctionId: null },
 	)
 	assert.deepEqual(outcomeOf({ reportId: "r", outcome: "flag" }, "pending"), {
@@ -418,10 +385,10 @@ test("the server's outcome wins; without one a fix is pending and a flag a flag"
 		outcome: "flag",
 		correctionId: null,
 	})
-	assert.deepEqual(
-		outcomeOf({ reportId: "r", outcome: "bogus" as never }, "pending"),
-		{ outcome: "pending", correctionId: null },
-	)
+	assert.deepEqual(outcomeOf({ reportId: "r", outcome: "bogus" as never }, "pending"), {
+		outcome: "pending",
+		correctionId: null,
+	})
 })
 
 test("refusals read as busy, rejected or try again", () => {
@@ -433,17 +400,12 @@ test("refusals read as busy, rejected or try again", () => {
 
 test("the summary says what to take off", () => {
 	const r = reportOfDraft(draft("cast", "not-in-it", show, { person: 1 }), show)
-	assert.equal(
-		summaryOf(r),
-		"Someone isn't in it: Ayo Edebiri as Sydney Adamu. Take it off",
-	)
+	assert.equal(summaryOf(r), "Someone isn't in it: Ayo Edebiri as Sydney Adamu. Take it off")
 })
 
 /** Exercise the merged server, not a second client-side model of its behavior. */
 function correctionFor(d: Draft, subject: Subjects): Correction {
-	const request = feedbackSchema.parse(
-		buildReportRequest(reportOfDraft(d, subject), envelope),
-	)
+	const request = feedbackSchema.parse(buildReportRequest(reportOfDraft(d, subject), envelope))
 	const mapped = mapCorrection(request.data)
 	assert.ok(mapped)
 	return {
@@ -493,11 +455,9 @@ test("episode corrections use canonical identity when displayed numbering differ
 		subject,
 	)
 	assert.deepEqual(correction.target, { seasonNumber: 2, episodeNumber: 1 })
-	const result = applyCorrectionRows(
-		{ kind: "show", id: show.tmdbId },
-		{ seasons: subject.grid },
-		[correction],
-	)
+	const result = applyCorrectionRows({ kind: "show", id: show.tmdbId }, { seasons: subject.grid }, [
+		correction,
+	])
 	assert.equal(result.seasons[0].episodes[0].name, "Correct title")
 	assert.equal(result.seasons[0].episodes[1].name, "Another")
 })
@@ -505,9 +465,7 @@ test("episode corrections use canonical identity when displayed numbering differ
 test("unmatched grid episodes remain reports instead of guessing a catalog identity", () => {
 	const subject: Subjects = {
 		...show,
-		grid: [
-			{ number: 1, episodes: [{ number: 1, name: "Unmatched", score: 8 }] },
-		],
+		grid: [{ number: 1, episodes: [{ number: 1, name: "Unmatched", score: 8 }] }],
 	}
 	for (const problem of ["ep-title", "ep-date"]) {
 		const request = feedbackSchema.parse(
@@ -567,13 +525,25 @@ test("any retained typed Other answer prevents a live correction", () => {
 	assert.equal(mapCorrection(request.data), null)
 	assert.match(request.data?.note ?? "", /A different service/)
 	// Date corrections need no target, so dropping the target alone is not sufficient.
-	const date = data(draft("details", "date", show, {
-		suggested: "2022-06-22",
-		others: { episode: "A different episode" },
-	}), show)
-	assert.equal(mapCorrection(feedbackSchema.parse({
-		kind: "data", message: "Date", ...envelope, website: "", data: date,
-	}).data), null)
+	const date = data(
+		draft("details", "date", show, {
+			suggested: "2022-06-22",
+			others: { episode: "A different episode" },
+		}),
+		show,
+	)
+	assert.equal(
+		mapCorrection(
+			feedbackSchema.parse({
+				kind: "data",
+				message: "Date",
+				...envelope,
+				website: "",
+				data: date,
+			}).data,
+		),
+		null,
+	)
 })
 
 test("every rich problem builds a request accepted by the merged strict schema", () => {
@@ -597,11 +567,7 @@ test("every rich problem builds a request accepted by the merged strict schema",
 				),
 				envelope,
 			)
-			assert.equal(
-				feedbackSchema.safeParse(request).success,
-				true,
-				`${area}/${problem.id}`,
-			)
+			assert.equal(feedbackSchema.safeParse(request).success, true, `${area}/${problem.id}`)
 		}
 	}
 })
@@ -642,10 +608,7 @@ test("all nine correction operations match the merged server mapping", () => {
 		assert.equal(correction.op, op)
 		assert.equal(correction.review, review)
 	}
-	const missing = data(
-		draft("watch", "missing", show, { provider: 15, offer: "flatrate" }),
-		show,
-	)
+	const missing = data(draft("watch", "missing", show, { provider: 15, offer: "flatrate" }), show)
 	assert.equal(
 		mapCorrection(missing)?.review,
 		true,
@@ -654,11 +617,7 @@ test("all nine correction operations match the merged server mapping", () => {
 })
 
 test("email and evidence validators enforce the server syntax and size boundaries", () => {
-	for (const email of [
-		"a@b.c",
-		"a..b@example.com",
-		`${"a".repeat(243)}@example.com`,
-	]) {
+	for (const email of ["a@b.c", "a..b@example.com", `${"a".repeat(243)}@example.com`]) {
 		assert.equal(emailProblem(email), true, email)
 	}
 	const maxEmail = `${"a".repeat(242)}@example.com`
@@ -666,10 +625,7 @@ test("email and evidence validators enforce the server syntax and size boundarie
 	assert.equal(emailProblem(maxEmail), false)
 	assert.equal(
 		feedbackSchema.safeParse(
-			buildMessageRequest(
-				{ kind: "bug", message: "Test" },
-				{ ...envelope, email: maxEmail },
-			),
+			buildMessageRequest({ kind: "bug", message: "Test" }, { ...envelope, email: maxEmail }),
 		).success,
 		true,
 	)
@@ -689,4 +645,21 @@ test("email and evidence validators enforce the server syntax and size boundarie
 		envelope,
 	)
 	assert.equal(feedbackSchema.safeParse(request).success, true)
+})
+
+test("list prompts cover real presets and distinguish movies, shows and mixed results", async () => {
+	const { PAGE_TYPES } = await import("./areas.ts")
+	const { listPrompt, titleProblems } = await import("../../utils/feedback-list.ts")
+	const chips = PAGE_TYPES.flatMap((page) =>
+		page.areas.flatMap((area) => area.chips.map((chip) => chip.id)),
+	)
+	for (const problem of titleProblems) assert.ok(chips.includes(problem), problem)
+	for (const [path, noun] of [
+		["/shows", "show"],
+		["/movies/top", "movie"],
+		["/all", "title"],
+	]) {
+		assert.equal(listPrompt("wrong-year", path), `Which ${noun}? What year should it show?`)
+	}
+	assert.equal(listPrompt("the-order-looks-wrong", "/shows"), null)
 })

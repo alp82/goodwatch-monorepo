@@ -6,6 +6,7 @@
 // the footer (TitleControl, the title page's). Every part keeps its height whatever the title has, so a step never
 // moves anything, except the awards: a title without reported results has no awards part at all.
 import { ArrowsPointingOutIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/solid"
+import { useIsPresent } from "framer-motion"
 import { Link } from "@remix-run/react"
 import { type ReactNode, useContext, useLayoutEffect, useRef } from "react"
 import { type StreamingHint, hintDay } from "~/domain/streaming-hint"
@@ -235,10 +236,15 @@ export function QuickViewCard({ title: t }: { title: QuickViewTitle }) {
 	const card = form === "card"
 	// A neighbor waiting beside the drawer's current title leaves out the place's own extra content.
 	const current = useCurrentSlot()
+	const present = useIsPresent()
 	const footer = useMenuRoom()
 	return (
 		<>
-			<div className="relative shrink-0 select-none">
+			<div
+				data-feedback-overlay={current && present ? t.media.mediaType : undefined}
+				data-feedback-id={t.media.details.tmdb_id}
+				className="relative shrink-0 select-none"
+			>
 				{card ? (
 					<HeadBody t={t} card />
 				) : (

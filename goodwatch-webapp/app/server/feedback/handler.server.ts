@@ -8,6 +8,7 @@ import type { Correction } from "./corrections.ts"
 // - Storage failure (the table is missing, Crate is down) is soft: the report still goes to Discord and email, and
 //   the failure is logged. 503 only when nothing accepted the report.
 // - Delivery failure after the row is stored never fails the request.
+import { titleContext, type TitleLookup } from "./title-context.ts"
 import { createHash } from "node:crypto"
 import sharp from "sharp"
 import { nativeFetch } from "../native-fetch.server.ts"
@@ -126,6 +127,7 @@ const answer = (status: number, body: unknown = null, extra: Record<string, stri
 	})
 
 export interface Dependencies {
+	lookupTitle: TitleLookup
 	store: FeedbackStore
 	corrections?: {
 		submit(report: Report, trusted: boolean): Promise<Correction | null>
@@ -212,9 +214,13 @@ export async function handleFeedback(request: Request, deps: Dependencies): Prom
 			)
 			.digest("hex")
 		const country = request.headers.get("cf-ipcountry")
+		const { titleRef, ...client } = input.metadata ?? {}
+		const url = safePath(client.url ?? "")
+		const title = await titleContext(url, titleRef, deps.lookupTitle)
 		const metadata = {
-			...input.metadata,
-			url: safePath(input.metadata?.url ?? ""),
+			...client,
+			url,
+			...(title ? { title } : {}),
 			userAgent: request.headers.get("user-agent")?.slice(0, 500),
 			country: country && /^[A-Z]{2}$/.test(country) ? country : undefined,
 			// Coolify supplies SOURCE_COMMIT at runtime (see deployed.server.ts).
@@ -229,6 +235,11 @@ export async function handleFeedback(request: Request, deps: Dependencies): Prom
 			data: input.data
 				? {
 						...input.data,
+						...(title &&
+						title.mediaType === input.data.entityKind &&
+						title.tmdbId === Number(input.data.ids.tmdbId)
+							? { entityName: title.name }
+							: {}),
 						sourceLink: input.data.sourceLink ? sanitizeSource(input.data.sourceLink) : undefined,
 					}
 				: undefined,
