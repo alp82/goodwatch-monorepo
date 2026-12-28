@@ -1,3 +1,5 @@
+import { useMemo } from "react"
+import { withRatedGuide } from "./age-guide"
 import type { TitleShareLists } from "~/domain/title-share-lists"
 import type { EpisodeLayout } from "~/domain/tracking/episode-layout"
 import { useTitleOpened } from "~/hooks/useTitleOpened"
@@ -78,8 +80,8 @@ function DetailsPage({
 		loadedCountry,
 		want: preference.shown,
 	})
-	const media = preview.media
 	const country = preview.offers ? loadedCountry : preference.shown.country
+	const media = useMemo(() => withRatedGuide(preview.media, country), [preview.media, country])
 	// Fix mode's questions read the page as shown (ui/feedback).
 	usePublishTitleSubject(media, country, episodeGrid)
 	const { details } = media

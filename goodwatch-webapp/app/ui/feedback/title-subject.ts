@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import type { EpisodeGrid } from "~/server/episode-grid.server"
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
 import { letterboxdScore, letterboxdStars } from "~/utils/letterboxd"
+import { goodwatchScoreDisplay } from "~/utils/ratings"
 import { brandName, getShorterProviderLabel, ignoredProviders } from "~/utils/streaming-links"
 
 import { type TitleSubject, usePublishFeedbackSubject } from "./subject"
@@ -13,6 +14,7 @@ export function titleSubject(
 	grid: EpisodeGrid | null | undefined,
 ): TitleSubject {
 	const d = media.details
+	const gw = d.goodwatch_overall_score_normalized_percent
 	const offers: TitleSubject["offers"] = []
 	for (const a of media.streaming_availabilities) {
 		if (ignoredProviders.includes(a.streaming_service_id)) continue
@@ -56,7 +58,7 @@ export function titleSubject(
 		})),
 		castTotal: media.cast_total,
 		scores: [
-			...score("goodwatch", "GoodWatch score", whole(d.goodwatch_overall_score_normalized_percent)),
+			...score("goodwatch", "GoodWatch score", gw ? String(goodwatchScoreDisplay(gw)) : null),
 			...score("imdb", "IMDb", fixed(d.imdb_user_score_original)),
 			...score("letterboxd", "Letterboxd", letterboxdOut(media)),
 			...score("metacritic", "Metacritic critics", whole(d.metacritic_meta_score_original)),

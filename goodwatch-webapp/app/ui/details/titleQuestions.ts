@@ -21,6 +21,7 @@ import { list } from "~/ui/fingerprint/fingerprintText"
 import { languageName, regionName } from "~/utils/display-names"
 import { titlePath } from "~/utils/helpers"
 import { letterboxdScore, letterboxdStars } from "~/utils/letterboxd"
+import { audience, certification, middleRating } from "./age-guide"
 import { goodwatchScoreDisplay } from "~/utils/ratings"
 import { streamingLinks } from "~/utils/streaming-links"
 
@@ -202,41 +203,29 @@ function sequelQuestion(
 	]
 }
 
-export function ageInfo(media: Media, country: string) {
-	const certs = media.details.age_certifications ?? []
-	const find = (cc: string) => certs.find((c) => c.startsWith(`${cc}_`))?.split("_")[1]
-	const cc = find(country) ? country : "US"
-	const cert = find(cc)
-	const advisories = (
-		(media.details as unknown as { content_advisories?: string[] }).content_advisories ?? []
-	).map((a) => a.toLowerCase())
-	return { cc, cert, advisories }
-}
-
-// Ratings where "is it okay for kids" has no obvious answer: neither for everyone nor adults only.
-const MIDDLE_RATINGS = ["PG", "PG-13", "TV-PG", "TV-14", "12A", "12", "6"]
-
 function kidsAnswer(media: Media, country: string) {
-	const { cc, cert, advisories } = ageInfo(media, country)
-	const who = (media.fingerprint?.socialSuitability ?? []).map((entry) => entry.name)
-	const kids = who.includes("Kids")
-	const family = who.includes("Family Movie Night")
-	const teens = who.includes("Teens")
-	if (!MIDDLE_RATINGS.includes(cert ?? "") && !kids && !family) return null
-	const rated = cert
-		? `it's rated ${cert} ${inCountry(cc)}${advisories.length ? ` for ${list(advisories)}` : ""}`
-		: advisories.length
-			? `its content advisories are ${list(advisories)}`
-			: ""
-	const guide = kids
-		? "the viewing guide lists it for kids"
-		: family
-			? "the viewing guide lists it for family nights"
-			: teens
-				? "the viewing guide lists it for teens and adults"
-				: "the viewing guide lists it for adults"
-	const verdict = kids || family ? "Yes" : teens ? "Not for young kids" : "Better for older viewers"
-	return `${verdict}: ${[rated, guide].filter(Boolean).join(", and ")}.`
+	const rating = certification(media, country)
+	const { cc, cert } = rating
+	const group = audience(rating)
+	if (!cert || !group || group === "Adults") return null
+	const kids = group === "Kids"
+	const tags = media.fingerprint?.socialSuitability.map(({ name }) => name) ?? []
+	const forKids = tags.includes("Kids")
+	const family = tags.includes("Family Movie Night")
+	if (!middleRating(cert) && !(kids && (forKids || family))) return null
+	const advisories = (media.details.content_advisories ?? []).map((a) => a.toLowerCase())
+	const rated = `it's rated ${cert} ${inCountry(cc)}${advisories.length ? ` for ${list(advisories)}` : ""}`
+	let guide = ""
+	if (kids && forKids) guide = ", and the viewing guide lists it for kids"
+	else if (kids && family) guide = ", and the viewing guide lists it for family nights"
+	else if (group === "Teens" && tags.includes("Teens") && tags.includes("Adults"))
+		guide = ", and the viewing guide lists it for teens and adults"
+	const verdict = kids
+		? "Yes"
+		: group === "Teens"
+			? "Not for young kids"
+			: "Better for older viewers"
+	return `${verdict}: ${rated}${guide}.`
 }
 
 function bingeAnswer(media: Media) {

@@ -453,6 +453,9 @@ test("okay for kids only for a middle rating or a kids' title", () => {
 		"Not for young kids: it's rated PG-13 in the United States for violence, and the viewing guide lists it for teens and adults.",
 	)
 	assert.equal(at("R"), undefined)
+	assert.equal(at("R", ["Kids"]), undefined)
+	assert.equal(at("NR", ["Kids"]), undefined)
+	assert.match(at("TV-14", ["Kids"]) ?? "", /^Not for young kids:/)
 	assert.equal(at("G"), undefined)
 	assert.equal(
 		at("G", ["Kids"]),

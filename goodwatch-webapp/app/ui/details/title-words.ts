@@ -1,6 +1,7 @@
 // The title page's small words about a title: its years, length, age rating, the title bar's meta line, the site
 // scores, and the facts list. Pure, so the server and the browser say the same.
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
+import { certification } from "./age-guide"
 import { money } from "~/ui/details/titleQuestions"
 import type * as F from "~/ui/fingerprint/fingerprintText"
 import { letterboxdScore, letterboxdStars } from "~/utils/letterboxd"
@@ -30,16 +31,11 @@ export function fingerprintInput(media: Media): F.TitleInput | null {
 
 /** The country's age rating ("12", "TV-MA"), else the US one, else null. */
 export function ageRating(media: Media, country: string): string | null {
-	const all = media.details.age_certifications || []
-	const hit =
-		all.find((c) => c.startsWith(`${country}_`)) ||
-		all.find((c) => c.startsWith("US_"))
-	return hit ? hit.split("_")[1] || null : null
+	return certification(media, country).cert ?? null
 }
 
 /** "12+" for a number, the rating itself otherwise. */
-export const ageWord = (age: string | null) =>
-	age ? (/^\d+$/.test(age) ? `${age}+` : age) : null
+export const ageWord = (age: string | null) => (age ? (/^\d+$/.test(age) ? `${age}+` : age) : null)
 
 /** "2 h 46 min" for a movie, "2 seasons · 19 episodes" for a show. */
 export function lengthWords(media: Media): string | null {
@@ -60,8 +56,7 @@ const yearOf = (date: string | number | null | undefined) =>
 /** "2022 – now" for a running show, "2008 – 2013" for an ended one, the year for a movie. */
 export function yearsWords(media: Media): string | null {
 	const d = media.details as AnyDetails
-	if (media.mediaType === "movie")
-		return d.release_year ? String(d.release_year) : null
+	if (media.mediaType === "movie") return d.release_year ? String(d.release_year) : null
 	const first = yearOf(d.first_air_date) ?? d.release_year
 	const last = yearOf(d.last_air_date)
 	if (!first) return null
@@ -72,10 +67,7 @@ export function yearsWords(media: Media): string | null {
 /** The opener's meta line as separate items ("2024", "Movie", "2 h 46 min"), without the age rating. */
 export function metaItems(media: Media): string[] {
 	const d = media.details as AnyDetails
-	const out: (string | null)[] = [
-		yearsWords(media),
-		media.mediaType === "movie" ? "Movie" : "Show",
-	]
+	const out: (string | null)[] = [yearsWords(media), media.mediaType === "movie" ? "Movie" : "Show"]
 	if (media.mediaType === "movie") out.push(lengthWords(media))
 	else {
 		if (d.number_of_seasons) out.push(plural(d.number_of_seasons, "season"))
@@ -93,8 +85,7 @@ export function fitMeta(media: Media, country: string): string[] {
 	const years = yearsWords(media)
 	const firstYear = years?.split(" ")[0] ?? null
 	const age = ageWord(ageRating(media, country))
-	const join = (xs: (string | null | undefined)[]) =>
-		xs.filter(Boolean).join(" · ")
+	const join = (xs: (string | null | undefined)[]) => xs.filter(Boolean).join(" · ")
 	if (media.mediaType === "movie") {
 		const m = d.runtime ?? 0
 		const h = Math.floor(m / 60)
@@ -141,15 +132,12 @@ export function scoreLines(media: Media): ScoreLine[] {
 	if (hasGoodwatchScore(d.goodwatch_overall_score_normalized_percent))
 		out.push({
 			label: "GoodWatch",
-			value: String(
-				goodwatchScoreDisplay(d.goodwatch_overall_score_normalized_percent),
-			),
+			value: String(goodwatchScoreDisplay(d.goodwatch_overall_score_normalized_percent)),
 		})
 	if (d.imdb_user_score_original)
 		out.push({ label: "IMDb", value: d.imdb_user_score_original.toFixed(1) })
 	const lb = letterboxdScore(media)
-	if (lb)
-		out.push({ label: "Letterboxd", value: `${letterboxdStars(lb.stars)}/5` })
+	if (lb) out.push({ label: "Letterboxd", value: `${letterboxdStars(lb.stars)}/5` })
 	if (d.metacritic_meta_score_original)
 		out.push({
 			label: "Metacritic",
@@ -204,30 +192,21 @@ export interface Fact {
 export function titleFacts(media: Media, country: string): Fact[] {
 	const d = media.details as AnyDetails
 	const facts: { label: string; value: string | null | undefined }[] = []
-	const add = (label: string, value: string | null | undefined) =>
-		facts.push({ label, value })
+	const add = (label: string, value: string | null | undefined) => facts.push({ label, value })
 	if (media.mediaType === "movie") {
 		add("Released", dateWords(d.release_date))
 		add("Runtime", d.runtime ? lengthWords(media) : null)
 	} else {
 		add("First aired", dateWords(d.first_air_date))
-		add(
-			d.in_production ? "Latest episode" : "Last aired",
-			dateWords(d.last_air_date),
-		)
+		add(d.in_production ? "Latest episode" : "Last aired", dateWords(d.last_air_date))
 		add("Status", d.in_production ? "Still running" : "Ended")
 		add("Length", lengthWords(media))
 	}
 	add("Age rating", ageWord(ageRating(media, country)))
 	add("Content", d.content_advisories?.join(", "))
 	add("Genres", d.genres?.join(", "))
-	add(
-		"Original language",
-		d.original_language_code ? languageName(d.original_language_code) : null,
-	)
-	const spoken = (d.spoken_language_codes || []).filter(
-		(c) => c !== d.original_language_code,
-	)
+	add("Original language", d.original_language_code ? languageName(d.original_language_code) : null)
+	const spoken = (d.spoken_language_codes || []).filter((c) => c !== d.original_language_code)
 	add("Also spoken", spoken.map(languageName).join(", "))
 	add("Made in", d.production_country_codes?.map(countryName).join(", "))
 	add("Budget", d.budget ? money(d.budget) : null)

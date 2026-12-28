@@ -26,12 +26,9 @@ export default function GlanceDetail({
 	questions: TitleQuestion[]
 }) {
 	if (id === "glance-facts") return <FactsPanel media={media} />
-	if (id === "glance-awards")
-		return <AwardsList results={media.award_results ?? []} />
+	if (id === "glance-awards") return <AwardsList results={media.award_results ?? []} />
 	if (id === "glance-content")
-		return (
-			<ContentGuide media={media} country={country} questions={questions} />
-		)
+		return <ContentGuide media={media} country={country} questions={questions} />
 	if (id === "glance-cast") return <CastSection media={media} />
 	return <CrewCredits media={media} />
 }
@@ -47,20 +44,23 @@ const severityColor = (v: number) =>
 				? "bg-amber-200/45"
 				: "bg-emerald-300/50"
 
-const CONTENT_ROW =
-	"grid grid-cols-[minmax(0,10rem)_1fr_6.5rem] items-center gap-3 text-[14px]"
+const CONTENT_ROW = "grid grid-cols-[minmax(0,10rem)_1fr_6.5rem] items-center gap-3 text-[14px]"
 
 /** The opened Content row: the age ratings, how strong each kind of content is, the viewing guide. */
 function ContentGuide({
 	media,
 	country,
 	questions,
-}: { media: Media; country: string; questions: TitleQuestion[] }) {
+}: {
+	media: Media
+	country: string
+	questions: TitleQuestion[]
+}) {
 	const rated = ratings(media, country)
 	const advisories = media.details.content_advisories ?? []
 	const kids = questions.find((q) => q.id === "kids")
 	const { levels, unscaled } = contentLevels(media)
-	const guide = viewingGuide(media)
+	const guide = viewingGuide(media, country)
 	return (
 		<div className="grid gap-8 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:gap-10">
 			<div>
@@ -72,20 +72,14 @@ function ContentGuide({
 								<span className="rounded-md px-2 py-0.5 text-lg font-bold text-white tabular-nums ring-1 ring-white/20">
 									{ageWord(r.cert)}
 								</span>
-								<span className="text-xs text-gray-400">
-									{countryName(r.cc)}
-								</span>
+								<span className="text-xs text-gray-400">{countryName(r.cc)}</span>
 							</li>
 						))}
 					</ul>
 				) : (
 					<p className="text-sm text-gray-500">No age rating yet.</p>
 				)}
-				{kids && (
-					<p className="mt-4 text-[14px] leading-snug text-gray-300">
-						{kids.a}
-					</p>
-				)}
+				{kids && <p className="mt-4 text-[14px] leading-snug text-gray-300">{kids.a}</p>}
 			</div>
 			<div className="flex flex-col gap-7">
 				{(levels.length > 0 || unscaled.length > 0) && (
@@ -115,16 +109,13 @@ function ContentGuide({
 							{unscaled.map((a) => (
 								<li key={a} className={CONTENT_ROW}>
 									<span className="truncate font-semibold text-white">{a}</span>
-									<span className="text-[13px] text-gray-500">
-										Named in the advisories
-									</span>
+									<span className="text-[13px] text-gray-500">Named in the advisories</span>
 									<span />
 								</li>
 							))}
 						</ul>
 						<p className="mt-3 text-xs text-gray-500">
-							{advisories.length > 0 &&
-								"In white: what the content advisories name. "}
+							{advisories.length > 0 && "In white: what the content advisories name. "}
 							Levels from the title analysis.
 						</p>
 					</div>
@@ -144,8 +135,7 @@ function ContentGuide({
 						</div>
 						{guide.notFor.length > 0 && (
 							<p className="mt-2.5 text-[13px] text-gray-500">
-								Not listed for{" "}
-								{guide.notFor.map((x) => x.toLowerCase()).join(" or ")}.
+								Not listed for {guide.notFor.map((x) => x.toLowerCase()).join(" or ")}.
 							</p>
 						)}
 					</div>

@@ -5,6 +5,7 @@
 import type { BaseDetails, MovieResult, ShowResult } from "~/server/types/details-types"
 import { countriesWithOffers } from "~/ui/details/hero/countryOffers"
 import { languageName } from "~/utils/display-names"
+import { goodwatchScoreDisplay } from "~/utils/ratings"
 import { letterboxdScore } from "~/utils/letterboxd"
 
 type Media = MovieResult | ShowResult
@@ -205,7 +206,7 @@ export function spread(media: Media): Spread | null {
 		gap,
 		verdict,
 		short,
-		goodwatch: positive(gw) ? Math.round(gw) : null,
+		goodwatch: positive(gw) ? goodwatchScoreDisplay(gw) : null,
 	}
 }
 

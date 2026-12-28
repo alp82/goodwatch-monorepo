@@ -1,7 +1,7 @@
 // What At a glance's Content row says, worked out from a title's details and its title analysis. Pure, so the row,
 // its opened guide, the sub-page and find read the same words.
 import type { MovieResult, ShowResult } from "~/server/types/details-types"
-import { goodFor } from "~/ui/details/fingerprint/area-details"
+import { audience, certification, excludesFamily } from "../age-guide"
 import { GUIDE } from "~/ui/details/fingerprint/viewing-guide"
 import { ageRating, ageWord, fingerprintInput, shortList } from "~/ui/details/title-words"
 import type { TitleQuestion } from "~/ui/details/titleQuestions"
@@ -46,14 +46,20 @@ export function ratings(media: Media, country: string) {
 		.sort((a, b) => Number(b.cc === country) - Number(a.cc === country))
 }
 
-/** Who the viewing guide says it suits, in a few words: for kids, teens and up, or adults. */
-function audienceWords(media: Media): string | null {
-	const t = fingerprintInput(media)
-	if (!t) return null
-	const who = goodFor(t)
-	if (who.some((w) => w.includes("kid") || w.includes("family"))) return "Fine for kids"
-	if (who.some((w) => w.includes("teen"))) return "Teens and up"
-	return "Adults"
+function audienceWords(media: Media, country: string) {
+	switch (audience(certification(media, country))) {
+		case "Kids":
+			return "Fine for kids"
+		case "Teens":
+			return "Teens and up"
+		case "Adults":
+			return "Adults"
+		case "older":
+		case "guidance":
+			return "Better for older viewers"
+		default:
+			return null
+	}
 }
 
 export interface ContentSummary {
@@ -75,7 +81,7 @@ export function contentSummary(
 	)
 	if (!age && !advisories.length) return null
 	const kids = questions.find((q) => q.id === "kids")
-	const verdict = kids ? kids.a.split(":")[0] : audienceWords(media)
+	const verdict = kids ? kids.a.split(":")[0] : audienceWords(media, country)
 	return {
 		value: [age, shortList(advisories, 2)].filter(Boolean).join(" · "),
 		verdict: verdict && verdict.length <= 28 ? verdict : null,
@@ -114,7 +120,10 @@ export function contentLevels(media: Media): {
 }
 
 /** The viewing guide's audiences and occasions, and the family ones it doesn't list. */
-export function viewingGuide(media: Media): {
+export function viewingGuide(
+	media: Media,
+	country: string,
+): {
 	listed: string[]
 	notFor: string[]
 } {
@@ -123,6 +132,7 @@ export function viewingGuide(media: Media): {
 		...(t?.fingerprint.socialSuitability ?? []),
 		...(t?.fingerprint.viewingContext ?? []),
 	].map((x) => x.name)
-	const notFor = [GUIDE.kids, GUIDE.familyNight].filter((x) => !listed.includes(x))
+	const group = audience(certification(media, country))
+	const notFor = excludesFamily(group) ? [GUIDE.kids, GUIDE.familyNight] : []
 	return { listed, notFor }
 }

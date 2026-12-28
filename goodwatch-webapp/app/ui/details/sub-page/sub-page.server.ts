@@ -7,6 +7,7 @@ import { isCrawler } from "~/server/crawlers.server"
 import { getDetailsForMovie, getDetailsForShow } from "~/server/details.server"
 import { getEpisodeGrid } from "~/server/episode-grid.server"
 import { overlayAlignedGrid } from "~/server/episode-text-overlay.server"
+import { withRatedGuide } from "../age-guide"
 import { resolveMediaContext } from "~/server/media-context.server"
 import { titleBreadcrumb } from "~/server/title-breadcrumb.server"
 import { withStreamingHint } from "~/server/streaming-hints.server"
@@ -78,7 +79,7 @@ export async function loadSubPage(
 				),
 	)
 
-	const media = withStreamingHint(details, country)
+	const media = withRatedGuide(withStreamingHint(details, country), country)
 
 	// One URL per sub-page: a wrong, missing or decorated slug moves to the canonical path. A canonical path that a URL
 	// parser would rewrite could never be asked for as it is written, so it gets no redirect instead of a loop.

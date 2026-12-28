@@ -4,8 +4,7 @@ import "../../../server/title-filter/test-alias.ts"
 
 const { contentLevels, contentSummary, ratings, severity, viewingGuide } =
 	await import("./content.ts")
-const { boxOffice, factsLine, numbersTeaser, runtimeVsGenre, spread } =
-	await import("./facts.ts")
+const { boxOffice, factsLine, numbersTeaser, runtimeVsGenre, spread } = await import("./facts.ts")
 const { glanceRowIds, glanceRowLabels } = await import("./rows.ts")
 
 const fingerprint = (scores: Record<string, number>, guide: string[] = []) => ({
@@ -17,10 +16,7 @@ const fingerprint = (scores: Record<string, number>, guide: string[] = []) => ({
 	pillars: [],
 })
 
-const movie = (
-	details: Record<string, unknown>,
-	extra: Record<string, unknown> = {},
-) =>
+const movie = (details: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
 	({
 		mediaType: "movie",
 		details: { title: "Dune: Part Two", genres: [], ...details },
@@ -65,24 +61,18 @@ test("the closed Content line: the rating, the first advisories and a short verd
 		verdict: "Not for young kids",
 	})
 	assert.equal(contentSummary(movie({}), "US", []), null)
-	// A number rating reads "12+"; without a kids answer and a title analysis there is no verdict.
-	assert.deepEqual(
-		contentSummary(movie({ age_certifications: ["DE_12"] }), "DE", []),
-		{
-			value: "12+",
-			verdict: null,
-		},
-	)
+	// A numeric certification works without a title analysis.
+	assert.deepEqual(contentSummary(movie({ age_certifications: ["DE_12"] }), "DE", []), {
+		value: "12+",
+		verdict: "Teens and up",
+	})
 })
 
 test("content levels from the title analysis, advisories that name them, and the rest", () => {
 	const media = movie(
-		{ content_advisories: ["Violence", "STRONG LANGUAGE"] },
+		{ age_certifications: ["US_PG-13"], content_advisories: ["Violence", "STRONG LANGUAGE"] },
 		{
-			fingerprint: fingerprint({ violence: 7, eroticism: 1 }, [
-				"Teens",
-				"Date Night",
-			]),
+			fingerprint: fingerprint({ violence: 7, eroticism: 1 }, ["Teens", "Date Night"]),
 		},
 	)
 	const { levels, unscaled } = contentLevels(media)
@@ -94,7 +84,7 @@ test("content levels from the title analysis, advisories that name them, and the
 		],
 	)
 	assert.deepEqual(unscaled, ["Strong language"])
-	assert.deepEqual(viewingGuide(media), {
+	assert.deepEqual(viewingGuide(media, "US"), {
 		listed: ["Teens", "Date Night"],
 		notFor: ["Kids", "Family Movie Night"],
 	})
@@ -113,10 +103,7 @@ test("the Facts line, and the striking numbers in its teaser", () => {
 	})
 	assert.equal(factsLine(dune), "2024 · Science Fiction, Adventure · English")
 	assert.equal(boxOffice(dune)?.headline, "3.8×")
-	assert.equal(
-		runtimeVsGenre(dune)?.verdict,
-		"Longer than 9 in 10 sci-fi movies",
-	)
+	assert.equal(runtimeVsGenre(dune)?.verdict, "Longer than 9 in 10 sci-fi movies")
 	assert.equal(spread(dune)?.short, "Critics and audiences agree")
 	assert.equal(
 		numbersTeaser(dune),
@@ -150,28 +137,76 @@ test("the rows a title has, in order", () => {
 			crew: { directors: [{ id: 2, name: "Denis Villeneuve" }], writers: [] },
 		},
 	)
-	assert.deepEqual(glanceRowLabels(full, "US", []), [
-		"Facts",
-		"Content",
-		"Starring",
-		"Made by",
-	])
+	assert.deepEqual(glanceRowLabels(full, "US", []), ["Facts", "Content", "Starring", "Made by"])
 })
 
 test("a title with a reported award result, a win or a nomination, has the Awards row after Facts", () => {
 	const nominated = movie(
 		{},
 		{
-			award_results: [
-				{ award: "BAFTA Awards", category: "Editing", year: "2024", won: false },
-			],
+			award_results: [{ award: "BAFTA Awards", category: "Editing", year: "2024", won: false }],
 		},
 	)
-	assert.deepEqual(glanceRowIds(nominated, "US", []), [
-		"glance-facts",
-		"glance-awards",
-	])
-	assert.deepEqual(glanceRowIds(movie({}, { award_results: [] }), "US", []), [
-		"glance-facts",
-	])
+	assert.deepEqual(glanceRowIds(nominated, "US", []), ["glance-facts", "glance-awards"])
+	assert.deepEqual(glanceRowIds(movie({}, { award_results: [] }), "US", []), ["glance-facts"])
+})
+
+const { withRatedGuide } = await import("../age-guide.ts")
+const { goodwatchScoreDisplay } = await import("../../../utils/ratings.ts")
+const { scoreLines } = await import("../title-words.ts")
+
+test("a mature show overrides conflicting guide tags, including with a US fallback", () => {
+	const show = movie(
+		{ age_certifications: ["US_TV-MA"] },
+		{
+			mediaType: "show",
+			fingerprint: fingerprint({}, ["Teens", "Kids", "Family Movie Night", "Date Night"]),
+		},
+	)
+	const rated = withRatedGuide(show, "DE")
+	assert.equal(contentSummary(rated, "DE", [])?.verdict, "Adults")
+	assert.deepEqual(viewingGuide(rated, "DE").listed, ["Adults", "Date Night"])
+})
+
+test("an unrated movie keeps advisories and occasions without age claims", () => {
+	const m = movie(
+		{ content_advisories: ["Violence"] },
+		{ fingerprint: fingerprint({}, ["Kids", "Teens", "Adults", "Date Night"]) },
+	)
+	const rated = withRatedGuide(m, "US")
+	assert.deepEqual(contentSummary(rated, "US", []), { value: "Violence", verdict: null })
+	assert.deepEqual(viewingGuide(rated, "US"), { listed: ["Date Night"], notFor: [] })
+})
+
+test("the local rating takes priority over a US rating and inferred audiences", () => {
+	const m = movie(
+		{ age_certifications: ["US_R", "GB_12A"] },
+		{ fingerprint: fingerprint({}, ["Kids"]) },
+	)
+	const rated = withRatedGuide(m, "GB")
+	assert.equal(contentSummary(rated, "GB", [])?.verdict, "Teens and up")
+	assert.deepEqual(viewingGuide(rated, "GB").listed, ["Teens"])
+	assert.equal(contentSummary(m, "US", [])?.verdict, "Adults")
+})
+
+test("the Facts panel and summary use the ring score at the rounding boundary", () => {
+	const m = movie({
+		goodwatch_overall_score_normalized_percent: 89.5,
+		rotten_tomatoes_tomato_score_original: 92,
+	})
+	assert.equal(goodwatchScoreDisplay(89.5), 89)
+	assert.equal(spread(m)?.goodwatch, 89)
+	assert.equal(scoreLines(m)[0]?.value, "89")
+})
+
+test("a 16+ rating does not imply adults only or create a guide", () => {
+	const rated = withRatedGuide(
+		movie({ age_certifications: ["DE_16"] }, { fingerprint: fingerprint({}) }),
+		"DE",
+	)
+	assert.deepEqual(contentSummary(rated, "DE", []), {
+		value: "16+",
+		verdict: "Better for older viewers",
+	})
+	assert.deepEqual(viewingGuide(rated, "DE").listed, [])
 })
