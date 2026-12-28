@@ -7,6 +7,7 @@ import {
 } from "./yepwatch-oauth-policy.ts"
 import type { ConnectState, ConsentApp, ConsentView } from "../../utils/mcp-connect.ts"
 import { isAddressedTo } from "../site-origin.server.ts"
+import { setCookiesOf } from "./set-cookies.server.ts"
 import type { createGoodwatchAuth } from "./auth.server.ts"
 import { betterAuthEnabled, loadAuthRuntime } from "./boot.server.ts"
 
@@ -183,7 +184,6 @@ export async function decideMcpConsent(request: Request, auth: AuthService): Pro
 	if (typeof data.url !== "string")
 		return new Response("Connection could not continue", { status: 503 })
 	const redirects = new Headers({ Location: data.url })
-	const { setCookiesOf } = await import("./auth.server.ts")
 	for (const cookie of setCookiesOf(result.headers)) redirects.append("Set-Cookie", cookie)
 	return new Response(null, { status: 302, headers: redirects })
 }
@@ -386,7 +386,7 @@ export function handOffToApp(answer: Response, request: Request): Response {
 		"X-Frame-Options": "DENY",
 		"Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`,
 	})
-	for (const cookie of answer.headers.getSetCookie()) headers.append("Set-Cookie", cookie)
+	for (const cookie of setCookiesOf(answer.headers)) headers.append("Set-Cookie", cookie)
 	const safeHref = escapeHtml(href)
 	const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta http-equiv="refresh" content="0;url=${safeHref}"><title>Back to ${escapeHtml(where)} | GoodWatch</title><style nonce="${nonce}">body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#030712;color:#9ca3af;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:1.25rem;box-sizing:border-box}a{color:#f59e0b}</style></head><body><p>Taking you back to ${escapeHtml(where)}…<br>If it opened in an app, you can close this tab. Nothing happened? <a href="${safeHref}">Continue</a></p><script nonce="${nonce}">location.replace(${JSON.stringify(href).replace(/</g, "\\u003c")})</script></body></html>`
 	return new Response(body, { status: 200, headers })

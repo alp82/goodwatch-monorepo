@@ -1,3 +1,4 @@
+import { setCookiesOf } from "./set-cookies.server.ts"
 import { bindInvitation } from "../profile/invite-receipt.server.ts"
 import { signupVisit } from "../badges/visits.ts"
 import { AsyncLocalStorage } from "node:async_hooks"
@@ -50,12 +51,7 @@ export function jsonResponse(body: unknown, init: ResponseInit = {}) {
 	return new Response(JSON.stringify(body), { ...init, headers })
 }
 
-// remix-serve's polyfilled Headers (no v3_singleFetch) has no getSetCookie(); its raw() keeps the cookies apart.
-export function setCookiesOf(headers: Headers): string[] {
-	if (typeof headers.getSetCookie === "function") return headers.getSetCookie()
-	const raw = (headers as Headers & { raw?: () => Record<string, string[]> }).raw?.()
-	return raw?.["set-cookie"] ?? []
-}
+export { setCookiesOf }
 
 export function createGoodwatchAuth(options: {
 	refreshAvatar?: (

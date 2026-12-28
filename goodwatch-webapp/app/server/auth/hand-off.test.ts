@@ -54,3 +54,18 @@ test("a redirect within GoodWatch and any other answer pass through", () => {
 	const error = new Response("Invalid or expired connection request", { status: 400 })
 	assert.equal(handOffToApp(error, request), error)
 })
+
+for (const decision of ["allow", "deny"]) {
+	test(`the ${decision} handoff keeps separate cookies on Remix headers without getSetCookie`, () => {
+		const query = decision === "allow" ? "code=fixture" : "error=access_denied"
+		const cookies = ["first=1; Path=/", "second=2; Expires=Wed, 21 Oct 2037 07:28:00 GMT"]
+		const answer = redirect(`https://app.example/callback?${query}`, cookies)
+		Object.defineProperties(answer.headers, {
+			getSetCookie: { value: undefined },
+			raw: { value: () => ({ "set-cookie": cookies }) },
+		})
+		const page = handOffToApp(answer, request)
+		assert.equal(page.status, 200)
+		assert.deepEqual(page.headers.getSetCookie(), cookies)
+	})
+}
