@@ -64,22 +64,22 @@ a.alperortac.com, a.seen.is {
     }
 
     handle /api/* {
-        reverse_proxy 10.0.0.31:3001
+        reverse_proxy 10.0.240.2:3001
     }
 
     handle /.well-known/oauth-* {
-        reverse_proxy 10.0.0.31:3001
+        reverse_proxy 10.0.240.2:3001
     }
 
     handle /.well-known/openid-configuration* {
-        reverse_proxy 10.0.0.31:3001
+        reverse_proxy 10.0.240.2:3001
     }
 
     handle {
         # Keep Rybbit dashboard pages out of search results.
         @alperAnalytics host a.alperortac.com
         header @alperAnalytics X-Robots-Tag "noindex"
-        reverse_proxy 10.0.0.31:3002
+        reverse_proxy 10.0.240.2:3002
     }
 }
 
