@@ -120,10 +120,23 @@ export interface Base {
 }
 
 const baseCache = new Map<string, Base>()
+let cachedVersion: string | undefined
+
+/**
+ * Every cache in this file is keyed by snapshot version. A replaced version is never asked for again, but its entries
+ * hold the whole old snapshot and hundreds of lists over all its rows, so they go as soon as a new one is loaded.
+ */
+function dropOldVersions(version: string) {
+	if (version === cachedVersion) return
+	cachedVersion = version
+	for (const cache of [baseCache, rowCache, maskCache, countCache, brandCache, meanCache])
+		cache.clear()
+}
 
 export function base(kind: Kind): Base | null {
 	const snap = getTitleSnapshot()
 	if (!snap) return null
+	dropOldVersions(snap.version)
 	const id = `${snap.version}|${kind}`
 	const hit = baseCache.get(id)
 	const today = Math.floor(Date.now() / 864e5)

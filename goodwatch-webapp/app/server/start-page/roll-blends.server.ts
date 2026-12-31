@@ -183,6 +183,7 @@ export async function ensureTropesOf(parts: readonly Ingredient[]): Promise<void
 type TagRows = { rows: readonly number[]; bits: Uint32Array | null }
 const TAG_ROWS_KEPT = 1200
 const tagRows = new Map<string, TagRows>()
+let tagRowsVersion: string | undefined
 
 function tagRowsOf(atlases: Atlases, b: Base, part: Ingredient): TagRows | null {
 	const catalog = atlases[b.kind].catalog
@@ -192,6 +193,11 @@ function tagRowsOf(atlases: Atlases, b: Base, part: Ingredient): TagRows | null 
 			? `|${tropesVersion()}.${extraTropeRevision(valueOf(catalog, part)?.id ?? "")}`
 			: ""
 	const id = `${b.snap.version}|${b.kind}|${part.family}:${part.slug}${members}`
+	// The lists belong to one snapshot; an old snapshot's would only take up memory.
+	if (tagRowsVersion !== b.snap.version) {
+		tagRows.clear()
+		tagRowsVersion = b.snap.version
+	}
 	const hit = tagRows.get(id)
 	if (hit) return hit
 	const rows = rowsOf(b, catalog, [part], "us")
