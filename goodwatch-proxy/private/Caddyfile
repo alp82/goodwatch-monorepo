@@ -38,3 +38,31 @@ convex-manaschmiede.goodwatch.app {
     import private_tls
     reverse_proxy 10.0.0.20:6801
 }
+
+# alperortac.com's DNS is at Namecheap. The CNAME _acme-challenge.<name>.alperortac.com points into goodwatch.app, where the token may write.
+(alperortac_tls) {
+    tls {
+        dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+        resolvers 1.1.1.1 9.9.9.9
+        dns_challenge_override_domain _acme-challenge.{args[0]}-alperortac.goodwatch.app
+    }
+}
+
+# OpenObserve on alp-dash, trial until 2027-01-06. It has its own certificate, valid until 2027-02-13.
+metrics.alperortac.com {
+    import alperortac_tls metrics
+    reverse_proxy https://10.0.240.2:5080 {
+        header_up Host {host}
+        transport http {
+            tls_trust_pool inline {
+                trust_der MIIB5zCCAY6gAwIBAgIUfl5+wCwgDZ4DcfFW2Z9nxoWZuzswCgYIKoZIzj0EAwIwJTEjMCEGA1UEAwwaYWxwLWRhc2ggT3Blbk9ic2VydmUgdHJpYWwwHhcNMjYxMjMwMTA1OTI4WhcNMjcwMjEzMTA1OTI4WjAlMSMwIQYDVQQDDBphbHAtZGFzaCBPcGVuT2JzZXJ2ZSB0cmlhbDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABPsfLJGXrAkUrfA6xLoweB6p5IR6hm9hhKRyMcJHqxkKHBctDJ1l8ZM1oF1oTz50RbAf0Rzdu5L8fznWk+MpAbujgZswgZgwHQYDVR0OBBYEFIDZANcqN7K/Pp0c4frNGu2GgBYqMB8GA1UdIwQYMBaAFIDZANcqN7K/Pp0c4frNGu2GgBYqMBIGA1UdEwEB/wQIMAYBAf8CAQAwDgYDVR0PAQH/BAQDAgIEMDIGA1UdHgEB/wQoMCagJDAWghRkYXNoLXBpbG90LmxvY2FsaG9zdDAKhwgKAPAC/////zAKBggqhkjOPQQDAgNHADBEAiBQ6lDlrNOzMC2YvfCf9jKnjT5ub8z6brUadY4uHy7SIAIgZhRYPocyEsrbrNMzIyrJjWZAwXBDYg7Slb251tcM28w=
+            }
+        }
+    }
+}
+
+# Peekaping on alp-dash, trial until 2027-01-06.
+uptime.alperortac.com {
+    import alperortac_tls uptime
+    reverse_proxy 10.0.240.2:8383
+}
