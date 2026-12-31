@@ -5,12 +5,51 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: goodwatch-production-verification
-  cancel-in-progress: true
 jobs:
-  verify:
+  changes:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.paths.outputs.release }}
+      search: ${{ steps.paths.outputs.search }}
+      mcp: ${{ steps.paths.outputs.mcp }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: paths
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          changed() {
+            git diff --name-only --no-renames "$BEFORE" "$GITHUB_SHA" -- "$@"
+          }
+          workflow=.github/workflows/production-rollout.yml
+          webapp=$(changed goodwatch-webapp/)
+          mcp=$(changed goodwatch-webapp/ "$workflow")
+          search=$(changed goodwatch-search/ "$workflow")
+          # Coolify skips a push if every commit has a deployment skip marker.
+          unskipped=$(git log -1 --format=%H --extended-regexp --regexp-ignore-case \
+            --invert-grep --grep='\[skip (cd|ci)\]' "$BEFORE..$GITHUB_SHA")
+          if [[ -n "$webapp" && -n "$unskipped" ]]; then
+            echo 'release=true' >> "$GITHUB_OUTPUT"
+          fi
+          if [[ -n "$mcp" ]]; then
+            echo 'mcp=true' >> "$GITHUB_OUTPUT"
+          fi
+          if [[ -n "$search" ]]; then
+            echo 'search=true' >> "$GITHUB_OUTPUT"
+          fi
+  verify:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.mcp == 'true' || needs.changes.outputs.search == 'true'
+    concurrency:
+      # Only a newer automatic website release should supersede a release check.
+      group: ${{ needs.changes.outputs.release == 'true' && 'goodwatch-production-verification' || format('goodwatch-production-verification-{0}', github.run_id) }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 32
     steps:
@@ -22,19 +61,22 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Test release checks and rolling deployment decisions
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.search == 'true'
         run: |
           node --test goodwatch-search/verify-release.test.mjs
           bash goodwatch-search/test-follow-page.sh
           bash goodwatch-search/test-deploy.sh
       - name: Exercise authenticated MCP contracts with test identities
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.mcp == 'true'
         working-directory: goodwatch-webapp
         run: |
           npm ci --ignore-scripts
           node --test app/server/mcp/endpoint.test.ts app/server/mcp/discover-metadata.test.ts app/server/mcp/title-details.test.ts
       - name: Check both production pages and both public MCP responders
+        if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.release == 'true'
         env:
           # search-a and search-b. 1 while only one of them takes requests: see "Two hosts" in docs/search-role-deploy.md.
           MCP_RESPONDERS: "2"
         run: node goodwatch-search/verify-release.mjs "$GITHUB_SHA"
-      - if: failure()
+      - if: failure() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.release == 'true')
         run: echo "::error::Production verification failed. Check Coolify and goodwatch-follow-page.service on gw-vector1 and gw-worker5. See docs/search-role-deploy.md."
