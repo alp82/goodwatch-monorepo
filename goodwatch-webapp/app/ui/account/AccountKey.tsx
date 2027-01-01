@@ -82,10 +82,10 @@ function RaisedKey({
 		<button
 			type="button"
 			{...props}
-			className="absolute -top-[22px] left-1/2 flex size-[66px] -translate-x-1/2 cursor-pointer items-center justify-center rounded-full bg-gray-950"
+			className="group/raised absolute -top-[22px] left-1/2 flex size-[66px] -translate-x-1/2 cursor-pointer items-center justify-center rounded-full bg-gray-950"
 		>
 			<span
-				className={`flex size-[52px] items-center justify-center rounded-full bg-gradient-to-br from-white/[0.14] to-white/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 ${lit ? "ring-amber-400" : "ring-white/15"}`}
+				className={`flex size-[52px] items-center justify-center rounded-full bg-gradient-to-br from-white/[0.14] to-white/[0.03] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 group-aria-busy/raised:ring-amber-400 ${lit ? "ring-amber-400" : "ring-white/15"}`}
 			>
 				{children}
 			</span>

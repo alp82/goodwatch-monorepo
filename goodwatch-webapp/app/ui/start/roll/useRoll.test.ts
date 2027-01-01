@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { act, createElement } from "react"
+import { act, createElement, useLayoutEffect } from "react"
 import { createRoot } from "react-dom/client"
 import type { Roll } from "../../../domain/start-roll/roll.ts"
 import type { RollState } from "./useRoll.ts"
@@ -114,4 +114,61 @@ test("a lock must name a tag of the requested roll and the same media kind", () 
 			id: "movies.mood-cozy.genre-comedy",
 			keep: null,
 		})
+})
+
+test("a dice press before the mount effect advances exactly once, then Back restores it", async () => {
+	window.history.replaceState({ idx: 5 }, "", "/")
+	const deal = ["comedy", "family", "drama", "crime", "mystery", "western"].map((genre) =>
+		roll(genre),
+	)
+	let state!: RollState
+	function Start({ press }: { press: boolean }) {
+		state = useRoll(deal)
+		useLayoutEffect(() => {
+			if (press) state.next()
+		}, [press])
+		return null
+	}
+	for (const press of [true, false]) {
+		const root = createRoot(document.createElement("div"))
+		try {
+			await act(async () => root.render(createElement(Start, { press })))
+			assert.equal(state.roll?.id, deal[1].id)
+			assert.equal(state.turn, press ? 1 : 0)
+			assert.equal(window.history.state.idx, 5)
+		} finally {
+			await act(async () => root.unmount())
+		}
+	}
+})
+
+test("a guest waiting for a deal stays busy until a later manual choice replaces the press", async (t) => {
+	window.history.replaceState({}, "", "/")
+	window.localStorage.clear()
+	const deal = ["comedy", "family", "drama", "crime", "mystery", "western"].map((genre) =>
+		roll(genre),
+	)
+	let resolve!: (response: Response) => void
+	const promise = new Promise<Response>((done) => {
+		resolve = done
+	})
+	t.mock.method(globalThis, "fetch", () => promise)
+	const root = createRoot(document.createElement("div"))
+	let state!: RollState
+	function Start() {
+		state = useRoll(deal, null, { shared: true })
+		return null
+	}
+	try {
+		await act(async () => root.render(createElement(Start)))
+		await act(async () => state.next())
+		assert.equal(state.busy, true)
+		await act(async () => state.show(deal[2]))
+		assert.equal(state.busy, false)
+		await act(async () => resolve(Response.json({ rolls: deal.slice(1) })))
+		assert.equal(state.roll?.id, deal[2].id)
+		assert.equal(state.turn, 1)
+	} finally {
+		await act(async () => root.unmount())
+	}
 })

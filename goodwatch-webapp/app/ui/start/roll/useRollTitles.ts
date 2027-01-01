@@ -32,7 +32,8 @@ type State = {
 
 const start = (roll: Pick<Roll, "id" | "titles"> | null): State => ({
 	id: roll?.id ?? null,
-	titles: roll ? [...roll.titles] : [],
+	// The render before the reset effect and the reset itself share the same cards.
+	titles: roll?.titles ?? [],
 	roll: null,
 	page: 0,
 	hasMore: roll !== null,

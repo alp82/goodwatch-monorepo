@@ -62,6 +62,7 @@ import { SiteChrome } from "~/ui/navigation"
 import { LocaleContext } from "~/utils/locale"
 import { createQueryClient } from "~/utils/query-client"
 import { assetBase, assetUrl } from "~/utils/asset-url"
+import { START_TAPS, replayStartTaps } from "~/ui/start/roll/start-taps"
 import { EXPLORE_BUTTON_GROUP, EXPLORE_BUTTON_SCRIPT } from "~/utils/replay-tap"
 import { useReplayedTap } from "~/utils/useReplayedTap"
 import { STANDALONE } from "~/utils/standalone"
@@ -328,8 +329,13 @@ const NO_CLIENT = {
 /** Handles a press made on an Explore button while the route's modules were loading. */
 function ExploreButtonReplay() {
 	useReplayedTap(EXPLORE_BUTTON_GROUP)
+	return <ButtonReplayScript page="explore" />
+}
+
+function ButtonReplayScript({ page }: { page: "explore" | "start" }) {
+	const script = page === "start" ? START_TAPS : EXPLORE_BUTTON_SCRIPT
 	// oxlint-disable-next-line react/no-danger -- Static application code, emitted before the buttons it observes.
-	return <script dangerouslySetInnerHTML={{ __html: EXPLORE_BUTTON_SCRIPT }} />
+	return <script dangerouslySetInnerHTML={{ __html: script }} />
 }
 
 function RybbitScript() {
@@ -340,6 +346,8 @@ function Root() {
 	const { locale, env, user } = useLoaderData<LoaderData>()
 	const location = useLocation()
 
+	// Run after the child NavigationProvider's mount effect, which closes any open menu.
+	React.useEffect(replayStartTaps, [])
 	React.useEffect(() => {
 		void exploreShare(location.pathname)
 	}, [location.pathname])
@@ -400,6 +408,7 @@ function Root() {
 				<RybbitScript />
 			</head>
 			<body className="flex flex-col h-screen bg-gray-900">
+				{location.pathname === "/" && <ButtonReplayScript page="start" />}
 				{replayExploreButtons && <ExploreButtonReplay />}
 				<QueryClientProvider client={queryClient}>
 					<LocaleContext.Provider value={{ locale }}>

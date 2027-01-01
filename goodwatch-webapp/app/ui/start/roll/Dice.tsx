@@ -1,4 +1,5 @@
 // The dice: the page's one loud control. A press rolls a new roll; on a member's list it shuffles the list.
+import { useTransition } from "react"
 import { PIPS } from "./roll-model"
 
 const AT = [6, 12, 18]
@@ -53,15 +54,18 @@ export function Dice({
 	disabled?: boolean
 	onRoll: () => void
 }) {
+	// Paint just the existing busy face while React prepares the reel and posters.
+	const [pending, roll] = useTransition()
+	const waiting = busy || pending
 	return (
 		<button
 			type="button"
 			className="roll-dice"
 			data-start-dice=""
-			onClick={onRoll}
+			onClick={() => roll(onRoll)}
 			disabled={disabled}
-			aria-busy={busy || undefined}
-			{...(busy ? { "data-busy": "" } : turn > 0 ? { "data-rolled": turn } : {})}
+			aria-busy={waiting || undefined}
+			{...(waiting ? { "data-busy": "" } : turn > 0 ? { "data-rolled": turn } : {})}
 		>
 			<span className="roll-dice-disc">
 				<Die key={turn} face={face} />

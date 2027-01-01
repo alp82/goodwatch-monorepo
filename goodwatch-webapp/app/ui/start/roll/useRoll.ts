@@ -140,7 +140,6 @@ export function useRoll(
 	const [dealt, setDealt] = useState(!shared)
 	const asking = useRef(new Set<string>())
 	const warmed = useRef(new Set<string>())
-	const [interacted, setInteracted] = useState(false)
 	const dealing = useRef(false)
 
 	const visited = useMemo(
@@ -344,24 +343,21 @@ export function useRoll(
 		if (!dealt) return
 		for (const id of upcoming.ids.slice(0, AHEAD)) read(id)
 	}, [dealt, upcoming, read])
+	// Warming images has no UI state. A pointerdown must not render the whole start page.
 	useEffect(() => {
 		let active = true
 		onFirstInteraction(() => {
-			if (active) setInteracted(true)
+			if (!active) return
+			for (const roll of ready.slice(0, 2)) {
+				if (warmed.current.has(roll.id)) continue
+				warmed.current.add(roll.id)
+				void loadPosters(roll.titles.slice(0, AHEAD_POSTERS), GUEST_LAYOUT.sizes, 0)
+			}
 		})
 		return () => {
 			active = false
 		}
-	}, [])
-	useEffect(() => {
-		// The current roll's images have priority while a visitor is just reading the page.
-		if (!interacted) return
-		for (const roll of ready.slice(0, 2)) {
-			if (warmed.current.has(roll.id)) continue
-			warmed.current.add(roll.id)
-			void loadPosters(roll.titles.slice(0, AHEAD_POSTERS), GUEST_LAYOUT.sizes, 0)
-		}
-	}, [interacted, ready])
+	}, [ready])
 
 	// A new deal before this one runs out, without anything seen or already waiting. While the server has no rolls
 	// at all (its pool is warming), the deal is asked for again every few seconds.
@@ -433,7 +429,7 @@ export function useRoll(
 
 	const nextReady = ready[0] ?? null
 	const lastKept = upcoming.lastKept
-	const next = useCallback(() => {
+	const advance = useCallback(() => {
 		if (!locationReady) return
 		if (!nextReady) {
 			// The next rolls are still being read: the first to arrive is shown.
@@ -444,6 +440,17 @@ export function useRoll(
 		if (lastKept) setKept(null)
 		go(nextReady)
 	}, [locationReady, nextReady, lastKept, go])
+
+	// Only an explicit press can wait for restoration. The automatic busy/empty check below
+	// also runs while restoring a shared roll and must never queue a second roll.
+	const [pressed, setPressed] = useState(false)
+	const next = useCallback(() => {
+		if (!locationReady || !dealt || wanted) {
+			setPressed(true)
+			return
+		}
+		advance()
+	}, [locationReady, dealt, wanted, advance])
 
 	// A roll that waited for its titles: the one this browser arrives on instead of the deal's first, a roll asked for
 	// while the next ones were still being read, and the first roll of all when the server had none yet.
@@ -459,12 +466,28 @@ export function useRoll(
 			}
 			return
 		}
-		if ((busy || none) && nextReady) next()
-	}, [wanted, wantedRoll, wantedGone, busy, none, nextReady, go, next])
+		if (pressed && locationReady && dealt) {
+			setPressed(false)
+			advance()
+		} else if ((busy || none) && nextReady) advance()
+	}, [
+		wanted,
+		wantedRoll,
+		wantedGone,
+		busy,
+		none,
+		nextReady,
+		go,
+		advance,
+		locationReady,
+		dealt,
+		pressed,
+	])
 
 	const show = useCallback(
 		(roll: Roll) => {
 			if (!locationReady || roll.id === shown.roll?.id) return
+			setPressed(false)
 			// What is known whole stays whole: a roll made from a tag's choice comes without its titles.
 			const had = now.current.known.get(roll.id)
 			const full = had && had.titles.length >= roll.titles.length ? had : roll
@@ -505,12 +528,14 @@ export function useRoll(
 			const roll = shown.roll
 			if (!locationReady || !roll) return
 			if (kept && sameTag(kept.tag, tag)) {
+				setPressed(false)
 				setKept(null)
 				return
 			}
 			const token = tokenOfTag(roll, tag)
 			const found = candidates(tag)
 			if (!token || !found?.ids.length) return
+			setPressed(false)
 			setBusy(false)
 			keptDone.current = null
 			setKept({ token, keep: found.keep, tag, queue: found.ids })
@@ -524,7 +549,7 @@ export function useRoll(
 		turn: shown.turn,
 		kept,
 		lastKept,
-		busy,
+		busy: busy || pressed,
 		canKeep,
 		needKeep,
 		next,

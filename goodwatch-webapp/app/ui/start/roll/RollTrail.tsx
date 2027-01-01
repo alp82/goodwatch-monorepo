@@ -16,14 +16,24 @@ export function RollTrail({
 	onShow: (roll: Roll) => void
 }) {
 	const box = useRef<HTMLElement>(null)
+	const scrolled = useRef(false)
 	const size = visited.length
 	// A new roll joins at the front: the trail scrolls back to it.
 	useEffect(() => {
-		if (size && box.current) box.current.scrollLeft = 0
+		// Writing even zero forces layout of the new posters. A fresh trail is already at zero.
+		if (scrolled.current && box.current) box.current.scrollLeft = 0
+		scrolled.current = false
 	}, [size])
 	if (size < 2) return null
 	return (
-		<nav ref={box} className="roll-trail" aria-label="Rolled so far">
+		<nav
+			ref={box}
+			onScroll={() => {
+				scrolled.current = true
+			}}
+			className="roll-trail"
+			aria-label="Rolled so far"
+		>
 			<Caption className="max-sm:hidden">Rolled so far</Caption>
 			{[...visited].reverse().map((roll) => (
 				<button
