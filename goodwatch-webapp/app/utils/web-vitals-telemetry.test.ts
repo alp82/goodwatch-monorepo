@@ -174,3 +174,19 @@ test("a restored or repeated FCP cannot re-attribute the original HTTP request; 
 		undefined,
 	)
 })
+
+test("the homepage's first FCP keeps its delivery packet after an early in-app navigation", () => {
+	const tag = createRouteTagger(patternOf, {
+		pathname: "/",
+		ttfbMs: 200,
+		homepageDelivery: { home_server_headers_ms: 123 },
+	})
+	const result = tag({
+		event: "$web_vitals",
+		properties: { $pathname: "/movie/603-the-matrix", $web_vitals_FCP_value: 500 },
+	}).properties as Record<string, unknown>
+	assert.equal(result.route_pattern, "/movie/:movieKey")
+	assert.equal(result.landing_route_pattern, "/")
+	assert.equal(result.home_server_headers_ms, 123)
+	assert.equal(result.ttfb_ms, undefined)
+})

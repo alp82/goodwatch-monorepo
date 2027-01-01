@@ -3,8 +3,9 @@
 The existing `$web_vitals` event carrying FCP gets a bounded delivery packet for a
 document landing at `/`. There is no new event, observer, cookie, identifier,
 request, or delay. The browser reads Navigation Timing once when telemetry starts.
-As with the existing `ttfb_ms`, no packet is attached if the visitor has already
-navigated away before the buffered FCP event is sent. Only the first ordinary FCP
+The packet follows the landing document's FCP even after an early in-app
+navigation; its current route can differ from its landing route. The existing
+`ttfb_ms` still requires the current route to match. Only the first ordinary FCP
 can carry the packet; BFCache/restore re-emissions cannot reuse an old request.
 
 Every added duration is an integer in milliseconds, capped at 60,000. Missing,

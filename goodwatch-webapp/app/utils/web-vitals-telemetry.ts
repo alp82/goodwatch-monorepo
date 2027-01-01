@@ -62,13 +62,7 @@ export function createRouteTagger(patternOf: RoutePatternMatcher, landing: Landi
 			const fcp = event.properties?.$web_vitals_FCP_event as { navigationType?: string } | undefined
 			const restored =
 				fcp?.navigationType === "back-forward-cache" || fcp?.navigationType === "restore"
-			if (
-				isLandingPage &&
-				hasFcp &&
-				landing.pathname === "/" &&
-				!restored &&
-				!homepageDeliverySent
-			) {
+			if (hasFcp && landing.pathname === "/" && !restored && !homepageDeliverySent) {
 				Object.assign(added, landing.homepageDelivery)
 				homepageDeliverySent = true
 			}
