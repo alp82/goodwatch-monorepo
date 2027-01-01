@@ -54,6 +54,7 @@ import {
 import { isHealthPath, isShuttingDown, onShutdown } from "./lifecycle.server.ts"
 import { counter, gauge } from "./metrics/registry.server.ts"
 import { accepted } from "./static-files.server.ts"
+import { storedHomepageVariantTiming } from "./homepage-delivery.server.ts"
 
 export { TRACKING_PARAMETERS, stripTracking } from "./request-tracking.ts"
 import { stripTracking } from "./request-tracking.ts"
@@ -157,6 +158,7 @@ export const PAGE_CACHE_LIMITS = {
 type HeadersObject = Record<string, string | number>
 type Variant = { body: Buffer; etag: string; headers: HeadersObject }
 export type PageEntry = PageKey & {
+	homepageVariantTiming?: string
 	route: string
 	storedAt: number
 	freshUntil: number
@@ -426,7 +428,9 @@ export function createPageCache(options: PageCacheOptions = {}) {
 					if (entry.headers[name] !== undefined) headers[name] = entry.headers[name]
 				notModified.inc([entry.route])
 			}
-			headers["Server-Timing"] = `page_cache;desc="${result}"`
+			headers["Server-Timing"] = [`page_cache;desc="${result}"`, entry.homepageVariantTiming]
+				.filter(Boolean)
+				.join(", ")
 			headers.ETag = etag
 			headers["GW-Page-Cache"] = result === "joined" ? "miss" : result
 			response.writeHead(matched ? 304 : 200, headers)
@@ -725,6 +729,10 @@ export function createPageCache(options: PageCacheOptions = {}) {
 						})
 						const entry: PageEntry = {
 							...page,
+							homepageVariantTiming:
+								page.path === "/"
+									? storedHomepageVariantTiming(snapshot.get("Server-Timing"))
+									: undefined,
 							route: routeLabel(page.path),
 							storedAt,
 							freshUntil,

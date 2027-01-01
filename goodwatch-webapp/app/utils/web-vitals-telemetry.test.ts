@@ -21,9 +21,8 @@ const patternOf = createRoutePatternMatcher({
 const landing = { pathname: "/movie/603-the-matrix", ttfbMs: 180 }
 
 type Tagged = { properties: Record<string, unknown> }
-const taggerFor = (
-	pageLoad: typeof landing | { pathname: string; ttfbMs: null },
-) => createRouteTagger(patternOf, pageLoad) as (event: unknown) => Tagged
+const taggerFor = (pageLoad: typeof landing | { pathname: string; ttfbMs: null }) =>
+	createRouteTagger(patternOf, pageLoad) as (event: unknown) => Tagged
 
 test("every event with a path gets the route pattern", () => {
 	const tag = taggerFor(landing)
@@ -110,4 +109,68 @@ test("the tagger copies the event instead of changing it", () => {
 		event: "$pageview",
 		properties: { $pathname: "/" },
 	})
+})
+
+test("delivery fields ride only on the homepage's existing FCP sample", () => {
+	const delivery = { home_server_headers_ms: 123, home_cache_result: "bypass" }
+	const tag = createRouteTagger(patternOf, {
+		pathname: "/",
+		ttfbMs: 200,
+		homepageDelivery: delivery,
+	})
+	const tagged = tag({
+		event: "$web_vitals",
+		properties: { $pathname: "/", $web_vitals_FCP_value: 500 },
+	})
+	assert.equal((tagged.properties as Record<string, unknown>).home_server_headers_ms, 123)
+	for (const event of [
+		{ event: "$pageview", properties: { $pathname: "/", $web_vitals_FCP_value: 500 } },
+		{ event: "$web_vitals", properties: { $pathname: "/", $web_vitals_LCP_value: 500 } },
+		{
+			event: "$web_vitals",
+			properties: { $pathname: "/movie/603-the-matrix", $web_vitals_FCP_value: 500 },
+		},
+	])
+		assert.equal(
+			(tag(event).properties as Record<string, unknown>).home_server_headers_ms,
+			undefined,
+		)
+	const title = createRouteTagger(patternOf, { ...landing, homepageDelivery: delivery })
+	assert.equal(
+		(
+			title({
+				event: "$web_vitals",
+				properties: { $pathname: landing.pathname, $web_vitals_FCP_value: 500 },
+			}).properties as Record<string, unknown>
+		).home_server_headers_ms,
+		undefined,
+	)
+})
+
+test("a restored or repeated FCP cannot re-attribute the original HTTP request; a real back-forward document can", () => {
+	const landing = { pathname: "/", ttfbMs: 200, homepageDelivery: { home_server_headers_ms: 123 } }
+	const event = (navigationType: string) => ({
+		event: "$web_vitals",
+		properties: {
+			$pathname: "/",
+			$web_vitals_FCP_value: 500,
+			$web_vitals_FCP_event: { navigationType },
+		},
+	})
+	for (const navigationType of ["back-forward-cache", "restore"]) {
+		const tag = createRouteTagger(patternOf, landing)
+		assert.equal(
+			(tag(event(navigationType)).properties as Record<string, unknown>).home_server_headers_ms,
+			undefined,
+		)
+	}
+	const tag = createRouteTagger(patternOf, landing)
+	assert.equal(
+		(tag(event("back-forward")).properties as Record<string, unknown>).home_server_headers_ms,
+		123,
+	)
+	assert.equal(
+		(tag(event("back-forward")).properties as Record<string, unknown>).home_server_headers_ms,
+		undefined,
+	)
 })

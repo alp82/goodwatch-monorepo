@@ -5,6 +5,7 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http"
 import { join, relative, sep } from "node:path"
 import { type RoutePatternMatcher, createRoutePatternMatcher } from "~/utils/route-pattern"
 import { isHealthPath } from "../lifecycle.server"
+import { homepageHeaderTiming } from "../homepage-delivery.server.ts"
 import {
 	activatedNavigationOutcome,
 	audienceLabel,
@@ -185,7 +186,11 @@ export function startHttpMetrics(): void {
 				timing.cacheIdentity = sentHeader(this, args, "gw-cache-identity")
 			}
 			// Compression may wrap this function later. Preserve its receiver and arguments.
-			return Reflect.apply(writeHead, this, args)
+			return Reflect.apply(
+				writeHead,
+				this,
+				homepageHeaderTiming(request, this, args, timing.headerSeconds * 1000),
+			)
 		} as ServerResponse["writeHead"]
 	})
 	subscribe("http.server.response.finish", (message) => {

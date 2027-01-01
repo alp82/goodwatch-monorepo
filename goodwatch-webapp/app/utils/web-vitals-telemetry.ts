@@ -14,6 +14,7 @@ import {
 	type RoutePatternMatcher,
 	createRoutePatternMatcher,
 } from "./route-pattern.ts"
+import { homepageDeliveryProperties } from "./homepage-delivery.ts"
 
 /** The route label for a path that no route serves. */
 export const UNMATCHED_ROUTE = "unmatched"
@@ -25,6 +26,7 @@ export const WEB_VITALS_CAPTURE = { web_vitals: true } as const
 export interface Landing {
 	pathname: string
 	ttfbMs: number | null
+	homepageDelivery?: Record<string, number | string>
 }
 
 interface TelemetryEvent {
@@ -36,16 +38,12 @@ interface TelemetryEvent {
  * Returns a `before_send` step that adds the route properties. It answers the same reference when it has nothing to
  * add, and never throws: telemetry must not break on an odd event.
  */
-export function createRouteTagger(
-	patternOf: RoutePatternMatcher,
-	landing: Landing | null,
-) {
-	const landingPattern = landing
-		? (patternOf(landing.pathname) ?? UNMATCHED_ROUTE)
-		: null
+export function createRouteTagger(patternOf: RoutePatternMatcher, landing: Landing | null) {
+	const landingPattern = landing ? (patternOf(landing.pathname) ?? UNMATCHED_ROUTE) : null
 	// Most events in a row come from the same page.
 	let lastPathname: string | undefined
 	let lastPattern = UNMATCHED_ROUTE
+	let homepageDeliverySent = false
 
 	return <T>(input: T): T => {
 		const event = input as TelemetryEvent | null
@@ -60,8 +58,20 @@ export function createRouteTagger(
 			added.landing_route_pattern = landingPattern
 			const isLandingPage = pathname === landing.pathname
 			const hasFcp = event.properties?.$web_vitals_FCP_value !== undefined
-			if (isLandingPage && hasFcp && landing.ttfbMs !== null)
-				added.ttfb_ms = landing.ttfbMs
+			if (isLandingPage && hasFcp && landing.ttfbMs !== null) added.ttfb_ms = landing.ttfbMs
+			const fcp = event.properties?.$web_vitals_FCP_event as { navigationType?: string } | undefined
+			const restored =
+				fcp?.navigationType === "back-forward-cache" || fcp?.navigationType === "restore"
+			if (
+				isLandingPage &&
+				hasFcp &&
+				landing.pathname === "/" &&
+				!restored &&
+				!homepageDeliverySent
+			) {
+				Object.assign(added, landing.homepageDelivery)
+				homepageDeliverySent = true
+			}
 		}
 		return { ...event, properties: { ...event.properties, ...added } } as T
 	}
@@ -74,20 +84,20 @@ export function createRouteTagger(
 export function readLanding(landingPathname?: string): Landing | null {
 	if (typeof window === "undefined") return null
 	let ttfbMs: number | null = null
+	let homepageDelivery: Landing["homepageDelivery"]
 	try {
-		const [navigation] = performance.getEntriesByType(
-			"navigation",
-		) as PerformanceNavigationTiming[]
+		const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[]
 		// A prerendered or restored page reports its start later than the request; such a load has no honest TTFB.
 		const activationStart =
-			(navigation as { activationStart?: number } | undefined)
-				?.activationStart ?? 0
+			(navigation as { activationStart?: number } | undefined)?.activationStart ?? 0
 		if (navigation && navigation.responseStart > 0 && activationStart === 0)
 			ttfbMs = Math.round(navigation.responseStart)
+		if (navigation && (landingPathname ?? window.location.pathname) === "/")
+			homepageDelivery = homepageDeliveryProperties(navigation)
 	} catch {
 		// An old browser without Navigation Timing sends no TTFB.
 	}
-	return { pathname: landingPathname ?? window.location.pathname, ttfbMs }
+	return { pathname: landingPathname ?? window.location.pathname, ttfbMs, homepageDelivery }
 }
 
 /**
@@ -104,10 +114,7 @@ export function browserRouteTagger(landingPathname?: string) {
 					}
 				).__remixManifest?.routes
 	if (!manifest) return <T>(event: T): T => event
-	const tag = createRouteTagger(
-		createRoutePatternMatcher(manifest),
-		readLanding(landingPathname),
-	)
+	const tag = createRouteTagger(createRoutePatternMatcher(manifest), readLanding(landingPathname))
 	return <T>(event: T): T => {
 		try {
 			return tag(event)

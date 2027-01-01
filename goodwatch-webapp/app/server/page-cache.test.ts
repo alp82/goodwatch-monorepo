@@ -79,6 +79,7 @@ async function fixture(t: TestContext, options: PageCacheOptions = {}) {
 		delay: undefined as Promise<void> | undefined,
 		urls: [] as string[],
 		location: "",
+		homepageTiming: "",
 	}
 	const server = createServer(async (incoming, response) => {
 		app.calls++
@@ -101,6 +102,7 @@ async function fixture(t: TestContext, options: PageCacheOptions = {}) {
 				"data;dur=500.0, stats_details;dur=120.0, stats_cache_miss;dur=1.0, portrait_fingerprint;dur=50.0, portrait_fingerprint_cache_hit;dur=2.0, render;dur=30.0",
 		})
 		if (app.cookie) outgoing.set("Set-Cookie", "foo=bar")
+		if (app.homepageTiming) outgoing.append("Server-Timing", app.homepageTiming)
 		if (app.location) response.setHeader("Location", app.location)
 		if (app.mediaFailed) noteMediaReadFailure()
 		protectMediaResponse(outgoing)
@@ -1520,6 +1522,27 @@ test("cached pages discard Stats read durations and cache outcomes from the rend
 		assert.equal(cached.headers["server-timing"], 'page_cache;desc="hit"')
 	}
 	assert.equal(f.app.calls, 1)
+})
+
+test("homepage cache responses retain only bounded effective locale, never their original member/data/render timings", async (t) => {
+	let at = 0
+	const f = await fixture(t, { now: () => at, limits: { ADMIT_AFTER: 1 } })
+	f.app.homepageTiming =
+		'home_country;desc="DE", home_language;desc="de", home_root_data;dur=950, home_route_data;dur=800, home_render;dur=100'
+	const rendered = await f.get("/")
+	assert.match(String(rendered.headers["server-timing"]), /home_root_data;dur=950/)
+	await until(() => f.cache.stats().entries === 1)
+	const hit = await f.get("/")
+	assert.equal(
+		hit.headers["server-timing"],
+		'page_cache;desc="hit", home_country;desc="DE", home_language;desc="de"',
+	)
+	at = 3600_000
+	const stale = await f.get("/")
+	assert.equal(
+		stale.headers["server-timing"],
+		'page_cache;desc="stale", home_country;desc="DE", home_language;desc="de"',
+	)
 })
 
 test("clean canonical pass periods wait for render capacity without sharing incomplete responses", async (t) => {

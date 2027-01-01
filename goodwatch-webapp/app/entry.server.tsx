@@ -37,6 +37,7 @@ import { startEdgeClientAddress } from "~/server/edge-client-address.server"
 import { startFingerprintPopulation } from "~/server/fingerprint-population.server"
 import { markdownDocument, variesByAccept } from "~/server/markdown-document.server"
 import { HtmlStream } from "~/server/html-stream.server"
+import { homepageRenderTiming } from "~/server/homepage-delivery.server"
 import { startPlexConnectionCleanup } from "~/server/imports/plex-connect-runtime.server"
 import { startImportResolutionReconciler } from "~/server/imports/resolution-runtime.server"
 import { startTmdbConnectionCleanup } from "~/server/imports/tmdb-connect-runtime.server"
@@ -214,6 +215,18 @@ function renderDocument(
 				"Server-Timing",
 				`render;dur=${(performance.now() - renderStarted).toFixed(1)}`,
 			)
+			if (route === "routes/_index") {
+				const { loaderHeaders, loaderData } = remixContext.staticHandlerContext
+				responseHeaders.append(
+					"Server-Timing",
+					homepageRenderTiming(
+						loaderHeaders.root,
+						loaderHeaders[route],
+						loaderData.root?.locale,
+						performance.now() - renderStarted,
+					),
+				)
+			}
 			protectMediaResponse(responseHeaders)
 			if (browseFill && errored) responseHeaders.set("Cache-Control", "private, no-store")
 			const routePolicy = responseHeaders.get("Cache-Control")
