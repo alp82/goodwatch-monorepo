@@ -64,3 +64,6 @@ run_date,path,lastSubmitted,lastDownloaded,isPending,errors,warnings
 2026-12-26,https://goodwatch.app/sitemaps/sitemap_browse.xml,2026-12-23T01:02:09.155Z,2026-12-23T01:02:32.582Z,False,0,0
 2026-12-26,https://goodwatch.app/sitemaps/sitemap_static.xml,2026-12-23T01:01:58.085Z,2026-12-23T01:02:32.323Z,False,0,0
 2026-12-26,https://goodwatch.app/sitemaps/sitemap.xml,2026-12-23T01:01:48.117Z,2026-12-23T01:02:32.063Z,False,0,0
+2027-01-02,https://goodwatch.app/sitemaps/sitemap_browse.xml,2026-12-23T01:02:09.155Z,2026-12-23T01:02:32.582Z,False,0,0
+2027-01-02,https://goodwatch.app/sitemaps/sitemap_static.xml,2026-12-23T01:01:58.085Z,2026-12-23T01:02:32.323Z,False,0,0
+2027-01-02,https://goodwatch.app/sitemaps/sitemap.xml,2026-12-23T01:01:48.117Z,2026-12-23T01:02:32.063Z,False,0,0
