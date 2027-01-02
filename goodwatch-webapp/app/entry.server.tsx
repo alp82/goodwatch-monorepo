@@ -8,6 +8,7 @@ import { applyBrowseEdgePolicy, browseGeneration } from "~/server/browse-edge.se
 import { BROWSE_EDGE_HEADER } from "~/utils/browse-edge"
 import { startBrowserGate } from "~/server/browser-gate.server"
 import { identifyProductUser } from "./telemetry/product-analytics.server.ts"
+import { recordMemberVisit } from "./server/user-visit.server.ts"
 import { registerSessionUserObserver } from "./utils/auth-session.ts"
 // The server entry: renders a page with React and hands the HTML to the response.
 //
@@ -76,7 +77,14 @@ registerAvatarRefresh(async (userId, signIn) =>
 	(await import("./server/profile/settings.server")).refreshProviderAvatar(userId, signIn),
 )
 registerLazyAuthResolver()
-registerSessionUserObserver(identifyProductUser)
+registerSessionUserObserver((user) => {
+	try {
+		identifyProductUser(user)
+	} catch {
+		/* Analytics never breaks authentication or visit tracking. */
+	}
+	recordMemberVisit(user.id)
+})
 
 // While the server build loads, before `remix-serve` registers its signal listeners and before the first request:
 // readiness and the shutdown sequence (see lifecycle.server.ts), and the title snapshot's first load, which readiness

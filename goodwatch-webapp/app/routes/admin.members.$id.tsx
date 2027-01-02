@@ -8,6 +8,7 @@ import {
 	memberIds,
 	memberImports,
 	memberRow,
+	memberVisited,
 } from "~/server/admin/read.server"
 import { avatarVersion } from "~/server/profile/avatar.server"
 import { heat } from "~/ui/admin/charts"
@@ -30,7 +31,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 		{
 			today: data.today,
 			member: memberRow(data, id),
-			visited: data.accounts?.get(id)?.visited ?? null,
+			visited: memberVisited(data, id),
 			totals: saves?.totals ?? { ratings: 0, watches: 0, want: 0, favorites: 0, skips: 0 },
 			days: [...(saves?.byDay ?? [])]
 				.filter(([day]) => day > data.today - WEEKS * 7)

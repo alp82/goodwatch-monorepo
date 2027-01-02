@@ -1,10 +1,10 @@
 // What the admin pages read. Member saves come from Crate with the webapp's own user; sign-up days and last visits
 // come from the sign-in tables, which only the auth user may read. The two fail apart: without the second the pages
 // still show everything else. Kept in this process for five minutes, since only the owner asks.
-import { query } from "~/utils/crate"
-import { type AuthSql, crateAuthTransport } from "~/server/auth/crate-adapter.server"
-import { type MemberDays, type SaveKind, type SaveRow, memberDays } from "./member-days"
-import { withoutAddresses } from "./privacy"
+import { query } from "../../utils/crate.ts"
+import { type AuthSql, crateAuthTransport } from "../auth/crate-adapter.server.ts"
+import { type MemberDays, type SaveKind, type SaveRow, memberDays } from "./member-days.ts"
+import { withoutAddresses } from "./privacy.ts"
 
 const DAY_MS = 86_400_000
 const FRESH_MS = 5 * 60_000
@@ -132,26 +132,49 @@ async function profiles(): Promise<Map<string, Profile>> {
 	return all
 }
 
+async function recordedVisits(): Promise<Map<string, number>> {
+	const rows = await query<{ user_id: string; last_visit_at: number | null }>(
+		"SELECT user_id, last_visit_at::bigint AS last_visit_at FROM doc.user_visit",
+	)
+	const visits = new Map<string, number>()
+	for (const { user_id, last_visit_at } of rows) {
+		if (ACCOUNT_ID.test(user_id) && last_visit_at != null)
+			visits.set(user_id, dayOf(Number(last_visit_at)))
+	}
+	return visits
+}
+
 export interface AdminData extends MemberDays {
 	/** Null when the sign-in tables couldn't be read. */
 	accounts: Map<string, Account> | null
 	profiles: Map<string, Profile>
+	/** Last known visit day from doc.user_visit (recorded visits and backfilled sign-ins). */
+	visits: Map<string, number>
 }
 
 let kept: { at: number; data: Promise<AdminData> } | undefined
 export function adminData(now = Date.now()): Promise<AdminData> {
 	if (kept && now - kept.at < FRESH_MS) return kept.data
 	const data = (async () => {
-		const [rows, known, people] = await Promise.all([
+		const [rows, known, people, visits] = await Promise.all([
 			saveRows(),
 			accounts().catch((error) => {
 				console.error("Admin: the sign-in tables couldn't be read:", error)
 				return null
 			}),
 			profiles(),
+			recordedVisits().catch((error) => {
+				console.error("Admin: recorded member visits couldn't be read:", error)
+				return new Map<string, number>()
+			}),
 		])
 		const signups = known && [...known.values()].map((a) => a.joined)
-		return { ...memberDays(rows, signups, dayOf(now)), accounts: known, profiles: people }
+		return {
+			...memberDays(rows, signups, dayOf(now)),
+			accounts: known,
+			profiles: people,
+			visits,
+		}
 	})()
 	const entry = { at: now, data }
 	kept = entry
@@ -166,7 +189,7 @@ export interface MemberRow {
 	handle: string | null
 	country: string | null
 	joined: number | null
-	/** The later of their last visit and their last save. */
+	/** The latest of their recorded visit, backfilled sign-in, active session, or last save. */
 	seen: number | null
 	ratings: number
 	watches: number
@@ -176,10 +199,15 @@ export interface MemberRow {
 const total = (saved: Partial<Record<SaveKind, number>> | undefined) =>
 	Object.values(saved ?? {}).reduce((sum, n) => sum + n, 0)
 
+export function memberVisited(data: AdminData, id: string): number | null {
+	const visited = Math.max(data.visits.get(id) ?? 0, data.accounts?.get(id)?.visited ?? 0)
+	return visited || null
+}
+
 export function memberRow(data: AdminData, id: string): MemberRow {
 	const saves = data.saves.get(id)
 	const account = data.accounts?.get(id)
-	const seen = Math.max(account?.visited ?? 0, saves?.last ?? 0)
+	const seen = Math.max(memberVisited(data, id) ?? 0, saves?.last ?? 0)
 	return {
 		id,
 		handle: data.profiles.get(id)?.handle ?? null,
@@ -191,11 +219,11 @@ export function memberRow(data: AdminData, id: string): MemberRow {
 		recent: Array.from({ length: 28 }, (_, i) => total(saves?.byDay.get(data.today - 27 + i))),
 	}
 }
-/** Everyone with an account. Without the sign-in tables: everyone with a profile, a country or a save. */
+/** Everyone with an account. Without the sign-in tables: everyone with a profile, a country, a visit or a save. */
 export const memberIds = (data: AdminData) =>
 	data.accounts
 		? [...data.accounts.keys()]
-		: [...new Set([...data.profiles.keys(), ...data.saves.keys()])]
+		: [...new Set([...data.profiles.keys(), ...data.visits.keys(), ...data.saves.keys()])]
 
 export interface FeedbackRow {
 	id: string
